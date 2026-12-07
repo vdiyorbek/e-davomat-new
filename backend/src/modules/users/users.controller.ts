@@ -11,6 +11,9 @@ import {
   Req,
   Delete,
   HttpCode,
+  ParseUUIDPipe,
+  Res,
+  BadRequestException,
   StreamableFile,
   UploadedFile,
   UseInterceptors,
@@ -24,9 +27,14 @@ import { CreateUserDto } from './dto/create-user.dto';
 import { UpdateUserAccessDto } from './dto/update-user-access.dto';
 import { UserRole } from './enums/user-role.enum';
 import { UsersService } from './users.service';
+import { UsersBulkService } from './users-bulk.service';
+import { SessionsService } from '../auth/sessions.service';
+import type { Response } from 'express';
 import type { AuthenticatedRequest } from '../auth/interfaces/authenticated-request.interface';
 import { GetUsersQueryDto } from './dto/get-users-query.dto';
 import { UpdateUserDto } from './dto/update-user.dto';
+import { BulkUsersDto } from './dto/bulk-users.dto';
+import { Audit } from '../audit/audit.decorator';
 
 @Controller('users')
 @Roles(UserRole.SUPER_ADMIN)
@@ -34,8 +42,11 @@ export class UsersController {
   constructor(
     private readonly usersService: UsersService,
     private readonly userPhotosService: UserPhotosService,
+    private readonly bulkService: UsersBulkService,
+    private readonly sessions: SessionsService,
   ) {}
 
+  @Audit('user.create', 'user')
   @Post()
   @Roles(
     UserRole.SUPER_ADMIN,
@@ -53,6 +64,7 @@ export class UsersController {
     return this.usersService.create(dto, currentUser);
   }
 
+  @Audit('user.access', 'user')
   @Patch(':id/access')
   @Roles(UserRole.SUPER_ADMIN, UserRole.REGION_ADMIN, UserRole.DISTRICT_ADMIN)
   updateAccess(
@@ -89,6 +101,112 @@ export class UsersController {
     return this.usersService.findAll(query, currentUser);
   }
 
+  @Get('stats')
+  @Roles(
+    UserRole.SUPER_ADMIN,
+    UserRole.REGION_ADMIN,
+    UserRole.DISTRICT_ADMIN,
+    UserRole.SCHOOL_ADMIN,
+  )
+  stats(@Req() request: AuthenticatedRequest) {
+    const currentUser = request.authUser;
+
+    if (!currentUser) {
+      throw new UnauthorizedException();
+    }
+
+    return this.usersService.stats(currentUser);
+  }
+
+  /** Joriy filtr bo‘yicha ro‘yxatni Excelga yuklash. */
+  @Audit('user.export', 'user')
+  @Get('export')
+  @Roles(
+    UserRole.SUPER_ADMIN,
+    UserRole.REGION_ADMIN,
+    UserRole.DISTRICT_ADMIN,
+    UserRole.SCHOOL_ADMIN,
+  )
+  async exportExcel(
+    @Query() query: GetUsersQueryDto,
+    @Req() request: AuthenticatedRequest,
+    @Res() response: Response,
+  ): Promise<void> {
+    if (!request.authUser) throw new UnauthorizedException();
+    await this.bulkService.exportExcel(query, request.authUser, response);
+  }
+
+  @Get('import-template')
+  @Roles(
+    UserRole.SUPER_ADMIN,
+    UserRole.REGION_ADMIN,
+    UserRole.DISTRICT_ADMIN,
+    UserRole.SCHOOL_ADMIN,
+  )
+  async importTemplate(@Res() response: Response): Promise<void> {
+    await this.bulkService.template(response);
+  }
+
+  /** Excel fayldan ko‘p foydalanuvchi qo‘shish (`dryRun=true` — faqat tekshirish). */
+  @Audit('user.import', 'user')
+  @Post('import')
+  @Roles(
+    UserRole.SUPER_ADMIN,
+    UserRole.REGION_ADMIN,
+    UserRole.DISTRICT_ADMIN,
+    UserRole.SCHOOL_ADMIN,
+  )
+  @UseInterceptors(
+    FileInterceptor('file', {
+      storage: memoryStorage(),
+      limits: { fileSize: 2 * 1024 * 1024, files: 1 },
+    }),
+  )
+  importExcel(
+    @UploadedFile() file: Express.Multer.File | undefined,
+    @Query('dryRun') dryRun: string | undefined,
+    @Req() request: AuthenticatedRequest,
+  ) {
+    if (!request.authUser) throw new UnauthorizedException();
+    if (!file) throw new BadRequestException('Excel (.xlsx) faylni yuklang');
+    return this.bulkService.importExcel(
+      file.buffer,
+      dryRun === 'true',
+      request.authUser,
+    );
+  }
+
+  /** Tanlangan foydalanuvchilar uchun ommaviy amal (faqat bosh admin). */
+  @Audit('user.bulk', 'user')
+  @Post('bulk')
+  @HttpCode(200)
+  bulk(@Body() body: BulkUsersDto, @Req() request: AuthenticatedRequest) {
+    if (!request.authUser) throw new UnauthorizedException();
+    return this.bulkService.bulk(body.action, body.ids, request.authUser);
+  }
+
+  @Get(':id/sessions')
+  @Header('Cache-Control', 'private, no-store')
+  listSessions(@Param('id', ParseIntPipe) id: number) {
+    return this.sessions.list(id);
+  }
+
+  @Audit('user.sessions_revoke', 'user')
+  @Delete(':id/sessions')
+  async revokeAllSessions(@Param('id', ParseIntPipe) id: number) {
+    return { revoked: await this.sessions.revokeAll(id) };
+  }
+
+  @Audit('user.session_revoke', 'user')
+  @Delete(':id/sessions/:sessionId')
+  @HttpCode(204)
+  async revokeSession(
+    @Param('id', ParseIntPipe) id: number,
+    @Param('sessionId', ParseUUIDPipe) sessionId: string,
+  ): Promise<void> {
+    await this.sessions.revoke(id, sessionId);
+  }
+
   @Get(':id')
   @Roles(
     UserRole.SUPER_ADMIN,
@@ -109,6 +227,7 @@ export class UsersController {
     return this.usersService.findOne(id, currentUser);
   }
 
+  @Audit('user.update', 'user')
   @Patch(':id')
   @Roles(UserRole.SUPER_ADMIN)
   update(
@@ -125,6 +244,26 @@ export class UsersController {
     return this.usersService.update(id, dto, currentUser);
   }
 
+  /** Parolni tiklash: tasodifiy vaqtinchalik parol bir marta ko‘rsatiladi. */
+  @Audit('user.password_reset', 'user')
+  @Post(':id/reset-password')
+  @Roles(UserRole.SUPER_ADMIN)
+  @HttpCode(200)
+  @Header('Cache-Control', 'private, no-store')
+  resetPassword(
+    @Param('id', ParseIntPipe) id: number,
+    @Req() request: AuthenticatedRequest,
+  ) {
+    const currentUser = request.authUser;
+
+    if (!currentUser) {
+      throw new UnauthorizedException();
+    }
+
+    return this.usersService.resetPassword(id, currentUser);
+  }
+
+  @Audit('user.block', 'user')
   @Delete(':id')
   @Roles(UserRole.SUPER_ADMIN)
   remove(

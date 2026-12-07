@@ -11,6 +11,20 @@ import {
 } from 'class-validator';
 import { UserRole } from '../enums/user-role.enum';
 
+export enum UserSecurityFilter {
+  /** Hech qachon kirmagan. */
+  NEVER = 'never',
+  /** Oxirgi kirish 30 kundan oldin. */
+  INACTIVE_30 = 'inactive30',
+  /** Vaqtinchalik parol hali almashtirilmagan. */
+  TEMP_PASSWORD = 'tempPassword',
+}
+
+export enum UserTelegramFilter {
+  LINKED = 'linked',
+  NOT_LINKED = 'notLinked',
+}
+
 export class GetUsersQueryDto {
   @Type(() => Number)
   @IsInt()
@@ -61,4 +75,12 @@ export class GetUsersQueryDto {
   @IsInt()
   @Min(1)
   schoolId?: number;
+
+  @IsOptional()
+  @IsEnum(UserSecurityFilter)
+  security?: UserSecurityFilter;
+
+  @IsOptional()
+  @IsEnum(UserTelegramFilter)
+  telegram?: UserTelegramFilter;
 }

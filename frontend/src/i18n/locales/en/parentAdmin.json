@@ -1,24 +1,36 @@
 {
   "title": "Parent notifications (Telegram)",
-  "description": "Messages to parents via the Telegram bot: “arrived / left / absent” and the excuse result. For now it works only in the selected pilot schools.",
+  "description": "Messages to parents through the Telegram bot: “arrived / left / absent”, excuse results, and announcements from the super administrator.",
   "refresh": "Refresh",
   "failed": "Could not complete.",
   "save": "Save",
   "bot": {
-    "title": "Telegram bot",
-    "token": "Bot token",
+    "title": "Telegram bot status",
+    "token": "Bot key (token)",
     "configured": "Configured",
     "notConfigured": "Not configured",
     "username": "Bot",
-    "webhook": "Webhook",
+    "webhook": "Telegram connection (webhook)",
     "webhookOn": "Connected",
+    "webhookErrorOld": "old error, it may be working now",
+    "recheck": "Recheck blocked parents",
+    "recheckProgress": "Checking: {{done}}/{{total}} · restored: {{restored}}",
+    "recheckDone": "Done: restored {{restored}}, truly blocked {{blocked}}, errors {{failed}}",
     "webhookOff": "Not set",
     "parents": "Linked parents",
     "parentsValue": "{{total}} (blocked: {{blocked}})",
-    "envHint": "Enter the token and address in the “Telegram bot connection” card on the System settings page.",
-    "publicUrlHint": "Enter the token and address in the “Telegram bot connection” card on the System settings page.",
-    "setup": "Set webhook",
-    "today": "Today: sent {{sent}}, queued {{pending}}, failed/skipped {{failed}}"
+    "envHint": "Key, address and webhook are managed in System settings → Telegram.",
+    "publicUrlHint": "Key, address and webhook are managed in System settings → Telegram.",
+    "today": "Today: sent {{sent}}, queued {{pending}}, failed/skipped {{failed}}",
+    "settings": "Bot settings",
+    "sweep": {
+      "title": "Clear old keyboards",
+      "hint": "Removes old bottom buttons from parent chats. No visible messages are left behind.",
+      "start": "Start clearing",
+      "running": "Clearing…",
+      "progress": "Processed: {{done}} of {{total}} · errors: {{failed}}",
+      "finished": "Finished"
+    }
   },
   "schools": {
     "title": "Connected schools",
@@ -29,6 +41,7 @@
     "school": "School",
     "students": "Students",
     "linked": "Linked parents",
+    "paid": "Paid",
     "absentTime": "“Absent” time",
     "grace": "Wait (min)",
     "enabled": "Enabled",
@@ -37,10 +50,23 @@
     "photosConfirmText": "Photos taken by the terminal when students of “{{name}}” enter or leave will be shown to parents in the Mini App. These are pictures of the child at the school entrance, so the school management’s and parents’ consent is required. Continue?",
     "enableAll": "Enable for all schools",
     "enableAllTitle": "Enable in all schools?",
-    "enableAllText": "Parent messages about absence and entry/exit will be turned on for every school in the system. Settings of schools already configured stay as they are, and terminal photos stay off. Continue?"
+    "enableAllText": "Parent messages about absence and entry/exit will be turned on for every school in the system. Settings of schools already configured stay as they are, and terminal photos stay off. Continue?",
+    "entry": {
+      "STALE": "Entry terminal is not responding — “absent” messages paused",
+      "LAGGING": "Terminal is delivering old events — “absent” is waiting",
+      "RECOVERING": "Terminal just recovered — “absent” waits 30 minutes",
+      "NO_ENTRY_TERMINAL": "No active entry terminal — “absent” is not sent"
+    },
+    "statEnabled": "Enabled schools",
+    "searchPlaceholder": "Search by school or district",
+    "filter": {
+      "all": "All",
+      "enabled": "Enabled",
+      "disabled": "Disabled"
+    }
   },
   "messages": {
-    "title": "Latest messages",
+    "title": "Message log",
     "empty": "No messages yet.",
     "time": "Time",
     "student": "Student",
@@ -50,13 +76,80 @@
       "ARRIVED": "Arrived",
       "LEFT": "Left",
       "ABSENT": "Absent",
-      "EXCUSE": "Excuse result"
+      "EXCUSE": "Excuse result",
+      "BROADCAST": "Announcement"
     },
     "statuses": {
       "SENT": "Sent",
       "PENDING": "Queued",
       "FAILED": "Failed",
       "SKIPPED": "Skipped"
+    },
+    "description": "Automatic messages sent to parents: when, to whom and exactly how they looked. Click a row for the full details.",
+    "all": "All",
+    "allKinds": "All types",
+    "allSchools": "All schools",
+    "from": "From",
+    "to": "To",
+    "search": "Search",
+    "searchPlaceholder": "Phone or Telegram ID (3+ digits) or surname",
+    "parent": "Parent",
+    "view": "View",
+    "refresh": "Refresh",
+    "created": "Queued",
+    "scheduled": "Scheduled to send",
+    "scheduledHint": "Quiet hours (21:00–07:00) or delayed",
+    "delivered": "Sent",
+    "after": "after {{time}}",
+    "preview": "Message preview",
+    "sentText": "Exactly as the parent received it",
+    "previewUnsent": "Not sent: this is how it will look (approximate)",
+    "withPhoto": "With the child’s photo",
+    "noText": "Text was not stored",
+    "timeline": "Timeline",
+    "recipient": "Parent (phone)",
+    "language": "Language",
+    "attempts": "Attempts",
+    "bot": "Bot status",
+    "blocked": "Bot blocked",
+    "active": "Active",
+    "dur": {
+      "s": "{{s}} s",
+      "ms": "{{m}} min {{s}} s",
+      "hm": "{{h}} h {{m}} min"
+    },
+    "telegramId": "Telegram ID",
+    "exports": {
+      "button": "Export to Excel",
+      "history": "Export history",
+      "started": "Excel is being prepared ({{count}} messages). When it is ready, download it from “Export history”.",
+      "reused": "An export with this filter is already being prepared or was ready a moment ago.",
+      "failed": "Could not complete.",
+      "empty": "No exports yet",
+      "emptyHint": "“Export to Excel” prepares a file for the current filter in the background.",
+      "allTime": "All time",
+      "noFilters": "No filters",
+      "rows": "{{count}} messages"
+    },
+    "reasons": {
+      "limit": "The parent’s monthly free limit is used up and there is no subscription, so the message was not sent.",
+      "newer": "This message is outdated because a newer gate event appeared (a repeated scan or re-entry). The message for the last pass is sent.",
+      "blocked": "The parent blocked the bot or deleted the chat.",
+      "canceled": "The message was canceled.",
+      "photo": "The message was sent, but the photo was not attached (the photo file could not be read or Telegram rejected it).",
+      "duplicate": "This student's daily “left” message has already been sent or will be — duplicates are not sent to the parent."
+    },
+    "noStudentPhoto": "The student has no photo in the system — the message goes without a photo",
+    "sentWithoutPhoto": "This message was sent without a photo",
+    "photoEvent": "Photo taken by the turnstile",
+    "photoProfile": "Student’s profile photo",
+    "reasonsShort": {
+      "limit": "Free limit used up, no subscription",
+      "newer": "A newer pass happened (came back)",
+      "blocked": "Parent blocked the bot",
+      "canceled": "Canceled",
+      "photo": "Photo not attached",
+      "duplicate": "Duplicate “left” (the last one is sent)"
     }
   },
   "broadcast": {
@@ -93,7 +186,7 @@
     "confirmTitle": "Send this message?",
     "confirmText": "The “{{type}}” message will be sent to {{count}} parents. After sending, only messages not yet delivered can be canceled. Continue?",
     "queued": "Message queued for {{count}} parents.",
-    "history": "Recent messages",
+    "history": "Sent announcements",
     "historyEmpty": "No messages sent yet.",
     "progress": "Sent",
     "statusLabel": "Status",
@@ -105,6 +198,560 @@
     "failedCount": "{{count}} failed",
     "cancel": "Cancel",
     "cancelTitle": "Stop sending?",
-    "cancelText": "{{count}} messages not yet sent will be canceled. Messages already sent cannot be recalled."
+    "cancelText": "{{count}} messages not yet sent will be canceled. Messages already sent cannot be recalled.",
+    "seeLog": "Track delivery in the “Log” tab.",
+    "attach": "Attach a file",
+    "attachHint": "Photo (JPG, PNG, WEBP — up to 10 MB), video (MP4 — up to 50 MB) or PDF (up to 20 MB). One file per message.",
+    "attachRemove": "Remove file",
+    "attachType": "Only JPG, PNG, WEBP, MP4 or PDF can be uploaded",
+    "attachSize": "File size must not exceed {{max}} MB",
+    "attachCaption": "If the text is longer than 1024 characters, the file is sent first and the text follows.",
+    "kinds": {
+      "photo": "Photo",
+      "video": "Video",
+      "document": "PDF"
+    },
+    "more": "Show more",
+    "button": "Button (optional)",
+    "buttonHint": "A button is added below the message.",
+    "buttonKinds": {
+      "NONE": "No button",
+      "CABINET": "Parents’ cabinet",
+      "URL": "Link (https)"
+    },
+    "buttonLabel": "Button text",
+    "buttonUrl": "Link",
+    "buttonUrlHint": "Only a link starting with https://.",
+    "buttonUrlInvalid": "The link must start with https://.",
+    "protect": "Block forwarding and copying",
+    "protectHint": "Parents cannot forward this message or copy its content. Screenshots cannot be blocked."
+  },
+  "tabs": {
+    "send": "Send message",
+    "schools": "Schools",
+    "bot": "Telegram bot",
+    "log": "Log",
+    "billing": "Payments",
+    "diagnose": "Diagnostics",
+    "feedback": "Messages",
+    "parents": "Parents"
+  },
+  "billing": {
+    "title": "Subscription and payments",
+    "description": "Parents receive a few “arrived / left / absent” messages per month for free, after that a subscription is required. Payment is made only inside the Telegram Mini App via Click (opens the Click app or a QR code). Request results and announcements are always free.",
+    "statusOn": "On",
+    "statusOff": "Off (all messages free)",
+    "testMode": "Test mode",
+    "enabled": "Turn payments on",
+    "onHint": "After the limit, messages go only to parents with an active subscription.",
+    "offHint": "Off: all messages are sent without limits, free of charge.",
+    "enableTitle": "Turn payments on?",
+    "enableText": "Once on, each parent gets {{limit}} free messages a month, then messages stop and a subscription is offered (1 month — {{month}} UZS, 1 year — {{year}} UZS). Continue?",
+    "enable": "Turn on",
+    "monthPrice": "1-month price (UZS)",
+    "yearPrice": "1-year price (UZS)",
+    "freeLimit": "Free limit per month",
+    "freeLimitHint": "Total of arrived + left + absent messages.",
+    "contact": "Support contact",
+    "contactHint": "Shown in the bot’s /support reply (a Click requirement). For example: @orlan_support, +998…",
+    "token": "Payment key (Click token)",
+    "tokenHint": "@BotFather → your bot → Payments → CLICK Uzbekistan → Connect. The key is encrypted on the server and never shown again.",
+    "tokenSet": "Key is set ({{hint}}, {{mode}}). Enter a new one to replace it.",
+    "removeToken": "Remove key",
+    "saved": "Saved.",
+    "payments": "Payments",
+    "currency": "UZS",
+    "noPayments": "No payments yet.",
+    "plan": "Plan",
+    "amount": "Amount (UZS)",
+    "plans": {
+      "MONTH": "1 month",
+      "YEAR": "1 year",
+      "GRANT": "Granted manually"
+    },
+    "paymentStatus": {
+      "PAID": "Paid",
+      "FAILED": "Failed"
+    },
+    "stats": {
+      "subscribers": "Active subscriptions",
+      "paymentsMonth": "Payments this month",
+      "revenueMonth": "Revenue this month",
+      "revenueTotal": "Total revenue"
+    },
+    "click": {
+      "set": "Configured",
+      "notSet": "Not configured",
+      "hint": "Click SHOP API keys: parents can pay in the Click app or with a QR code. Enter the two addresses below in the Click cabinet as Prepare and Complete.",
+      "secretHint": "The secret key from the Click cabinet (secret_key). Stored encrypted on the server.",
+      "secretSet": "Saved ({{hint}}). Enter a new one to change it.",
+      "prepareUrl": "Prepare address",
+      "completeUrl": "Complete address",
+      "remove": "Remove Click settings"
+    },
+    "about": {
+      "title": "About the app (Mini App)",
+      "hint": "Parents see on the “About the app” page in the Mini App which organization the program belongs to. Empty fields are not shown.",
+      "company": "Organization name (LLC)",
+      "inn": "Tax ID",
+      "address": "Address",
+      "phone": "Phone",
+      "email": "Email",
+      "site": "Website",
+      "text": "Short description",
+      "textHint": "If left empty, the default description is shown."
+    }
+  },
+  "billingDash": {
+    "views": {
+      "overview": "Dashboard",
+      "schools": "Schools",
+      "parents": "Parents",
+      "payments": "Payments"
+    },
+    "disabled": "Payments are off: all messages are sent free. Turn them on in the “Settings” view.",
+    "failedAlert": "{{count}} payments failed in the last 7 days. Check the Click key and settings.",
+    "revenueMonth": "Revenue this month",
+    "noPrev": "No payments last month",
+    "vsPrev": "{{percent}}% vs last month",
+    "revenueToday": "Revenue today",
+    "average": "Average payment: {{value}}",
+    "paying": "Paying parents",
+    "granted": "Granted manually: {{count}}",
+    "conversion": "Conversion",
+    "conversionHint": "Share of connected parents who paid",
+    "connected": "Connected parents",
+    "blocked": "Blocked the bot: {{count}}",
+    "limitHit": "Reached the limit",
+    "limitHitHint": "No subscription, free limit used up — most ready to pay",
+    "expiring": "Expiring in 7 days",
+    "expiringHint": "Time to remind about renewal",
+    "total": "Total revenue",
+    "plans": "This month: 1-month {{month}}, 1-year {{year}}",
+    "dailyTitle": "Daily revenue (last 30 days)",
+    "monthlyTitle": "Monthly revenue (6 months)",
+    "payments": "{{count}} payments",
+    "messagesTitle": "Messages this month (arrived / left / absent)",
+    "sent": "Sent",
+    "blockedByLimit": "Not sent because of the limit",
+    "messagesHint": "Free limit is {{limit}} messages a month. Unsent messages nudge parents to pay, but they miss news about their child.",
+    "searchSchool": "School",
+    "searchSchoolPlaceholder": "School name",
+    "noSchools": "No schools found.",
+    "connectedShare": "Connected parents",
+    "paidParents": "Paid",
+    "schoolsHint": "A parent with children in several schools is counted in each. Click a row to open that school’s parents.",
+    "filter": "Status",
+    "filters": {
+      "ALL": "All",
+      "PAID": "Paid",
+      "FREE": "Free plan",
+      "LIMIT": "Reached the limit",
+      "EXPIRING": "Expiring in 7 days",
+      "EXPIRED": "Expired"
+    },
+    "searchParent": "Search",
+    "searchParentPlaceholder": "End of phone (3+ digits) or child’s surname",
+    "noParents": "No parents found.",
+    "parent": "Parent",
+    "children": "Children",
+    "lastPayment": "Last payment",
+    "totalPaid": "Total paid (UZS)",
+    "paidBadge": "Subscribed",
+    "limitBadge": "Limit reached",
+    "freeBadge": "Free",
+    "until": "until {{date}}",
+    "grant": "Grant free plan",
+    "grantTitle": "Grant a free subscription?",
+    "grantText": "The parent with phone {{phone}} will get a free subscription for {{days}} days. It does not count as revenue, but who granted it is recorded.",
+    "days": "{{count}} days",
+    "privacy": "Parent phone numbers are partly hidden. For the full number, look in the student’s card.",
+    "settingsLink": "Billing settings",
+    "providersTitle": "Payment methods (this month)",
+    "openPayments": "All payments",
+    "noPaymentsMonth": "No payments this month yet.",
+    "funnelTitle": "Payment funnel (30 days)",
+    "funnelHint": "How many parents started and completed payment. “Abandoned” — not completed for over an hour.",
+    "funnel": {
+      "started": "Started",
+      "paid": "Paid",
+      "abandoned": "Abandoned",
+      "failed": "Canceled / error"
+    }
+  },
+  "diagnose": {
+    "title": "Message delivery diagnostics",
+    "description": "If parents are not getting messages, check the chain step by step: bot → school → parent → terminal → message. When something is wrong, it tells you what to do.",
+    "bySchool": "By school",
+    "byStudent": "By student (PINFL)",
+    "pnflPlaceholder": "14-digit PINFL",
+    "run": "Check",
+    "pnflInvalid": "PINFL must be 14 digits.",
+    "failed": "The check could not be completed.",
+    "summary": {
+      "ok": "OK: {{count}}",
+      "warn": "Attention: {{count}}",
+      "fail": "Problems: {{count}}"
+    },
+    "parents": "Parents",
+    "relation": {
+      "FATHER": "Father",
+      "MOTHER": "Mother"
+    },
+    "blocked": "Blocked the bot",
+    "linked": "Linked to the bot",
+    "notLinked": "Not linked to the bot",
+    "prefs": {
+      "arrival": "Arrived",
+      "leave": "Left",
+      "absent": "Absent",
+      "excuse": "Excuse"
+    },
+    "prefOn": "on",
+    "prefOff": "off",
+    "recentMessages": "Recent messages",
+    "noMessages": "No messages have been created for this student yet.",
+    "todayEvents": "Today's passes",
+    "checks": {
+      "botToken": {
+        "title": "Bot token",
+        "ok": "Configured.",
+        "fail": "Not configured.",
+        "fix": "System settings → Telegram: enter the bot token."
+      },
+      "publicUrl": {
+        "title": "Public address (https)",
+        "ok": "{{url}}",
+        "fail": "No address starting with https:// is set.",
+        "fix": "System settings → Telegram: enter the site address (e.g. https://davomat.orlan.uz)."
+      },
+      "webhook": {
+        "title": "Webhook (Telegram → server)",
+        "ok": "@{{bot}} connected. Pending updates: {{pending}}.",
+        "warn": "Webhook problem: {{error}} (pending: {{pending}}).",
+        "fail": "Webhook is not set or points to another address ({{url}}).",
+        "fix": "System settings → Telegram → press “Set up connection (webhook)”."
+      },
+      "watcher": {
+        "title": "Pass-record tracking",
+        "ok": "Records behind: {{lag}}.",
+        "warn": "Records behind: {{lag}} — messages may be delayed.",
+        "fail": "Too many records behind: {{lag}}.",
+        "fix": "Check that the server process (edavomat-api) and Redis are running."
+      },
+      "schoolEnabled": {
+        "title": "Messaging at the school",
+        "ok": "Enabled.",
+        "fail": "Disabled or the school is not added.",
+        "fix": "Add and enable the school in the Schools tab."
+      },
+      "students": {
+        "title": "Active students",
+        "ok": "{{students}}.",
+        "fail": "No active students.",
+        "fix": "Check that students are assigned to the school."
+      },
+      "guardianPhones": {
+        "title": "Parent phone numbers",
+        "ok": "Provided for {{withPhone}} of {{students}} students.",
+        "warn": "{{missing}} students have no parent phone ({{withPhone}} of {{students}}).",
+        "fail": "No student has a parent phone number.",
+        "fix": "Enter the father's or mother's phone in the student's details (or upload via Excel)."
+      },
+      "parentsLinked": {
+        "title": "Parents linked to the bot",
+        "ok": "Parents linked for {{reachable}} of {{students}} students.",
+        "warn": "Parents linked for only {{reachable}} of {{students}} students.",
+        "fail": "No parent is linked to the bot.",
+        "fix": "Parents must press “Start” in the bot and share their phone number. Hand out the bot link."
+      },
+      "parentsBlocked": {
+        "title": "Parents who blocked the bot",
+        "warn": "The parent of {{blocked}} students blocked the bot.",
+        "fix": "The parent must reopen the bot in Telegram and press “Start”."
+      },
+      "entryTerminals": {
+        "title": "Entry terminals",
+        "ok": "{{terminals}} entry terminals are working.",
+        "fail": "An entry terminal is unreliable.",
+        "fail_NO_ENTRY_TERMINAL": "The school has no active ENTRY terminal.",
+        "fail_STALE": "{{unreliable}} of {{terminals}} terminals have sent no signal for 15+ minutes.",
+        "fail_LAGGING": "Terminal records are arriving late.",
+        "fail_RECOVERING": "A terminal recently recovered — waiting 30 minutes.",
+        "fix": "Check the Terminals page. While a terminal is unreliable, “Absent” messages are not sent."
+      },
+      "eventsToday": {
+        "title": "Entries today",
+        "ok": "{{count}}, latest: {{last}}.",
+        "warn": "No entry records yet today.",
+        "fix": "Classes may not have started, or the terminal is not sending data."
+      },
+      "classShifts": {
+        "title": "Class shifts",
+        "ok": "Every class has a shift ({{withShift}} of {{total}}).",
+        "warn": "{{missing}} classes have no shift ({{withShift}} of {{total}}).",
+        "fail": "No class has a shift assigned.",
+        "info": "No classes found.",
+        "fix": "Assign shifts on the Classes page: “Late” and “Left early” messages depend on them."
+      },
+      "messagesToday": {
+        "title": "Messages today",
+        "ok": "Sent: {{sent}}, queued: {{pending}}.",
+        "warn": "Sent: {{sent}}, failed: {{failed}}. {{topError}}",
+        "fail": "Many messages were not sent (failed: {{failed}}). {{topError}}",
+        "fix": "Read the error text: usually the parent blocked the bot or the bot token is wrong."
+      },
+      "studentActive": {
+        "title": "Student is active",
+        "ok": "{{school}}, {{className}}.",
+        "fail": "Not an active student of any school today.",
+        "fix": "Check the student's school assignment and dates."
+      },
+      "studentPhones": {
+        "title": "Parent phone",
+        "ok": "{{count}} number(s) provided.",
+        "fail": "No parent phone provided.",
+        "fix": "Enter the father's or mother's phone in the student's details."
+      },
+      "parentLinked": {
+        "title": "Parent in the bot",
+        "ok": "Linked: {{linked}} of {{total}}.",
+        "fail": "None linked, or they blocked the bot (linked: {{linked}}, blocked: {{blocked}} of {{total}}).",
+        "info": "No phone number.",
+        "fix": "The parent must press “Start” in the bot and share this phone number."
+      },
+      "eventToday": {
+        "title": "Pass today",
+        "ok": "{{count}} record(s).",
+        "warn": "No records for this student on the terminal today.",
+        "fix": "The student may not have come, or the terminal did not send data."
+      }
+    }
+  },
+  "journal": {
+    "title": "Journal & status",
+    "period": "Period",
+    "periods": {
+      "today": "Today",
+      "yesterday": "Yesterday",
+      "week": "7 days"
+    },
+    "show": "Show",
+    "clear": "Clear",
+    "reasonFilter": "By reason",
+    "empty": "No messages in this period.",
+    "latency": "Delivery speed: {{avg}} on average, slowest {{max}}.",
+    "kinds": "By message type",
+    "broadcasts": "Announcement history",
+    "health": {
+      "ok": "All good",
+      "warn": "Needs attention",
+      "danger": "There is a problem",
+      "okHint": "Messages are being sent without problems in the selected period.",
+      "issuesHint": "Check the {{count}} item(s) below."
+    },
+    "issues": {
+      "overdue": "{{count}} messages have been waiting to be sent for {{minutes}} min — the sender may be slow or stopped.",
+      "failed": "{{count}} messages ended with an error and did not reach parents.",
+      "slow": "Messages arrive about {{time}} late on average.",
+      "blocked": "{{count}} parents blocked the bot — messages do not reach them (you can recheck in the “Telegram bot” tab)."
+    },
+    "kpi": {
+      "sentHint": "{{percent}}% delivered",
+      "none": "No data yet",
+      "pendingHint": "{{due}} should be sent right now",
+      "skippedHint": "Not sent by rule",
+      "failedHint": "Not sent even after retries",
+      "parents": "Parents reached",
+      "parentsHint": "Each counted once"
+    },
+    "hours": {
+      "title": "By hour",
+      "hint": "The hour messages were sent (Tashkent time). Hover a column."
+    },
+    "reasons": {
+      "title": "Why messages were not sent",
+      "hint": "Click a reason — matching messages open in the journal below.",
+      "none": "No unsent messages."
+    }
+  },
+  "payments": {
+    "paymentNo": "Payment #{{id}}",
+    "started": "Payment started",
+    "paidAt": "Paid",
+    "parent": "Parent",
+    "telegramId": "Telegram ID",
+    "period": "Subscription period",
+    "clickTransId": "Click transaction number",
+    "chargeId": "Provider payment ID",
+    "children": "Children",
+    "more": "{{count}} more",
+    "allOfParent": "All payments of this parent",
+    "parentFilter": "Only payments of the selected parent",
+    "providerLabel": "Method",
+    "all": "All",
+    "searchPlaceholder": "Phone, Telegram ID, Click number or surname",
+    "provider": {
+      "CLICK": "Click",
+      "TELEGRAM": "Telegram",
+      "MANUAL": "Granted manually"
+    },
+    "status": {
+      "PAID": "Paid",
+      "PENDING": "Pending",
+      "FAILED": "Canceled / error"
+    },
+    "hint": {
+      "PENDING": "The parent started the payment but it is not completed yet.",
+      "FAILED": "The payment was canceled by Click or Telegram, or did not go through."
+    },
+    "tiles": {
+      "PAID": "Paid amount",
+      "PENDING": "Pending payments",
+      "FAILED": "Canceled / error",
+      "total": "Total records",
+      "paidHint": "{{count}} payments · average {{avg}}",
+      "pendingHint": "Started, not completed",
+      "failedHint": "Click to view",
+      "totalHint": "For the selected filter"
+    }
+  },
+  "face": {
+    "title": "Photo-link attempts",
+    "hint": "The result when a parent adds a child by photo and date of birth (algorithm: YuNet + ArcFace R50, cosine similarity). Tune the threshold in “System settings → Telegram”: correct children are usually 35–80%, others 0–20%.",
+    "empty": "No attempts yet.",
+    "birth": "Date of birth",
+    "candidates": "{{count}} candidates",
+    "score": "Similarity",
+    "second": "2nd: {{value}}%",
+    "outcome": {
+      "MATCHED": "Linked",
+      "NOT_MATCHED": "No match",
+      "NO_FACE": "No face found",
+      "MANY_FACES": "Several faces",
+      "SMALL_FACE": "Face too small",
+      "NO_CANDIDATES": "No candidates",
+      "ERROR": "Error",
+      "PICKED": "Parent picked"
+    }
+  },
+  "feedback": {
+    "title": "Suggestions & messages",
+    "hint": "Parents send them via Settings → “Suggestions & messages” in the Mini App. Only the main administrator sees them. Your reply is sent to the parent in Telegram and shown in the Mini App.",
+    "unread": "{{count}} unread",
+    "onlyUnread": "Unread only",
+    "kind": "Type",
+    "searchPlaceholder": "Phone, Telegram ID or text",
+    "empty": "No messages.",
+    "new": "New",
+    "context": "School · class",
+    "yourReply": "Your reply",
+    "replyLabel": "Reply",
+    "replyHint": "Sent to the parent in Telegram and shown in the Mini App (up to 1000 characters).",
+    "replyPlaceholder": "Write your reply…",
+    "sendReply": "Send reply",
+    "saveStatus": "Save status",
+    "blocked": "The parent blocked the bot: the Telegram message may not arrive; the reply is visible in the Mini App.",
+    "kinds": {
+      "SUGGESTION": "💡 Suggestion",
+      "BUG": "🐞 Bug report",
+      "QUESTION": "❓ Question",
+      "THANKS": "😊 Thanks",
+      "OTHER": "Other"
+    },
+    "statuses": {
+      "NEW": "New",
+      "IN_PROGRESS": "Under review",
+      "RESOLVED": "Resolved",
+      "REJECTED": "Rejected"
+    }
+  },
+  "parents": {
+    "title": "Parents and children",
+    "hint": "Find a parent connected to the Telegram bot, then view and change their attached children. Every action is logged.",
+    "searchPlaceholder": "Phone, Telegram ID or child name",
+    "search": "Search",
+    "onlyFace": "Linked by photo",
+    "empty": "No parents found.",
+    "noChildren": "No children attached",
+    "blocked": "Blocked the bot",
+    "faceBadge": "By photo: {{count}}",
+    "openParent": "Open parent",
+    "attach": "Add child",
+    "attachTitle": "Add a child to this parent",
+    "attachText": "Find the student by PINFL or name and attach as father or mother.",
+    "studentSearch": "PINFL or last/first name (3+ characters)",
+    "noStudents": "Student not found.",
+    "detach": "Detach",
+    "detachTitle": "{{name}} — detach",
+    "detachText": "The child leaves this parent's list and no notifications will be sent.",
+    "modeHide": "Hide (recommended)",
+    "modeHideHint": "Hidden for this parent only. School data is unchanged and it can be restored.",
+    "modeRemove": "Delete the number",
+    "modeRemoveHint": "The father/mother number is cleared from the student record — it disappears everywhere.",
+    "forceText": "This number was entered by the school. I understand deleting it changes school data.",
+    "hideConfirm": "Hide",
+    "removeConfirm": "Delete",
+    "unhide": "Restore",
+    "hidden": "Hidden",
+    "unlink": "Unlink account",
+    "unlinkTitle": "Unlink Telegram account",
+    "unlinkText": "The parent will need to press /start and share their number again. Payment and message history is kept.",
+    "note": "Note (optional)",
+    "notePlaceholder": "Why is this being changed?",
+    "notify": "Notify the parent in Telegram",
+    "history": "Change history",
+    "noHistory": "No entries yet.",
+    "relation": {
+      "FATHER": "Father",
+      "MOTHER": "Mother"
+    },
+    "source": {
+      "SCHOOL": "Entered by school",
+      "FACE": "By photo",
+      "FACE_PICK": "By photo (picked by parent)",
+      "ADMIN": "Administrator",
+      "PARENT": "Parent"
+    },
+    "action": {
+      "ATTACH": "Attached",
+      "DETACH": "Detached",
+      "HIDE": "Hidden",
+      "UNHIDE": "Restored",
+      "UNLINK": "Account unlinked"
+    },
+    "pickHint": "Pick a parent on the left.",
+    "faceBadgeLong": "Linked by photo: {{count}} child(ren)",
+    "blockedLong": "Bot blocked — messages are not delivered",
+    "childrenCount": "Children: {{count}}",
+    "showMore": "{{count}} more",
+    "showLess": "Show less",
+    "samePhone": "{{count}} Telegram accounts use this phone",
+    "foundParents": "Parents found: {{count}}"
+  },
+  "groups": {
+    "messages": "Messages",
+    "parents": "Parents",
+    "system": "System"
+  },
+  "links": {
+    "title": "Awaiting approval",
+    "hint": "A parent added a child by photo, but the parent's number does not match the school record. If you approve, the number is replaced and the parent gets a message.",
+    "empty": "No requests waiting for approval.",
+    "approve": "Approve",
+    "reject": "Reject",
+    "current": "Current number",
+    "incoming": "New number",
+    "noCurrent": "empty",
+    "approveTitle": "Approve request",
+    "approveText": "The parent's new number is written to the record; the old one stays in history.",
+    "rejectTitle": "Reject request",
+    "rejectText": "Nothing changes. The parent gets a message that the request was rejected.",
+    "conflictTitle": "The parent record already has another number",
+    "conflictText": "This student's {{relation}} record already has another number: {{current}}. Replace it? The old number is kept in history.",
+    "replace": "Replace",
+    "page": "Requests page",
+    "pending": "Pending",
+    "done": "Reviewed"
   }
 }

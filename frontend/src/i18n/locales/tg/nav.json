@@ -56,7 +56,8 @@
     "homeroom": "Роҳбари синф",
     "systemHealth": "Ҳолати система",
     "announcements": "Паёмҳо",
-    "parentNotify": "Огоҳӣ ба падару модарон"
+    "parentNotify": "Огоҳӣ ба падару модарон",
+    "auditLog": "Журнали амалҳо"
   },
   "short": {
     "profile": "Профил",

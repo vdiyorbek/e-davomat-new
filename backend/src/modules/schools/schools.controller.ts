@@ -21,6 +21,7 @@ import { GetSchoolsQueryDto } from './dto/get-schools-query.dto';
 import { UpdateSchoolDto } from './dto/update-school.dto';
 import { SchoolLocationDto } from './dto/school-location.dto';
 import { GetSchoolsPageQueryDto } from './dto/get-schools-page-query.dto';
+import { Audit } from '../audit/audit.decorator';
 
 @Controller('schools')
 @Roles(UserRole.SUPER_ADMIN)
@@ -72,6 +73,7 @@ export class SchoolsController {
    * Maktab lokatsiyasi (xaritada ko‘rsatish uchun). Har administrator faqat o‘z
    * doirasidagi maktablarniki: maktab — o‘zinikini, tuman/viloyat — hududinikini.
    */
+  @Audit('school.location', 'school')
   @Put(':id/location')
   @Roles(
     UserRole.SUPER_ADMIN,
@@ -93,11 +95,13 @@ export class SchoolsController {
     return this.schoolsService.setLocation(id, dto, user);
   }
 
+  @Audit('school.create', 'school')
   @Post()
   create(@Body() dto: CreateSchoolDto): Promise<School> {
     return this.schoolsService.create(dto);
   }
 
+  @Audit('school.update', 'school')
   @Patch(':id')
   @Roles(UserRole.SUPER_ADMIN)
   update(

@@ -30,6 +30,7 @@ import { PersonPhotosService } from './person-photos.service';
 import { UpdatePersonDto } from './dto/update-person.dto';
 import { SaveGuardiansDto } from './dto/save-guardians.dto';
 import { PersonGuardiansService } from './person-guardians.service';
+import { Audit } from '../audit/audit.decorator';
 
 @Controller('persons')
 @Roles(UserRole.SUPER_ADMIN)
@@ -40,6 +41,7 @@ export class PersonsController {
     private readonly guardiansService: PersonGuardiansService,
   ) {}
 
+  @Audit('person.create', 'person')
   @Post()
   create(@Body() dto: CreatePersonDto): Promise<Person> {
     return this.personsService.create(dto);
@@ -85,6 +87,7 @@ export class PersonsController {
     return this.personsService.findOne(id, user);
   }
 
+  @Audit('person.photo', 'person')
   @Post(':id/photo')
   @HttpCode(200)
   @Header('Cache-Control', 'no-store')
@@ -166,6 +169,7 @@ export class PersonsController {
     return this.guardiansService.get(id, user);
   }
 
+  @Audit('person.guardians', 'person')
   @Put(':id/guardians')
   @Roles(
     UserRole.SUPER_ADMIN,
@@ -183,6 +187,7 @@ export class PersonsController {
     return this.guardiansService.save(id, dto, user);
   }
 
+  @Audit('person.update', 'person')
   @Patch(':id')
   @Roles(
     UserRole.SUPER_ADMIN,

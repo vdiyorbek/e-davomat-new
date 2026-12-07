@@ -22,6 +22,7 @@ import { ListLessonSchedulesDto } from './dto/list-lesson-schedules.dto';
 import { CancelLessonScheduleDto } from './dto/cancel-lesson-schedule.dto';
 import { UpdateLessonScheduleDto } from './dto/update-lesson-schedule.dto';
 import { TeacherLoadQueryDto } from './dto/teacher-load-query.dto';
+import { Audit } from '../audit/audit.decorator';
 
 @Controller('lesson-schedules')
 @Roles(
@@ -33,6 +34,7 @@ import { TeacherLoadQueryDto } from './dto/teacher-load-query.dto';
 export class LessonSchedulesController {
   constructor(private readonly service: LessonSchedulesService) {}
 
+  @Audit('schedule.create', 'schedule')
   @Post()
   create(
     @Body() dto: CreateLessonScheduleDto,
@@ -70,6 +72,7 @@ export class LessonSchedulesController {
     return this.service.findAll(dto, request.authUser);
   }
 
+  @Audit('schedule.delete', 'schedule')
   @Delete(':id')
   remove(
     @Param('id', ParseIntPipe) id: number,
@@ -83,6 +86,7 @@ export class LessonSchedulesController {
     return this.service.remove(id, dto.effectiveDate, request.authUser);
   }
 
+  @Audit('schedule.update', 'schedule')
   @Patch(':id')
   update(
     @Param('id', ParseIntPipe) id: number,

@@ -3,7 +3,7 @@ import axios from 'axios';
 import sharp from 'sharp';
 
 import { Terminal } from './terminal.entity';
-import { createDigestAuthorization } from './helpers/digest-auth';
+import { digestRequest } from './helpers/digest-auth';
 
 export type PermanentPhotoErrorCode =
   'INVALID_URL' | 'NOT_FOUND' | 'INVALID_IMAGE';
@@ -81,25 +81,13 @@ export class HikvisionPhotoService {
           validateStatus: () => true,
         });
 
-      let response = await request();
-
-      if (response.status === 401) {
-        const challenge: unknown = response.headers['www-authenticate'];
-
-        if (typeof challenge !== 'string') {
-          throw new Error('Terminal Digest ma’lumotini qaytarmadi');
-        }
-
-        const authorization = createDigestAuthorization(
-          challenge,
-          terminal.username,
-          password,
-          'GET',
-          uri,
-        );
-
-        response = await request(authorization);
-      }
+      const response = await digestRequest(
+        terminal,
+        password,
+        'GET',
+        uri,
+        request,
+      );
 
       if (response.status === 401 || response.status === 403) {
         throw new Error('Terminal rasmni olishga ruxsat bermadi');

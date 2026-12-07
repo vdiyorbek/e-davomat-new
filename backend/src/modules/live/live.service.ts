@@ -51,6 +51,7 @@ export class LiveService {
         id: terminal.id,
         name: terminal.name,
         direction: terminal.direction,
+        brand: terminal.brand,
         pushEnabled: terminal.pushEnabled,
         pushLastReceivedAt: terminal.pushLastReceivedAt,
         healthStatus: getTerminalHealthStatus(terminal),

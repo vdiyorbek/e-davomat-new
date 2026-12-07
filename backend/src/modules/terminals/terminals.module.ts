@@ -23,6 +23,11 @@ import { BulkTerminalStatusController } from './bulk-terminal-status.controller'
 import { TerminalPushController } from './terminal-push.controller';
 import { TerminalPushCredentialsService } from './terminal-push-credentials.service';
 import { RedisModule } from '../../redis/redis.module';
+import { FaceAiService } from './faceai.service';
+import { FaceAiSyncService } from './faceai-sync.service';
+import { FaceAiClockService } from './faceai-clock.service';
+import { FaceAiSettingsService } from './faceai-settings.service';
+import { FaceAiController } from './faceai.controller';
 
 @Module({
   imports: [
@@ -41,6 +46,7 @@ import { RedisModule } from '../../redis/redis.module';
     BulkTerminalManagementController,
     BulkTerminalStatusController,
     TerminalPushController,
+    FaceAiController,
   ],
   providers: [
     TerminalCryptoService,
@@ -55,12 +61,18 @@ import { RedisModule } from '../../redis/redis.module';
     TerminalDiagnosticsService,
     TerminalCompareJobService,
     TerminalPushCredentialsService,
+    FaceAiService,
+    FaceAiSyncService,
+    FaceAiClockService,
+    FaceAiSettingsService,
   ],
   exports: [
     TerminalCryptoService,
     HikvisionEventsService,
     HikvisionPhotoService,
     PersonSyncService,
+    FaceAiService,
+    FaceAiSyncService,
   ],
 })
-export class TerminalsModule { }
+export class TerminalsModule {}

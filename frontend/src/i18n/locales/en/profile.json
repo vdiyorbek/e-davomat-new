@@ -24,5 +24,27 @@
       "same": "The new password must differ from the current one.",
       "failed": "Could not change the password."
     }
+  },
+  "telegram": {
+    "title": "Sign in with Telegram",
+    "description": "Link your Telegram and open the cabinet right inside Telegram on your phone.",
+    "intro": "Once linked, you sign in without a password via the “Dashboard” button in the bot. A one-time code is issued to link.",
+    "link": "Link Telegram",
+    "notConfigured": "The Telegram bot is not configured yet. Contact your administrator.",
+    "step": "Open the bot in Telegram and press “Start” — the account links automatically.",
+    "openBot": "Open @{{bot}}",
+    "copy": "Copy command",
+    "orSend": "Or send this command to the bot:",
+    "expires": "Code valid for {{time}}",
+    "linked": "Telegram linked",
+    "linkedAt": "Linked: {{date}}",
+    "lastLogin": "last sign-in: {{date}}",
+    "howTo": "Sign in via the “Dashboard” button in the bot or the chat menu. A fresh sign-in happens every time.",
+    "unlink": "Unlink",
+    "unlinkTitle": "Unlink Telegram?",
+    "unlinkText": "All sessions opened via Telegram will be ended. A new code is needed to link again.",
+    "failed": "Could not complete. Please try again.",
+    "notify": "Also send notifications to Telegram",
+    "notifyHint": "Excuses, absent students, tasks and system alerts arrive in the bot. The button in the message opens the right page of the cabinet."
   }
 }

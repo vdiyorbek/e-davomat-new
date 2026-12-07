@@ -21,12 +21,14 @@ import { GetSchoolMembershipsQueryDto } from './dto/get-school-memberships-query
 import { EndSchoolMembershipDto } from './dto/end-school-membership.dto';
 import { ChangeMembershipClassDto } from './dto/change-membership-class.dto';
 import { TransferSchoolMembershipDto } from './dto/transfer-school-membership.dto';
+import { Audit } from '../audit/audit.decorator';
 
 @Controller('school-memberships')
 @Roles(UserRole.SUPER_ADMIN)
 export class SchoolMembershipsController {
   constructor(private readonly membershipsService: SchoolMembershipsService) {}
 
+  @Audit('membership.create', 'membership')
   @Post()
   create(@Body() dto: CreateSchoolMembershipDto): Promise<SchoolMembership> {
     return this.membershipsService.create(dto);
@@ -52,6 +54,7 @@ export class SchoolMembershipsController {
     return this.membershipsService.findAll(query, user);
   }
 
+  @Audit('membership.end', 'membership')
   @Patch(':id/end')
   @Roles(UserRole.SUPER_ADMIN)
   endMembership(
@@ -61,6 +64,7 @@ export class SchoolMembershipsController {
     return this.membershipsService.endMembership(id, dto);
   }
 
+  @Audit('membership.change_class', 'membership')
   @Post(':id/change-class')
   @Roles(
     UserRole.SUPER_ADMIN,
@@ -82,6 +86,7 @@ export class SchoolMembershipsController {
     return this.membershipsService.changeClass(id, dto, user);
   }
 
+  @Audit('membership.transfer_school', 'membership')
   @Post(':id/transfer-school')
   @Roles(UserRole.SUPER_ADMIN, UserRole.REGION_ADMIN, UserRole.DISTRICT_ADMIN)
   transferSchool(

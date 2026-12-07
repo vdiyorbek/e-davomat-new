@@ -3,6 +3,7 @@ import { ConfigService } from '@nestjs/config';
 import { GoogleGenAI } from '@google/genai';
 import { randomInt } from 'node:crypto';
 
+import { AiConfigService } from './ai-config.service';
 import { AssessmentType } from './assessment.entity';
 import type { AssessmentDifficulty } from './assessment.entity';
 
@@ -42,7 +43,19 @@ const DIFFICULTY: Record<string, string> = {
   HARD: 'qo‘llash, tahlil va mantiqiy fikrlashni talab qiladigan (murakkab)',
 };
 
-export class AiGenerationError extends Error {}
+export class AiGenerationError extends Error {
+  constructor(
+    message: string,
+    /** Vaqtinchalik xato: bir marta qayta urinish mantiqli. */
+    readonly retryable = false,
+  ) {
+    super(message);
+  }
+}
+
+/** Gemini javobini kutish chegarasi (osilib qolmasligi uchun). */
+const DEFAULT_TIMEOUT_MS = 150_000;
+const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 /** Javob variantlarini aralashtiradi: AI to‘g‘ri javobni ko‘pincha A ga qo‘yadi. */
 export function shuffleOptions(
@@ -136,10 +149,20 @@ export function parseGenerated(
 export class AiTestGeneratorService {
   private readonly logger = new Logger(AiTestGeneratorService.name);
 
-  constructor(private readonly config: ConfigService) {}
+  constructor(
+    private readonly config: ConfigService,
+    private readonly aiConfig: AiConfigService,
+  ) {}
+
+  private get timeoutMs(): number {
+    const value = Number(this.config.get('AI_TESTS_TIMEOUT_MS'));
+    return Number.isFinite(value) && value >= 10_000
+      ? value
+      : DEFAULT_TIMEOUT_MS;
+  }
 
   get model(): string {
-    return this.config.get<string>('GEMINI_MODEL') || 'gemini-3.8-flash';
+    return this.aiConfig.model();
   }
 
   buildPrompt(input: GenerationInput): string {
@@ -179,19 +202,46 @@ Qoidalar:
   }
 
   async generate(input: GenerationInput): Promise<GeneratedQuestion[]> {
-    const apiKey = this.config.get<string>('GEMINI_API_KEY');
+    const apiKey = this.aiConfig.apiKey();
     if (!apiKey) {
       throw new AiGenerationError('Gemini API kaliti sozlanmagan');
     }
 
-    const ai = new GoogleGenAI({ apiKey });
+    // Vaqtinchalik xato (5xx, tarmoq, kutish muddati) yoki kam savol — bir marta qayta uriniladi.
+    // 429 (limit) va boshqa 4xx qayta urinilmaydi.
+    for (let attempt = 1; ; attempt++) {
+      try {
+        return await this.generateOnce(input, apiKey);
+      } catch (error: unknown) {
+        if (
+          attempt >= 2 ||
+          !(error instanceof AiGenerationError) ||
+          !error.retryable
+        ) {
+          throw error;
+        }
+        this.logger.warn(
+          `Test generatsiyasi qayta uriniladi: ${error.message}`,
+        );
+        await sleep(3000);
+      }
+    }
+  }
+
+  private async generateOnce(
+    input: GenerationInput,
+    apiKey: string,
+  ): Promise<GeneratedQuestion[]> {
+    const timeout = this.timeoutMs;
+    const ai = new GoogleGenAI({ apiKey, httpOptions: { timeout } });
     // AI ba’zan yaroqsiz savol qaytaradi — biroz ko‘proq so‘raymiz.
     const requested = Math.min(input.questionCount + 3, 60);
     const prompt = this.buildPrompt({ ...input, questionCount: requested });
 
     let output: string;
+    let timer: NodeJS.Timeout | undefined;
     try {
-      const response = await ai.interactions.create({
+      const request = ai.interactions.create({
         model: this.model,
         store: false,
         input: [
@@ -239,23 +289,59 @@ Qoidalar:
           },
         ],
       });
+      // SDK kutish muddatiga e’tibor bermasa ham, so‘rov osilib qolmasin.
+      const response = await Promise.race([
+        request,
+        new Promise<never>((_, reject) => {
+          timer = setTimeout(
+            () =>
+              reject(
+                Object.assign(new Error('timeout'), { status: 'timeout' }),
+              ),
+            timeout + 5000,
+          );
+        }),
+      ]);
       output = response.output_text ?? '';
     } catch (error: unknown) {
-      const status = (error as { status?: number })?.status ?? 'unknown';
+      const status =
+        (error as { status?: number | string })?.status ?? 'unknown';
       // Kalit va darslik mazmuni logga yozilmaydi.
       this.logger.error(`Gemini test generatsiyasi xatosi: status=${status}`);
+      if (status === 429) {
+        throw new AiGenerationError(
+          'AI xizmati limiti tugadi, birozdan keyin qayta urinib ko‘ring',
+        );
+      }
+      const transient =
+        status === 'timeout' ||
+        status === 'unknown' ||
+        (typeof status === 'number' && status >= 500);
       throw new AiGenerationError(
-        status === 429
-          ? 'AI xizmati limiti tugadi, birozdan keyin qayta urinib ko‘ring'
+        status === 'timeout'
+          ? 'AI xizmati javob bermadi (kutish muddati tugadi), qayta urinib ko‘ring'
           : 'AI xizmatiga murojaat qilib bo‘lmadi',
+        transient,
       );
+    } finally {
+      clearTimeout(timer);
     }
 
-    const questions = parseGenerated(output, input.topics.length);
+    let questions: GeneratedQuestion[];
+    try {
+      questions = parseGenerated(output, input.topics.length);
+    } catch (error: unknown) {
+      // Noto‘g‘ri JSON ko‘pincha bir martalik nosozlik.
+      throw new AiGenerationError(
+        error instanceof Error ? error.message : 'AI javobi noto‘g‘ri',
+        true,
+      );
+    }
 
     if (questions.length < Math.ceil(input.questionCount / 2)) {
       throw new AiGenerationError(
         `AI yetarli sifatli savol qaytarmadi (${questions.length} ta)`,
+        true,
       );
     }
 

@@ -13,6 +13,7 @@ import { School } from 'src/modules/schools/school.entity';
 import { TerminalDirection } from './enums/terminal-direction.enum';
 import { TerminalProtocol } from './enums/terminal-protocol.enum';
 import { TerminalEventSource } from './enums/terminal-event-source.enum';
+import { TerminalBrand } from './enums/terminal-brand.enum';
 
 @Entity('terminals')
 @Index('UQ_terminals_host_port', ['host', 'port'], {
@@ -60,6 +61,13 @@ export class Terminal {
     default: TerminalProtocol.HTTP,
   })
   protocol!: TerminalProtocol;
+
+  @Column({
+    type: 'enum',
+    enum: TerminalBrand,
+    default: TerminalBrand.HIKVISION,
+  })
+  brand!: TerminalBrand;
 
   @Column({
     type: 'varchar',

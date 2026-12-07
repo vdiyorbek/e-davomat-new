@@ -83,7 +83,7 @@
     "blocked": "Bloklangan",
     "loginHint": "3–50 ta belgi: a–z, 0–9, nuqta va pastki chiziq",
     "password": "Boshlang‘ich parol",
-    "passwordHint": "Kamida 12 ta belgi. PNFL yoki tug‘ilgan sanadan foydalanmang.",
+    "passwordHint": "Kamida 12 ta belgi. JShShIR yoki tug‘ilgan sanadan foydalanmang.",
     "confirm": "Parolni tasdiqlash",
     "roleNote": "Rol (o‘quvchi yoki o‘qituvchi) maktabdagi a’zolik asosida avtomatik belgilanadi.",
     "create": "Login va parol berish",

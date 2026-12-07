@@ -1,13 +1,13 @@
 {
   "title": "Farzandim davomati",
   "notLinked": "Telefon raqamingiz ulanmagan. Botga qaytib /start bosing va raqamni ulashing.",
-  "openInTelegram": "Bu sahifa Telegram ichidagi ilova sifatida ochiladi. Botdan «Davomatni ochish» tugmasini bosing.",
+  "openInTelegram": "Bu sahifa Telegram ichidagi ilova sifatida ochiladi. Botdan «Ota-onalar kabineti» tugmasini bosing.",
   "failed": "Ma’lumotni yuklab bo‘lmadi.",
   "child": "Farzand",
   "tabs": {
     "attendance": "Davomat",
-    "excuses": "Arizalar",
-    "settings": "Sozlamalar"
+    "settings": "Sozlamalar",
+    "excuses": "Arizalar"
   },
   "today": "Bugun",
   "noDataToday": "Bugun uchun ma’lumot hali yo‘q.",
@@ -18,31 +18,25 @@
     "excused": "Sababli",
     "day_off": "Dam olish kuni",
     "anomaly": "Tekshiriladi",
-    "unknown": "Ma’lumot yo‘q"
+    "unknown": "Ma’lumot yo‘q",
+    "late": "Kechikdi"
   },
   "arrived": "Keldi: {{time}}",
   "left": "Ketdi: {{time}}",
   "stats": {
     "present": "Kelgan kunlar",
     "absent": "Kelmagan",
-    "excused": "Sababli"
+    "excused": "Sababli",
+    "late": "Kechikkan kunlar"
   },
   "prevMonth": "Oldingi oy",
   "nextMonth": "Keyingi oy",
-  "noExcuses": "Arizalar yo‘q.",
-  "excuseStatus": {
-    "PENDING": "Ko‘rib chiqilmoqda",
-    "ACTIVE": "Tasdiqlandi",
-    "REJECTED": "Rad etildi",
-    "CANCELLED": "Bekor qilindi"
-  },
   "reasons": {
     "ILLNESS": "Kasallik",
     "OLYMPIAD": "Olimpiada",
     "FAMILY": "Oilaviy sabab",
     "OTHER": "Boshqa"
   },
-  "rejectedReason": "Sabab: {{text}}",
   "language": "Til",
   "notifications": "Xabarnomalar",
   "prefs": {
@@ -53,5 +47,181 @@
     "news": "E’lonlar"
   },
   "monthPercent": "Oylik davomat",
-  "selectDay": "Kunni tanlang, tafsilot shu yerda ko‘rinadi."
+  "selectDay": "Kunni tanlang, tafsilot shu yerda ko‘rinadi.",
+  "billing": {
+    "title": "Obuna",
+    "free": "Bepul tarif: bu oy {{used}} / {{limit}} xabar ishlatildi.",
+    "active": "Obuna {{until}} gacha faol.",
+    "month": "1 oy — {{price}} so‘m",
+    "year": "1 yil — {{price}} so‘m",
+    "sent": "Hisob-faktura botga yuborildi. Telegram chatida «To‘lash» tugmasini bosing.",
+    "openChat": "Chatni ochish",
+    "viaTelegram": "Telegram orqali",
+    "clickAmount": "To‘lov summasi: {{amount}} so‘m",
+    "clickScan": "Boshqa telefondagi Click ilovasi bilan QR kodni skanerlang.",
+    "clickOpen": "Click’ni ochish",
+    "clickCheck": "To‘lovni tekshirish",
+    "clickAfter": "To‘lovdan keyin obuna avtomatik yoqiladi; xabar ham keladi."
+  },
+  "retry": "Qayta urinish",
+  "openBot": "Botga qaytish",
+  "late": "Kechikdi: {{minutes}} daq",
+  "classStart": "dars {{time}} da boshlangan",
+  "minutesShort": "{{minutes}} daq",
+  "percentHint": "Foiz = kelgan kunlar / (kelgan + kelmagan kunlar). Sababli va dam olish kunlari hisobga olinmaydi.",
+  "updatedAt": "Yangilangan: {{time}}",
+  "refresh": "Yangilash",
+  "prefsHint": {
+    "arrival": "Farzand maktabga kelganda.",
+    "leave": "Farzand maktabdan chiqqanda (kunning oxirgi chiqishi).",
+    "absent": "Dars boshlangach farzand kelmagan bo‘lsa.",
+    "excuse": "Sababli ariza tasdiqlansa yoki rad etilsa.",
+    "news": "Maktab e’lonlari."
+  },
+  "excuses": {
+    "title": "Darsga bormaslik arizasi",
+    "hint": "Farzandingiz darsga kela olmasa, spravka yoki ariza rasmini (yoki PDF) yuboring. Maktab administratori ko‘rib chiqadi va natija Telegramga keladi.",
+    "new": "Ariza yuborish",
+    "reason": "Sabab",
+    "from": "Qaysi kundan",
+    "to": "Qaysi kungacha",
+    "note": "Izoh (ixtiyoriy)",
+    "notePlaceholder": "Masalan: shifokor ko‘rigi",
+    "file": "Hujjat (spravka yoki ariza)",
+    "chooseFile": "Rasm yoki PDF tanlang",
+    "fileHint": "JPG, PNG yoki PDF, 5 MB gacha. Rasmni telefon kamerasidan olishingiz ham mumkin.",
+    "submit": "Yuborish",
+    "sending": "Yuborilmoqda…",
+    "cancel": "Bekor qilish",
+    "sent": "Ariza yuborildi. Maktab administratori ko‘rib chiqadi, natija Telegramga keladi.",
+    "list": "Arizalar",
+    "empty": "Hali ariza yuborilmagan.",
+    "pendingHint": "Maktab administratori ko‘rib chiqmoqda.",
+    "rejectedReason": "Sabab: {{reason}}",
+    "fileRequired": "Hujjat rasmini yoki PDF ni tanlang.",
+    "tooBig": "Fayl hajmi 5 MB dan oshmasligi kerak.",
+    "datesOrder": "Tugash sanasi boshlanishdan oldin bo‘lmasligi kerak.",
+    "status": {
+      "PENDING": "Ko‘rib chiqilmoqda",
+      "ACTIVE": "Tasdiqlandi",
+      "REJECTED": "Rad etildi",
+      "CANCELLED": "Bekor qilindi"
+    }
+  },
+  "menu": {
+    "billing": "Obuna va to‘lov",
+    "notifications": "Xabarnomalar",
+    "language": "Til",
+    "children": "Farzandlarim",
+    "help": "Yordam",
+    "about": "Dastur haqida",
+    "back": "Orqaga",
+    "billingActive": "Faol, {{until}} gacha",
+    "notifCount": "{{count}} / {{total}} yoqilgan",
+    "childrenCount": "{{count}} ta farzand",
+    "noChildren": "Farzand biriktirilmagan.",
+    "remove": "Olib tashlash",
+    "restore": "Qaytarish",
+    "removeTitle": "{{name}} ro‘yxatdan olib tashlansinmi?",
+    "removeText": "Bu farzand haqida xabarlar kelmaydi va ilovada ko‘rinmaydi. Qaytarib bo‘lmaydi; qayta qo‘shish uchun maktab administratori tasdig‘i kerak bo‘ladi.",
+    "removedTitle": "Olib tashlanganlar",
+    "removeHint": "Olib tashlash faqat sizning hisobingizga tegishli: maktab ma’lumotlari va boshqa ota-onalarning ro‘yxati o‘zgarmaydi.",
+    "feedback": "Takliflar va murojaatlar"
+  },
+  "billingPage": {
+    "extend": "Uzaytirish uchun to‘lang — muddat qo‘shiladi.",
+    "history": "To‘lovlar tarixi",
+    "noPayments": "Hali to‘lov yo‘q.",
+    "until": "Obuna {{until}} gacha",
+    "pendingHint": "To‘lov yakunlanishi kutilmoqda. Click’da to‘lovni tugatgan bo‘lsangiz, «To‘lovni tekshirish»ni bosing.",
+    "plan": {
+      "MONTH": "1 oy",
+      "YEAR": "1 yil",
+      "GRANT": "Sovg‘a obuna"
+    },
+    "status": {
+      "PAID": "To‘langan",
+      "PENDING": "Kutilmoqda",
+      "FAILED": "Bekor / xato"
+    }
+  },
+  "help": {
+    "contact": "Yordam kontakti",
+    "none": "Ko‘rsatilmagan",
+    "terms": "Foydalanish shartlari",
+    "termsText": "Botga /terms yozing — shartlar yuboriladi. Yordam uchun /support."
+  },
+  "about": {
+    "defaultText": "E-davomat — maktab o‘quvchilarining davomatini turniketlar orqali avtomatik yuritadigan tizim. Ota-onalar farzandining maktabga kelgan va ketgan vaqtini Telegram orqali bilib turadi, sababli ariza yuboradi.",
+    "company": "Tashkilot",
+    "inn": "STIR",
+    "address": "Manzil",
+    "phone": "Telefon",
+    "email": "E-pochta",
+    "site": "Sayt"
+  },
+  "addChild": {
+    "button": "Farzand qo‘shish (rasm bilan)",
+    "title": "Farzandni rasm bilan qo‘shish",
+    "hint": "Farzandingizning tug‘ilgan sanasini va aniq rasmini yuboring. Rasm serverda tekshiriladi va saqlanmaydi.",
+    "date": "Tug‘ilgan sana",
+    "photo": "Farzandingiz rasmi",
+    "choose": "Rasm tanlash yoki kamera",
+    "photoHint": "Yuzi ko‘rinib tursin, yaxshi yoritilgan, rasmda faqat bitta bola bo‘lsin.",
+    "search": "Qidirish",
+    "searching": "Tekshirilmoqda…",
+    "retry": "Qayta urinish",
+    "needDate": "Tug‘ilgan sanani kiriting.",
+    "needPhoto": "Farzandingiz rasmini tanlang.",
+    "pickTitle": "Rasm aniq mos kelmadi. Eng o‘xshash o‘quvchilar (o‘xshashlik foizi bilan). Farzandingiz bo‘lsa, tanlang:",
+    "pickWarning": "Faqat o‘z farzandingizni tanlang. Boshqa bolani tanlash maktab tomonidan kuzatiladi va ulanish bekor qilinadi.",
+    "none": "Hech biri farzandim emas",
+    "found": "Tanlandi: {{name}}",
+    "relation": "Siz farzandingizning kimisiz?",
+    "father": "Otasi",
+    "mother": "Onasi",
+    "status": {
+      "NO_FACE": "Rasmda yuz topilmadi. Yuzi yaxshi yoritilgan, kameraga qaragan rasm yuboring.",
+      "MANY_FACES": "Rasmda bir nechta odam bor. Faqat farzandingiz tushgan rasmni yuboring.",
+      "SMALL_FACE": "Yuz juda kichik. Farzandingizga yaqinroq olingan rasm yuboring.",
+      "NO_CANDIDATES": "Bu tug‘ilgan sana bo‘yicha o‘quvchi topilmadi. Sanani tekshiring yoki maktabga murojaat qiling.",
+      "NOT_MATCHED": "Mos o‘quvchi topilmadi. Tug‘ilgan sana to‘g‘riligini va rasm aniqligini tekshirib, qayta urinib ko‘ring. Yordam kerak bo‘lsa, maktabga murojaat qiling.",
+      "ERROR": "Hozir tekshirib bo‘lmadi. Birozdan keyin qayta urinib ko‘ring."
+    },
+    "added": "Farzandingiz profilingizga qo‘shildi.",
+    "pending": "Ma’lumotlaringiz tekshiruvga yuborildi. Administrator tasdiqlagach, farzand profilingizda paydo bo‘ladi va sizga xabar keladi.",
+    "close": "Yopish"
+  },
+  "feedback": {
+    "menuHint": "Taklif va savollaringiz uchun",
+    "newReplies": "{{count}} ta yangi javob",
+    "hint": "Dasturni yaxshilash uchun taklif, xato haqida xabar yoki savolingizni yozing. Murojaat faqat bosh administratorga boradi, javob shu yerda va Telegram'da ko‘rinadi.",
+    "kind": "Turi",
+    "message": "Xabar",
+    "placeholder": "Masalan: hisobotlar qo‘shilsa yaxshi bo‘lardi…",
+    "submit": "Yuborish",
+    "sent": "Yuborildi. Javob kelganda sizga xabar beramiz.",
+    "tooShort": "Xabar juda qisqa (kamida 5 ta belgi).",
+    "mine": "Mening murojaatlarim",
+    "empty": "Hali murojaat yubormagansiz.",
+    "reply": "Administratsiya javobi",
+    "kinds": {
+      "SUGGESTION": "💡 Taklif",
+      "BUG": "🐞 Xato haqida",
+      "QUESTION": "❓ Savol",
+      "THANKS": "😊 Minnatdorchilik",
+      "OTHER": "Boshqa"
+    },
+    "statuses": {
+      "NEW": "Yuborildi",
+      "IN_PROGRESS": "Ko‘rib chiqilmoqda",
+      "RESOLVED": "Hal qilindi",
+      "REJECTED": "Ko‘rib chiqildi"
+    }
+  },
+  "emptyChildren": {
+    "title": "Farzand biriktirilmagan",
+    "text": "Farzandingizni rasm orqali qo‘shing. Qo‘shilgach, uning davomati shu yerda ko‘rinadi.",
+    "add": "Farzand qo‘shish"
+  }
 }

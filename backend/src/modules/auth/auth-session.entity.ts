@@ -53,6 +53,17 @@ export class AuthSession {
   })
   revokedAt!: Date | null;
 
+  /** Kirish kanali: null — parol bilan, 'telegram' — Telegram mini app orqali. */
+  @Column({ type: 'varchar', length: 12, nullable: true })
+  channel!: string | null;
+
+  /** Brauzer/qurilma (User-Agent, qisqartirilgan). */
+  @Column({ type: 'varchar', length: 255, nullable: true })
+  userAgent!: string | null;
+
+  @Column({ type: 'varchar', length: 64, nullable: true })
+  ip!: string | null;
+
   @CreateDateColumn({
     type: 'datetime',
     precision: 3,

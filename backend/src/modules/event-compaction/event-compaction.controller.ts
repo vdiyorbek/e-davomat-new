@@ -13,6 +13,7 @@ import type { AuthenticatedRequest } from '../auth/interfaces/authenticated-requ
 import { Roles } from '../auth/decorators/roles.decorator';
 import { UserRole } from '../users/enums/user-role.enum';
 import { EventCompactionService } from './event-compaction.service';
+import { Audit } from '../audit/audit.decorator';
 
 @Controller('event-compaction')
 @Roles(UserRole.SUPER_ADMIN)
@@ -32,6 +33,7 @@ export class EventCompactionController {
   }
 
   /** Haftalik jadvaldan tashqari qo‘lda ishga tushirish (faqat sozlamadan yoqilgan bo‘lsa). */
+  @Audit('data.compaction_run', 'data')
   @Post('run')
   @HttpCode(202)
   async run(@Req() request: AuthenticatedRequest) {

@@ -19,7 +19,7 @@ import {
   GetInspectorsQueryDto,
 } from './dto/create-inspector.dto';
 import { createHash, randomUUID } from 'node:crypto';
-import { mkdir, unlink, writeFile, readFile } from 'node:fs/promises';
+import { mkdir, unlink, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import ExcelJS from 'exceljs';
 import type { Response } from 'express';
@@ -59,12 +59,17 @@ import {
   SchoolMembership,
 } from '../school-memberships/school-membership.entity';
 import { Person } from '../persons/person.entity';
+import {
+  matchUuidPdf,
+  readUploadFile,
+  removeUploadFile,
+  uploadDbPath,
+  uploadDir,
+} from '../../common/storage/upload-paths';
 import { GetInspectorStudentsQueryDto } from './dto/get-inspector-students-query.dto';
 import { GetInspectorTalksQueryDto } from './dto/get-inspector-talks-query.dto';
 import { UpdateInspectorTalkDto } from './dto/update-inspector-talk.dto';
 const MAX_TALK_PDF_SIZE = 10 * 1024 * 1024;
-const TALK_PDF_PATH =
-  /^uploads\/inspector-talks\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\.pdf$/;
 
 const EXPORT_BATCH = 500;
 const MAX_EXPORT_ROWS = 100_000;
@@ -89,11 +94,7 @@ function safeText(value: string): string {
 
 @Injectable()
 export class InspectorsService {
-  private readonly talksDirectory = join(
-    process.cwd(),
-    'uploads',
-    'inspector-talks',
-  );
+  private readonly talksDirectory = uploadDir('inspector-talks');
   constructor(
     private readonly dataSource: DataSource,
     @InjectRepository(User)
@@ -598,7 +599,7 @@ export class InspectorsService {
           result: dto.result,
           note: dto.note?.trim() || null,
           followUpDate: dto.followUpDate ?? null,
-          pdfPath: `private_uploads/inspector-talks/${filename}`,
+          pdfPath: uploadDbPath('inspector-talks', filename),
           pdfOriginalName: originalName,
           pdfSize: file.buffer.length,
           pdfSha256: createHash('sha256').update(file.buffer).digest('hex'),
@@ -898,17 +899,14 @@ export class InspectorsService {
       throw new NotFoundException('Suhbat topilmadi');
     }
 
-    const match =
-      /^private_uploads\/inspector-talks\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\.pdf$/.exec(
-        talk.pdfPath,
-      );
+    const uuid = matchUuidPdf('inspector-talks', talk.pdfPath);
 
-    if (!match) {
+    if (!uuid) {
       throw new NotFoundException('PDF fayl manzili noto‘g‘ri');
     }
 
     try {
-      return await readFile(join(this.talksDirectory, `${match[1]}.pdf`));
+      return await readUploadFile('inspector-talks', `${uuid}.pdf`);
     } catch (error) {
       if ((error as NodeJS.ErrnoException).code === 'ENOENT') {
         throw new NotFoundException('PDF fayl serverda topilmadi');
@@ -994,12 +992,8 @@ export class InspectorsService {
 
     await this.talksRepository.delete({ id: talk.id });
 
-    const match = TALK_PDF_PATH.exec(talk.pdfPath);
-    if (match) {
-      await unlink(join(this.talksDirectory, `${match[1]}.pdf`)).catch(
-        () => undefined,
-      );
-    }
+    const uuid = matchUuidPdf('inspector-talks', talk.pdfPath);
+    if (uuid) await removeUploadFile('inspector-talks', `${uuid}.pdf`);
 
     return { id: talk.id };
   }

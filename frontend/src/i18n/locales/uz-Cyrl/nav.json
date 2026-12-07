@@ -56,7 +56,8 @@
     "homeroom": "Синф раҳбари",
     "systemHealth": "Тизим ҳолати",
     "announcements": "Хабарлар",
-    "parentNotify": "Ота-оналарга хабар"
+    "parentNotify": "Ота-оналарга хабар",
+    "auditLog": "Ҳаракатлар журнали"
   },
   "short": {
     "profile": "Профил",

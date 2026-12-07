@@ -11,7 +11,8 @@ import type { GeoShape } from '@/lib/geo';
 import { cn } from '@/lib/utils';
 import type { DashboardChild, DashboardOverview } from '@/types/dashboard';
 import { ChartTooltip, TooltipRow } from './ChartTooltip';
-import { RATE_BREAKS, binFill, formatCount, formatRate, rateBin } from './viz';
+import { useTheme } from '@/hooks/useTheme';
+import { RATE_BREAKS, binFill, binInk, formatCount, formatRate, rateBin } from './viz';
 
 interface Props {
     overview: DashboardOverview;
@@ -33,6 +34,10 @@ interface SchoolDot {
     x: number;
     y: number;
 }
+
+/** Respublika xaritasida: yozuv sig‘maydigan kichik/ingichka hududlar. */
+const LABEL_HIDDEN = new Set(['UZ-XO', 'UZ-TK']);
+const LABEL_PERCENT_ONLY = new Set(['UZ-TO', 'UZ-SI', 'UZ-NG', 'UZ-FA', 'UZ-AN']);
 
 function zoomBox(bbox: [number, number, number, number], aspect: number): string {
     const [minX, minY, maxX, maxY] = bbox;
@@ -57,6 +62,7 @@ function zoomBox(bbox: [number, number, number, number], aspect: number): string
 export function UzbekistanMap({ overview, canMapGeo, onSelect, onGeoChanged }: Props) {
     const { t, i18n } = useTranslation();
     const { geo, error } = useUzbekistanGeo();
+    const { resolved: theme } = useTheme();
     const containerRef = useRef<HTMLDivElement>(null);
     const [hover, setHover] = useState<Hover | null>(null);
     const resolved = i18n.resolvedLanguage ?? 'uz';
@@ -164,11 +170,23 @@ export function UzbekistanMap({ overview, canMapGeo, onSelect, onGeoChanged }: P
             <div ref={containerRef} className="relative" onPointerLeave={() => setHover(null)}>
                 <svg viewBox={view.viewBox} className="h-auto w-full" role="group" aria-label={t('dashboard.map.label')}>
                     <defs>
-                        <pattern id="map-nodata" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
-                            <rect width="6" height="6" fill="var(--viz-nodata)" />
-                            <line x1="0" y1="0" x2="0" y2="6" stroke="var(--viz-nodata-ink)" strokeWidth="1.5" />
+                        {/* Har bosqich uchun yengil diagonal gradient: hudud «tekis» ko‘rinmaydi */}
+                        {[0, 1, 2, 3, 4].map((bin) => (
+                            <linearGradient key={bin} id={`map-bin-${bin}`} x1="0" y1="0" x2="1" y2="1">
+                                <stop offset="0%" style={{ stopColor: `color-mix(in oklab, var(--viz-seq-${bin + 1}) 78%, white)` }} />
+                                <stop offset="100%" style={{ stopColor: `var(--viz-seq-${bin + 1})` }} />
+                            </linearGradient>
+                        ))}
+                        {/* Ma’lumot yo‘q: nuqtali yumshoq to‘r (shtrix emas) */}
+                        <pattern id="map-nodata" width="7" height="7" patternUnits="userSpaceOnUse">
+                            <rect width="7" height="7" fill="var(--viz-nodata)" />
+                            <circle cx="3.5" cy="3.5" r="0.9" fill="var(--viz-nodata-ink)" />
                         </pattern>
+                        <filter id="map-shadow" x="-5%" y="-5%" width="110%" height="115%">
+                            <feDropShadow dx="0" dy="7" stdDeviation="7" floodColor="#1c5cab" floodOpacity="0.22" />
+                        </filter>
                     </defs>
+                    <g filter={level === 'COUNTRY' ? 'url(#map-shadow)' : undefined}>
                     {view.background.map((shape) => (
                         <path key={shape.id} d={shape.d} fill="var(--viz-nodata)" opacity={0.45} stroke="var(--card)" strokeWidth={1} />
                     ))}
@@ -184,11 +202,12 @@ export function UzbekistanMap({ overview, canMapGeo, onSelect, onGeoChanged }: P
                             <path
                                 key={shape.id}
                                 d={shape.d}
-                                fill={bin === null ? (schoolMode ? (isFocus ? 'var(--viz-grid)' : 'var(--viz-nodata)') : child || isFocus ? 'url(#map-nodata)' : 'var(--viz-nodata)') : binFill(bin)}
+                                fill={bin === null ? (schoolMode ? (isFocus ? 'var(--viz-grid)' : 'var(--viz-nodata)') : child || isFocus ? 'url(#map-nodata)' : 'var(--viz-nodata)') : `url(#map-bin-${bin})`}
                                 opacity={dimmed ? 0.35 : 1}
                                 stroke="var(--card)"
-                                strokeWidth={isFocus ? 2.5 : 1.2}
-                                className={cn('transition-[filter]', clickable && 'cursor-pointer outline-none hover:brightness-110 focus-visible:brightness-110')}
+                                strokeWidth={isFocus ? 2.5 : 1.6}
+                                strokeLinejoin="round"
+                                className={cn('transition-[filter,opacity] duration-200', clickable && 'cursor-pointer outline-none hover:brightness-110 hover:saturate-125 focus-visible:brightness-110')}
                                 tabIndex={clickable ? 0 : undefined}
                                 role={clickable ? 'button' : undefined}
                                 aria-label={
@@ -207,6 +226,34 @@ export function UzbekistanMap({ overview, canMapGeo, onSelect, onGeoChanged }: P
                                     }
                                 }}
                             />
+                        );
+                    })}
+                    </g>
+                    {/* Hudud nomi va foizi — xaritaning o‘zida */}
+                    {view.active.map((shape) => {
+                        const child = childByShape.get(shape.id) ?? null;
+                        if (!child || schoolMode) return null;
+                        const bin = rateBin(child.students.rate);
+                        // Hudud ichiga sig‘sa — nom + foiz, aks holda faqat foiz; juda kichigida (Toshkent shahri) hech narsa: tooltip bor.
+                        const unit = view.zoomWidth / 1000;
+                        const room = Math.min(shape.bbox[2] - shape.bbox[0], (shape.bbox[3] - shape.bbox[1]) * 1.8);
+                        const fs = 16 * unit * (view.zoomWidth < 500 ? 0.9 : 1);
+                        const labelName = geo.regions.some((r) => r.id === shape.id) ? shapeName(shape) : child.name;
+                        const small = LABEL_PERCENT_ONLY.has(shape.id) || room < labelName.length * fs * 0.8 * 0.6 + 10 * unit;
+                        if (LABEL_HIDDEN.has(shape.id) || room < 26 * unit) return null;
+                        const [cx, cy] = shape.centroid;
+                        const ink = bin === null ? 'var(--foreground)' : binInk(bin, theme === 'dark');
+                        return (
+                            <g key={`label-${shape.id}`} pointerEvents="none" textAnchor="middle" fill={ink} className="select-none" style={{ paintOrder: 'stroke', stroke: bin === null ? 'var(--card)' : 'none', strokeWidth: fs / 4 }}>
+                                {!small && (
+                                    <text x={cx} y={cy - fs * 0.35} fontSize={fs * 0.8} fontWeight={600} opacity={0.92}>
+                                        {labelName}
+                                    </text>
+                                )}
+                                <text x={cx} y={small ? cy + fs * 0.35 : cy + fs * 0.95} fontSize={fs * 1.1} fontWeight={800}>
+                                    {child.students.rate === null ? '—' : formatRate(child.students.rate)}
+                                </text>
+                            </g>
                         );
                     })}
                     {/* Maktablar: davomat foiziga qarab bo‘yalgan nuqtalar */}
@@ -259,25 +306,29 @@ export function UzbekistanMap({ overview, canMapGeo, onSelect, onGeoChanged }: P
                 )}
             </div>
 
-            {/* Legenda: 5 bosqich + ma’lumot yo‘q */}
-            <ul className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground" aria-label={t('dashboard.map.legend')}>
-                {[...RATE_BREAKS, null].map((limit, index) => (
-                    <li key={index} className="flex items-center gap-1.5">
-                        <span aria-hidden="true" className="size-3 rounded-sm" style={{ background: binFill(index) }} />
-                        {index === 0
-                            ? `< ${RATE_BREAKS[0]}%`
-                            : limit === null
-                              ? `≥ ${RATE_BREAKS[RATE_BREAKS.length - 1]}%`
-                              : `${RATE_BREAKS[index - 1]}–${limit}%`}
-                    </li>
-                ))}
-                <li className="flex items-center gap-1.5">
-                    <svg aria-hidden="true" className="size-3 rounded-sm">
-                        <rect width="12" height="12" fill="url(#map-nodata)" />
+            {/* Legenda: yagona segmentli yo‘lak + ma’lumot yo‘q */}
+            <div className="flex flex-wrap items-end gap-x-6 gap-y-2" aria-label={t('dashboard.map.legend')} role="group">
+                <div className="min-w-56 flex-1 max-w-md">
+                    <div className="flex h-2.5 overflow-hidden rounded-full" aria-hidden="true">
+                        {[0, 1, 2, 3, 4].map((bin) => (
+                            <span key={bin} className="flex-1" style={{ background: binFill(bin) }} />
+                        ))}
+                    </div>
+                    <ul className="mt-1.5 flex text-[11px] text-muted-foreground tabular-nums">
+                        {[0, 1, 2, 3, 4].map((bin) => (
+                            <li key={bin} className="flex-1 text-center">
+                                {bin === 0 ? `< ${RATE_BREAKS[0]}` : bin === 4 ? `≥ ${RATE_BREAKS[3]}` : `${RATE_BREAKS[bin - 1]}–${RATE_BREAKS[bin]}`}
+                            </li>
+                        ))}
+                    </ul>
+                </div>
+                <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                    <svg aria-hidden="true" className="size-4 rounded-md">
+                        <rect width="16" height="16" fill="url(#map-nodata)" />
                     </svg>
                     {t('dashboard.map.noData')}
-                </li>
-            </ul>
+                </span>
+            </div>
 
             {withoutLocation.length > 0 && (
                 <p className="flex flex-wrap items-center gap-1.5 rounded-xl border border-dashed p-3 text-xs text-muted-foreground">

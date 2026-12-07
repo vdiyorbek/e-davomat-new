@@ -12,7 +12,11 @@ import type { Terminal, TerminalMonitoringItem } from '@/types/terminal';
 import { connectionBadge, isArchived, syncInfo, systemBadge } from './terminal-status';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 
+/** Ko‘rinish: avto (joyga qarab), kartalar yoki jadval. */
+export type TerminalView = 'auto' | 'cards' | 'table';
+
 export interface TerminalListProps {
+    view?: TerminalView;
     terminals: Terminal[];
     monitoringById: Map<number, TerminalMonitoringItem>;
     now: number;
@@ -27,23 +31,30 @@ export interface TerminalListProps {
 
 /**
  * Terminallar ro‘yxati:
- *  • ≥ 1280px — ixcham jadval (8 ustun, gorizontal aylantirishsiz);
- *  • < 1280px — kartalar to‘ri (telefonda 1, planshetda 2 ustun).
+ *  • konteyner ≥ 1180px — jadval (yon panel hisobga olinadi, shuning uchun ekran emas, joy kengligi o‘lchanadi);
+ *  • kamroq joyda — kartalar to‘ri (1, 2 yoki 3 ustun).
  */
 export function TerminalList(props: TerminalListProps) {
+    const { view = 'auto' } = props;
+    const cards = (extra: string) => (
+        <ul className={cn('grid gap-3 @[620px]:grid-cols-2 @[900px]:grid-cols-3', extra)}>
+            {props.terminals.map((terminal) => (
+                <li key={terminal.id} className="min-w-0">
+                    <TerminalCard terminal={terminal} {...props} />
+                </li>
+            ))}
+        </ul>
+    );
+
+    if (view === 'table') return <TerminalTable {...props} />;
+    if (view === 'cards') return <div className="@container">{cards('')}</div>;
     return (
-        <>
-            <div className="hidden xl:block">
+        <div className="@container">
+            <div className="hidden @[1180px]:block">
                 <TerminalTable {...props} />
             </div>
-            <ul className="grid gap-3 md:grid-cols-2 xl:hidden">
-                {props.terminals.map((terminal) => (
-                    <li key={terminal.id} className="min-w-0">
-                        <TerminalCard terminal={terminal} {...props} />
-                    </li>
-                ))}
-            </ul>
-        </>
+            {cards('@[1180px]:hidden')}
+        </div>
     );
 }
 
@@ -64,13 +75,13 @@ function DirectionChip({ direction }: { direction: Terminal['direction'] }) {
 }
 
 /** Eventlarni olish usuli: Push yoki Polling. */
-function SourceChip({ source }: { source: Terminal['eventSource'] }) {
+function SourceChip({ source, short = false }: { source: Terminal['eventSource']; short?: boolean }) {
     const { t } = useTranslation();
     const Icon = source === 'PUSH' ? RadioTower : RefreshCw;
     return (
         <span className="inline-flex items-center gap-1 rounded-md bg-muted px-1.5 py-0.5 text-[11px] font-semibold text-muted-foreground">
             <Icon aria-hidden="true" className="size-3" />
-            {t(`terminals.eventSource.${source}`)}
+            {short ? (source === 'PUSH' ? 'Push' : 'Polling') : t(`terminals.eventSource.${source}`)}
         </span>
     );
 }
@@ -182,16 +193,15 @@ function TerminalTable({
 
     return (
         <div className="overflow-x-auto rounded-xl border">
-            <Table className="w-full min-w-[1040px] table-fixed text-sm">
+            <Table className="w-full min-w-[980px] table-fixed text-sm">
                 <colgroup>
                     {canManage && <col className="w-11" />}
-                    <col className="w-[19%]" />
+                    <col className="w-[23%]" />
+                    <col className="w-[21%]" />
                     <col className="w-[14%]" />
-                    <col className="w-[12%]" />
-                    <col className="w-[13%]" />
-                    <col className="w-[18%]" />
-                    <col className="w-[16%]" />
-                    <col className="w-28" />
+                    <col className="w-[20%]" />
+                    <col className="w-[14%]" />
+                    <col className="w-24" />
                 </colgroup>
                 <TableHeader className="border-b bg-muted/50">
                     <TableRow>
@@ -207,7 +217,6 @@ function TerminalTable({
                         )}
                         <TableHead className={th}>{t('terminals.columns.terminal')}</TableHead>
                         <TableHead className={th}>{t('terminals.columns.school')}</TableHead>
-                        <TableHead className={th}>{t('terminals.columns.address')}</TableHead>
                         <TableHead className={th}>{t('terminals.columns.status')}</TableHead>
                         <TableHead className={th}>{t('terminals.columns.sync')}</TableHead>
                         <TableHead className={th}>{t('terminals.columns.events')}</TableHead>
@@ -253,7 +262,7 @@ function TerminalTable({
                                     <div className="mt-1 flex items-center gap-1.5 text-xs text-muted-foreground">
                                         <span className="font-mono">#{terminal.id}</span>
                                         <DirectionChip direction={terminal.direction} />
-                                        <SourceChip source={terminal.eventSource} />
+                                        <SourceChip source={terminal.eventSource} short />
                                     </div>
                                 </TableCell>
                                 <TableCell className="px-3 py-3 whitespace-normal">
@@ -263,11 +272,8 @@ function TerminalTable({
                                     <div className="truncate text-xs text-muted-foreground">
                                         {terminal.school.district.name}
                                     </div>
-                                </TableCell>
-                                <TableCell className="px-3 py-3 whitespace-normal">
-                                    <span className="font-mono text-xs break-all">{terminal.host}</span>
-                                    <div className="text-xs text-muted-foreground">
-                                        {terminal.protocol} · {terminal.port}
+                                    <div className="mt-0.5 truncate font-mono text-xs text-muted-foreground" title={`${terminal.protocol}://${terminal.host}:${terminal.port}`}>
+                                        {terminal.host}:{terminal.port}
                                     </div>
                                 </TableCell>
                                 <TableCell className="px-3 py-3 whitespace-normal">
@@ -277,7 +283,9 @@ function TerminalTable({
                                     </div>
                                 </TableCell>
                                 <TableCell className="px-3 py-3 whitespace-normal">
-                                    <StatusBadge tone={sync.tone}>{sync.text}</StatusBadge>
+                                    <div className="[&>span]:h-auto [&>span]:max-w-full [&>span]:py-1 [&>span]:leading-tight [&>span]:whitespace-normal">
+                                        <StatusBadge tone={sync.tone}>{sync.text}</StatusBadge>
+                                    </div>
                                     {sync.delay && (
                                         <div className="mt-1 text-xs text-muted-foreground tabular-nums">
                                             {t('terminals.delay.value', { value: sync.delay })}
@@ -360,7 +368,7 @@ function TerminalCard({
                     <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
                         <span className="font-mono">#{terminal.id}</span>
                         <DirectionChip direction={terminal.direction} />
-                        <SourceChip source={terminal.eventSource} />
+                        <SourceChip source={terminal.eventSource} short />
                     </div>
                 </div>
             </header>

@@ -18,6 +18,7 @@ export interface EditableUser {
     firstName: string | null;
     lastName: string | null;
     middleName: string | null;
+    phoneNumber?: string | null;
 }
 
 interface EditUserFormProps {
@@ -35,6 +36,7 @@ export function EditUserForm({ user, onUpdated, onCancel }: EditUserFormProps) {
         middleName: user.middleName ?? '',
     });
     const [login, setLogin] = useState(user.login);
+    const [phone, setPhone] = useState(user.phoneNumber ?? '');
     const [password, setPassword] = useState('');
     const [confirmPassword, setConfirmPassword] = useState('');
     const [busy, setBusy] = useState(false);
@@ -53,6 +55,7 @@ export function EditUserForm({ user, onUpdated, onCancel }: EditUserFormProps) {
 
         if (firstName.length < 2 || lastName.length < 2) return setError(t('users.errors.nameLength'));
         if (!/^[a-z0-9._]{3,50}$/.test(normalizedLogin)) return setError(t('users.errors.login'));
+        if (phone.trim() && phone.replace(/\D/g, '').length < 9) return setError(t('users.errors.phone'));
         if (password && (password.length < 12 || password.length > 128)) return setError(t('users.errors.password'));
         if (password !== confirmPassword) return setError(t('users.errors.passwordMismatch'));
 
@@ -64,6 +67,7 @@ export function EditUserForm({ user, onUpdated, onCancel }: EditUserFormProps) {
             changes.middleName = middleName;
         }
         if (normalizedLogin !== user.login) changes.login = normalizedLogin;
+        if (phone.trim() !== (user.phoneNumber ?? '')) changes.phoneNumber = phone.trim();
         if (password) changes.password = password;
         if (Object.keys(changes).length === 0) return setError(t('users.errors.noChanges'));
 
@@ -97,6 +101,19 @@ export function EditUserForm({ user, onUpdated, onCancel }: EditUserFormProps) {
                     spellCheck={false}
                     maxLength={50}
                     required
+                    disabled={busy}
+                />
+            </Field>
+            <Field htmlFor={`${id}-phone`} label={t('users.phone')} hint={t('users.phoneHint')}>
+                <Input
+                    id={`${id}-phone`}
+                    type="tel"
+                    inputMode="tel"
+                    autoComplete="off"
+                    placeholder="+998 90 123 45 67"
+                    value={phone}
+                    onChange={(event) => setPhone(event.target.value)}
+                    maxLength={20}
                     disabled={busy}
                 />
             </Field>

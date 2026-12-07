@@ -13,6 +13,7 @@ import { CreateDistrictDto } from './dto/create-district.dto';
 import { GetDistrictsQueryDto } from './dto/get-districts-quey.dto';
 import { Roles } from '../auth/decorators/roles.decorator';
 import { UserRole } from '../users/enums/user-role.enum';
+import { Audit } from '../audit/audit.decorator';
 
 @Controller('districts')
 @Roles(UserRole.SUPER_ADMIN)
@@ -24,6 +25,7 @@ export class DistrictsController {
     return this.districtsService.findAll(query.regionId);
   }
 
+  @Audit('district.create', 'district')
   @Post()
   create(@Body() dto: CreateDistrictDto): Promise<District> {
     return this.districtsService.create(dto);

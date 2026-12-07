@@ -8,7 +8,7 @@ import {
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { createHash, randomUUID } from 'node:crypto';
-import { mkdir, readFile, unlink, writeFile } from 'node:fs/promises';
+import { mkdir, unlink, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { Repository } from 'typeorm';
 import { GetAttendanceExcusesQueryDto } from './dto/get-attendance-excuses-query.dto';
@@ -29,17 +29,19 @@ import { CreateAttendanceExcuseDto } from './dto/create-attendance-excuse.dto';
 
 const MAX_PDF_SIZE = 5 * 1024 * 1024;
 
+import {
+  matchUuidPdf,
+  readUploadFile,
+  uploadDbPath,
+  uploadDir,
+} from '../../common/storage/upload-paths';
 import { DashboardStatsQueue } from '../dashboard/dashboard-stats.queue';
 import { NotificationsService } from '../notifications/notifications.service';
 import { RejectAttendanceExcuseDto } from './dto/reject-attendance-excuse.dto';
 
 @Injectable()
 export class AttendanceExcusesService {
-  private readonly directory = join(
-    process.cwd(),
-    'private_uploads',
-    'attendance-excuses',
-  );
+  private readonly directory = uploadDir('attendance-excuses');
 
   constructor(
     @InjectRepository(AttendanceExcuse)
@@ -56,11 +58,17 @@ export class AttendanceExcusesService {
   ) {}
 
   /** Ariza oralig‘idagi (bugungacha, ko‘pi bilan 62 kun) kunlar statistikasi qayta hisoblanadi. */
-  private markStats(schoolId: number, startDate: string, endDate: string): void {
-    const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Tashkent' }).format(new Date());
+  private markStats(
+    schoolId: number,
+    startDate: string,
+    endDate: string,
+  ): void {
+    const today = new Intl.DateTimeFormat('en-CA', {
+      timeZone: 'Asia/Tashkent',
+    }).format(new Date());
     const days: { schoolId: number; date: string }[] = [];
     const end = endDate < today ? endDate : today;
-    for (let date = startDate; date <= end && days.length < 62; ) {
+    for (let date = startDate; date <= end && days.length < 62;) {
       days.push({ schoolId, date });
       const next = new Date(`${date}T00:00:00Z`);
       next.setUTCDate(next.getUTCDate() + 1);
@@ -73,7 +81,11 @@ export class AttendanceExcusesService {
     dto: CreateAttendanceExcuseDto,
     file: Express.Multer.File | undefined,
     actor: AuthenticatedUser,
-    options: { pending?: boolean } = {},
+    options: {
+      pending?: boolean;
+      /** Ota-ona (Telegram) yuborgan: parent_telegram_links.id. */
+      submittedByLinkId?: number;
+    } = {},
   ) {
     const pending = options.pending === true;
 
@@ -227,12 +239,13 @@ export class AttendanceExcusesService {
           ? AttendanceExcuseStatus.PENDING
           : AttendanceExcuseStatus.ACTIVE,
 
-        pdfPath: `private_uploads/attendance-excuses/${filename}`,
+        pdfPath: uploadDbPath('attendance-excuses', filename),
         pdfOriginalName: originalName,
         pdfSize: file.buffer.length,
         pdfSha256,
 
-        uploadedByUserId: actor.id,
+        uploadedByUserId: options.submittedByLinkId ? null : actor.id,
+        submittedByLinkId: options.submittedByLinkId ?? null,
         cancelledByUserId: null,
         cancelledAt: null,
         cancellationReason: null,
@@ -242,7 +255,11 @@ export class AttendanceExcusesService {
 
       if (pending) {
         // Tasdiqlanmaguncha davomatga ta’sir qilmaydi; maktab adminiga xabar.
-        await this.notifySubmitted(saved, actor);
+        await this.notifySubmitted(
+          saved,
+          actor,
+          options.submittedByLinkId !== undefined,
+        );
       } else {
         this.markStats(saved.schoolId, saved.startDate, saved.endDate);
       }
@@ -399,7 +416,9 @@ export class AttendanceExcusesService {
                   .filter(Boolean)
                   .join(' ') || item.uploadedBy.login,
             }
-          : null,
+          : item.submittedByLinkId
+            ? { id: 0, name: 'Ota-ona (Telegram)' }
+            : null,
 
         school: {
           id: item.school.id,
@@ -507,19 +526,14 @@ export class AttendanceExcusesService {
   private async readPdfFile(pdfPath: string): Promise<Buffer> {
     // Faqat dastur yaratgan UUID formatidagi
     // fayl manziliga ruxsat beramiz.
-    const match =
-      /^private_uploads\/attendance-excuses\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\.pdf$/.exec(
-        pdfPath,
-      );
+    const uuid = matchUuidPdf('attendance-excuses', pdfPath);
 
-    if (!match) {
+    if (!uuid) {
       throw new NotFoundException('PDF fayl manzili noto‘g‘ri');
     }
 
-    const filePath = join(this.directory, `${match[1]}.pdf`);
-
     try {
-      return await readFile(filePath);
+      return await readUploadFile('attendance-excuses', `${uuid}.pdf`);
     } catch (error: unknown) {
       if ((error as NodeJS.ErrnoException).code === 'ENOENT') {
         throw new NotFoundException('PDF fayl serverda topilmadi');
@@ -532,6 +546,7 @@ export class AttendanceExcusesService {
   private async notifySubmitted(
     excuse: AttendanceExcuse,
     actor: AuthenticatedUser,
+    byParent = false,
   ): Promise<void> {
     const [info]: { student: string; className: string | null }[] =
       await this.excusesRepository.manager.query(
@@ -555,9 +570,10 @@ export class AttendanceExcusesService {
           className: info?.className ?? null,
           from: excuse.startDate,
           to: excuse.endDate,
-          by:
-            [actor.lastName, actor.firstName].filter(Boolean).join(' ') ||
-            actor.login,
+          by: byParent
+            ? 'Ota-ona (Telegram)'
+            : [actor.lastName, actor.firstName].filter(Boolean).join(' ') ||
+              actor.login,
         },
         dedupeKey: `excuse-submitted:${excuse.id}`,
       })),
@@ -575,7 +591,9 @@ export class AttendanceExcusesService {
     this.checkAccess(excuse.schoolId, actor);
 
     if (excuse.status !== AttendanceExcuseStatus.PENDING) {
-      throw new ConflictException('Faqat kutilayotgan arizani tasdiqlash mumkin');
+      throw new ConflictException(
+        'Faqat kutilayotgan arizani tasdiqlash mumkin',
+      );
     }
 
     const overlap = await this.excusesRepository
@@ -640,7 +658,9 @@ export class AttendanceExcusesService {
     this.checkAccess(excuse.schoolId, actor);
 
     if (excuse.status !== AttendanceExcuseStatus.PENDING) {
-      throw new ConflictException('Faqat kutilayotgan arizani rad etish mumkin');
+      throw new ConflictException(
+        'Faqat kutilayotgan arizani rad etish mumkin',
+      );
     }
 
     const reviewedAt = new Date();
@@ -690,6 +710,8 @@ export class AttendanceExcusesService {
       to: excuse.endDate,
       reason,
     });
+    // Ota-ona yuborgan bo‘lsa, natija unga Telegram orqali (yuqorida) boradi; xodimga — kabinet bildirishnomasi.
+    if (excuse.uploadedByUserId === null) return;
     await this.notifications.notify([
       {
         userId: excuse.uploadedByUserId,

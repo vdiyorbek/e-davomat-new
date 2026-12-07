@@ -14,6 +14,12 @@ import { AuthSession } from './auth-session.entity';
 import { ChangePasswordDto } from './dto/change-password.dto';
 import { LoginDto } from './dto/login.dto';
 
+/** Sessiya yaratilgan qurilma haqida ma’lumot. */
+export interface SessionDevice {
+  userAgent?: string | null;
+  ip?: string | null;
+}
+
 const SESSION_DURATION_MS = 7 * 24 * 60 * 60 * 1000;
 
 @Injectable()
@@ -87,21 +93,57 @@ export class AuthService implements OnModuleInit {
     };
   }
 
-  async login(dto: LoginDto) {
+  /**
+   * Parolsiz kirish (Telegram orqali): foydalanuvchi allaqachon boshqa usul bilan tasdiqlangan.
+   * Sessiya muddati qisqa va yangilanganda uzaytirilmaydi.
+   */
+  async loginAsUser(
+    user: User,
+    channel: string,
+    ttlMs: number,
+    device: SessionDevice = {},
+  ) {
+    const secret = randomBytes(32).toString('hex');
+
+    return this.dataSource.transaction(async (manager) => {
+      const session = manager.create(AuthSession, {
+        userId: user.id,
+        refreshTokenHash: this.hashToken(secret),
+        expiresAt: new Date(Date.now() + ttlMs),
+        revokedAt: null,
+        channel,
+        userAgent: device.userAgent ?? null,
+        ip: device.ip ?? null,
+      });
+
+      const saved = await manager.save(session);
+
+      return this.buildResult(user, saved, secret);
+    });
+  }
+
+  /** Login va parolni tekshiradi (sessiya yaratmaydi). Noto‘g‘ri bo‘lsa 401. */
+  async verifyCredentials(login: string, password: string): Promise<User> {
     const user = await this.usersRepository
       .createQueryBuilder('user')
       .addSelect('user.passwordHash')
-      .where('user.login = :login', { login: dto.login })
+      .where('user.login = :login', { login })
       .getOne();
 
     const passwordMatches = await verifyPassword(
       user?.passwordHash ?? this.dummyPasswordHash,
-      dto.password,
+      password,
     );
 
     if (!user || !passwordMatches || !user.isActive) {
       throw new UnauthorizedException('Login yoki parol noto‘g‘ri');
     }
+
+    return user;
+  }
+
+  async login(dto: LoginDto, device: SessionDevice = {}) {
+    const user = await this.verifyCredentials(dto.login, dto.password);
 
     const secret = randomBytes(32).toString('hex');
 
@@ -111,6 +153,8 @@ export class AuthService implements OnModuleInit {
         refreshTokenHash: this.hashToken(secret),
         expiresAt: new Date(Date.now() + SESSION_DURATION_MS),
         revokedAt: null,
+        userAgent: device.userAgent ?? null,
+        ip: device.ip ?? null,
       });
 
       const saved = await manager.save(session);
@@ -119,7 +163,7 @@ export class AuthService implements OnModuleInit {
     });
   }
 
-  async refresh(rawToken: string | undefined) {
+  async refresh(rawToken: string | undefined, device: SessionDevice = {}) {
     const parsed = this.parseRefreshToken(rawToken);
 
     if (!parsed) {
@@ -160,6 +204,11 @@ export class AuthService implements OnModuleInit {
       // Har muvaffaqiyatli refresh'da yangi maxfiy qiymat.
       const secret = randomBytes(32).toString('hex');
       session.refreshTokenHash = this.hashToken(secret);
+
+      // Qurilma ma'lumoti yo'q eski sessiyalarni to'ldiramiz.
+      if (!session.userAgent && device.userAgent)
+        session.userAgent = device.userAgent;
+      if (!session.ip && device.ip) session.ip = device.ip;
 
       await manager.save(session);
 

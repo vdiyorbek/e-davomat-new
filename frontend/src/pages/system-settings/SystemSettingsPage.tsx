@@ -1,7 +1,11 @@
 import { useState } from 'react';
-import { RotateCcw } from 'lucide-react';
+import { useSearchParams } from 'react-router';
+import { Brain, CreditCard, Database, History as HistoryIcon, RotateCcw, Search, Send, SlidersHorizontal, Radio, X } from 'lucide-react';
+import type { ComponentType, ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { useConfirm } from '@/components/common/ConfirmDialog';
+import { Pagination } from '@/components/common/Pagination';
 import { PageHeader } from '@/components/common/PageHeader';
 import { ErrorState, LoadingState } from '@/components/common/states';
 import { StatusBadge } from '@/components/common/StatusBadge';
@@ -11,13 +15,28 @@ import { Switch } from '@/components/ui/switch';
 import { useApiQuery } from '@/hooks/useApiQuery';
 import { authorizedDelete, authorizedPut } from '@/lib/auth-session';
 import { formatDateTime } from '@/lib/date';
+import { BillingConfigCard } from '@/components/system-settings/BillingConfigCard';
+import { AiConfigCard } from '@/components/system-settings/AiConfigCard';
 import { TelegramConfigCard } from '@/components/system-settings/TelegramConfigCard';
 import { EventCompactionCard } from '@/components/system-settings/EventCompactionCard';
 import type { SettingGroup, SystemSetting, SystemSettingHistory } from '@/types/system-settings';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Label } from '@/components/ui/label';
+import { cn } from '@/lib/utils';
 
-const GROUPS: SettingGroup[] = ['calendar', 'photos', 'push', 'lag', 'live', 'events'];
+type TabId = 'general' | 'terminals' | 'data' | 'telegram' | 'ai' | 'billing' | 'history';
+
+/** Bo‘limlar: har bir yorliqda mavzusiga oid sozlama guruhlari. */
+const TABS: { id: TabId; groups: SettingGroup[]; icon: ComponentType<{ className?: string; 'aria-hidden'?: boolean | 'true' | 'false' }>; nav: 'main' | 'integrations' | 'log' }[] = [
+    { id: 'general', groups: ['calendar', 'live'], icon: SlidersHorizontal, nav: 'main' },
+    { id: 'terminals', groups: ['push', 'lag', 'photos', 'sync'], icon: Radio, nav: 'main' },
+    { id: 'data', groups: ['events'], icon: Database, nav: 'main' },
+    { id: 'telegram', groups: ['telegram'], icon: Send, nav: 'integrations' },
+    { id: 'ai', groups: [], icon: Brain, nav: 'integrations' },
+    { id: 'billing', groups: [], icon: CreditCard, nav: 'integrations' },
+    { id: 'history', groups: [], icon: HistoryIcon, nav: 'log' },
+];
+const NAV_GROUPS = ['main', 'integrations', 'log'] as const;
 
 function displayValue(value: number | boolean, yes: string, no: string): string {
     return typeof value === 'boolean' ? (value ? yes : no) : String(value);
@@ -28,6 +47,7 @@ function SettingRow({ setting, onChanged }: { setting: SystemSetting; onChanged:
     const [draft, setDraft] = useState<string | boolean>(typeof setting.value === 'boolean' ? setting.value : String(setting.value));
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState('');
+    const { confirm, dialog } = useConfirm();
 
     const current = typeof setting.value === 'boolean' ? setting.value : String(setting.value);
     const changed = draft !== current;
@@ -50,7 +70,8 @@ function SettingRow({ setting, onChanged }: { setting: SystemSetting; onChanged:
     }
 
     async function reset() {
-        if (busy || !window.confirm(t('systemSettings.confirmReset'))) return;
+        if (busy) return;
+        if (!(await confirm({ title: t('systemSettings.confirmReset'), confirmLabel: t('systemSettings.reset') }))) return;
         setBusy(true);
         setError('');
         try {
@@ -129,6 +150,7 @@ function SettingRow({ setting, onChanged }: { setting: SystemSetting; onChanged:
                         {t('systemSettings.reset')}
                     </Button>
                 )}
+                {dialog}
             </div>
         </li>
     );
@@ -136,27 +158,26 @@ function SettingRow({ setting, onChanged }: { setting: SystemSetting; onChanged:
 
 function History() {
     const { t } = useTranslation();
-    const [open, setOpen] = useState(false);
     return (
         <section className="space-y-3 rounded-2xl border bg-card p-4 shadow-sm sm:p-5">
-            <div className="flex items-center justify-between gap-3">
-                <h2 className="font-heading text-base font-bold">{t('systemSettings.history.title')}</h2>
-                <Button type="button" size="sm" variant="outline" onClick={() => setOpen((value) => !value)} aria-expanded={open}>
-                    {open ? t('systemSettings.history.hide') : t('systemSettings.history.show')}
-                </Button>
-            </div>
-            {open && <HistoryTable />}
+            <h2 className="font-heading text-base font-bold">{t('systemSettings.history.title')}</h2>
+            <HistoryTable />
         </section>
     );
 }
 
 function HistoryTable() {
     const { t } = useTranslation();
-    const query = useApiQuery<SystemSettingHistory[]>('/system-settings/history?limit=50');
+    const query = useApiQuery<SystemSettingHistory[]>('/system-settings/history?limit=200');
+    const [page, setPage] = useState(1);
+    const [size, setSize] = useState(10);
     if (query.loading) return <LoadingState rows={3} />;
     if (query.error) return <ErrorState message={query.error} onRetry={query.retry} />;
     const rows = query.data ?? [];
     if (rows.length === 0) return <p className="text-sm text-muted-foreground">{t('systemSettings.history.empty')}</p>;
+    const totalPages = Math.max(Math.ceil(rows.length / size), 1);
+    const current = Math.min(page, totalPages);
+    const visible = rows.slice((current - 1) * size, current * size);
     const show = (value: string | null) => (value === null ? t('systemSettings.history.standard') : value === 'true' ? t('systemSettings.on') : value === 'false' ? t('systemSettings.off') : value);
     return (
         <div className="overflow-x-auto">
@@ -170,7 +191,7 @@ function HistoryTable() {
                     </TableRow>
                 </TableHeader>
                 <TableBody>
-                    {rows.map((row) => (
+                    {visible.map((row) => (
                         <TableRow key={row.id} className="border-t">
                             <TableCell className="py-2 pr-3 whitespace-nowrap tabular-nums">{formatDateTime(row.changedAt)}</TableCell>
                             <TableCell className="py-2 pr-3">{t(`systemSettings.items.${row.key}.label`, { defaultValue: row.key })}</TableCell>
@@ -182,6 +203,19 @@ function HistoryTable() {
                     ))}
                 </TableBody>
             </Table>
+            <Pagination
+                page={current}
+                totalPages={totalPages}
+                onPageChange={setPage}
+                onPageSizeChange={(next) => {
+                    setSize(next);
+                    setPage(1);
+                }}
+                total={rows.length}
+                pageSize={size}
+                shownCount={visible.length}
+                label={t('systemSettings.history.title')}
+            />
         </div>
     );
 }
@@ -191,7 +225,73 @@ export function SystemSettingsPage() {
     const query = useApiQuery<SystemSetting[]>('/system-settings');
     // Saqlangan qiymat serverdan qaytadi; ro‘yxatni to‘liq qayta yuklamasdan yangilaymiz.
     const [updated, setUpdated] = useState<Record<string, SystemSetting>>({});
-    const all = query.data ?? [];
+    const [search, setSearch] = useState('');
+    const [searchParams, setSearchParams] = useSearchParams();
+    const requested = searchParams.get('tab');
+    const tab: TabId = TABS.some((item) => item.id === requested) ? (requested as TabId) : 'general';
+    const all = (query.data ?? []).map((setting) => updated[setting.key] ?? setting);
+    const needle = search.trim().toLowerCase();
+
+    function renderRows(items: SystemSetting[]) {
+        return (
+            <ul className="mt-2 list-none divide-y">
+                {items.map((setting) => (
+                    <SettingRow
+                        // Qiymat serverdan o‘zgarganda qator holati yangilanishi uchun.
+                        key={`${setting.key}:${String(setting.value)}:${setting.overridden}`}
+                        setting={setting}
+                        onChanged={(next) => setUpdated((prev) => ({ ...prev, [next.key]: next }))}
+                    />
+                ))}
+            </ul>
+        );
+    }
+
+    function renderGroups(groups: SettingGroup[]) {
+        return groups.map((group) => {
+            const items = all.filter((setting) => setting.group === group);
+            if (items.length === 0) return null;
+            return (
+                <section key={group} aria-labelledby={`group-${group}`} className="rounded-2xl border bg-card p-4 shadow-sm sm:p-5">
+                    <h2 id={`group-${group}`} className="font-heading text-base font-bold">
+                        {t(`systemSettings.groups.${group}.title`)}
+                    </h2>
+                    <p className="text-xs text-muted-foreground">{t(`systemSettings.groups.${group}.description`)}</p>
+                    {renderRows(items)}
+                </section>
+            );
+        });
+    }
+
+    // Qidiruv: barcha sozlamalar bo‘yicha (nom, izoh va kalit).
+    const found = needle
+        ? all.filter((setting) =>
+              `${t(`systemSettings.items.${setting.key}.label`)} ${t(`systemSettings.items.${setting.key}.hint`)} ${setting.key}`.toLowerCase().includes(needle),
+          )
+        : [];
+
+    // Yorliq yonida: standartdan o‘zgartirilgan sozlamalar soni.
+    const changedCount = (groups: SettingGroup[]) => all.filter((setting) => groups.includes(setting.group) && setting.overridden).length;
+
+    const content: Record<TabId, ReactNode> = {
+        general: renderGroups(['calendar', 'live']),
+        terminals: renderGroups(['push', 'lag', 'photos', 'sync']),
+        data: (
+            <>
+                {renderGroups(['events'])}
+                <EventCompactionCard />
+            </>
+        ),
+        telegram: (
+            <>
+                <TelegramConfigCard />
+                {renderGroups(['telegram'])}
+            </>
+        ),
+        ai: <AiConfigCard />,
+        billing: <BillingConfigCard />,
+        history: <History />,
+    };
 
     return (
         <div className="w-full min-w-0 space-y-5 sm:space-y-6">
@@ -200,37 +300,85 @@ export function SystemSettingsPage() {
             {query.loading && <LoadingState rows={6} />}
             {query.error && <ErrorState message={query.error} onRetry={query.retry} />}
 
-            {all.length > 0 &&
-                GROUPS.map((group) => {
-                    const items = all.filter((setting) => setting.group === group).map((setting) => updated[setting.key] ?? setting);
-                    if (items.length === 0) return null;
-                    return (
-                        <section key={group} aria-labelledby={`group-${group}`} className="rounded-2xl border bg-card p-4 shadow-sm sm:p-5">
-                            <h2 id={`group-${group}`} className="font-heading text-base font-bold">
-                                {t(`systemSettings.groups.${group}.title`)}
-                            </h2>
-                            <p className="text-xs text-muted-foreground">{t(`systemSettings.groups.${group}.description`)}</p>
-                            <ul className="mt-2 list-none divide-y">
-                                {items.map((setting) => (
-                                    <SettingRow
-                                        // Qiymat serverdan o‘zgarganda qator holati yangilanishi uchun.
-                                        key={`${setting.key}:${String(setting.value)}:${setting.overridden}`}
-                                        setting={setting}
-                                        onChanged={(next) => setUpdated((prev) => ({ ...prev, [next.key]: next }))}
-                                    />
-                                ))}
-                            </ul>
-                        </section>
-                    );
-                })}
+            {!query.loading && !query.error && (
+                <div className="space-y-5">
+                    <nav aria-label={t('systemSettings.tabs.tabsLabel')} className="rounded-2xl border bg-card p-2">
+                        <div className="flex gap-2 overflow-x-auto md:flex-wrap md:overflow-visible">
+                            {NAV_GROUPS.map((nav) => (
+                                <div key={nav} className="flex shrink-0 items-center gap-1 rounded-xl bg-muted/40 p-1">
+                                    <span className="px-2 text-[0.66rem] font-bold tracking-[0.12em] whitespace-nowrap text-muted-foreground uppercase">
+                                        {t(`systemSettings.nav.${nav}`)}
+                                    </span>
+                                    {TABS.filter((item) => item.nav === nav).map((item) => {
+                                        const changed = changedCount(item.groups);
+                                        const Icon = item.icon;
+                                        const active = !needle && tab === item.id;
+                                        return (
+                                            <button
+                                                key={item.id}
+                                                type="button"
+                                                aria-current={active ? 'page' : undefined}
+                                                onClick={() => {
+                                                    setSearch('');
+                                                    setSearchParams(item.id === 'general' ? {} : { tab: item.id }, { replace: true });
+                                                }}
+                                                className={cn(
+                                                    'flex shrink-0 items-center gap-2 rounded-lg px-3 py-2 text-left text-sm font-medium whitespace-nowrap transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/50',
+                                                    active ? 'bg-brand-gradient text-white shadow-md' : 'text-muted-foreground hover:bg-muted hover:text-foreground',
+                                                )}
+                                            >
+                                                <Icon aria-hidden="true" className="size-4 shrink-0" />
+                                                <span className="flex-1">{t(`systemSettings.tabs.${item.id}`)}</span>
+                                                {changed > 0 && (
+                                                    <span className={cn('rounded-full px-1.5 text-[11px] font-semibold tabular-nums', active ? 'bg-white/25 text-white' : 'bg-primary/15 text-primary')}>
+                                                        {changed}
+                                                    </span>
+                                                )}
+                                            </button>
+                                        );
+                                    })}
+                                </div>
+                            ))}
+                        </div>
+                    </nav>
 
-            <EventCompactionCard />
+                    <div className="min-w-0 space-y-5">
+                        <div className="relative">
+                            <Search aria-hidden="true" className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
+                            <Input
+                                value={search}
+                                onChange={(event) => setSearch(event.target.value)}
+                                placeholder={t('systemSettings.searchPlaceholder')}
+                                aria-label={t('systemSettings.searchPlaceholder')}
+                                className="pr-10 pl-9"
+                            />
+                            {search && (
+                                <button
+                                    type="button"
+                                    onClick={() => setSearch('')}
+                                    aria-label={t('systemSettings.searchClear')}
+                                    className="absolute top-1/2 right-2 grid size-7 -translate-y-1/2 place-items-center rounded-lg text-muted-foreground hover:bg-muted"
+                                >
+                                    <X aria-hidden="true" className="size-4" />
+                                </button>
+                            )}
+                        </div>
 
-            <TelegramConfigCard />
+                        {needle ? (
+                            <section className="rounded-2xl border bg-card p-4 shadow-sm sm:p-5" aria-live="polite">
+                                <h2 className="font-heading text-base font-bold">{t('systemSettings.searchResults', { count: found.length })}</h2>
+                                {found.length === 0 ? <p className="mt-2 text-sm text-muted-foreground">{t('systemSettings.searchEmpty')}</p> : renderRows(found)}
+                            </section>
+                        ) : (
+                            <section key={tab} aria-label={t(`systemSettings.tabs.${tab}`)} className="space-y-5">
+                                {content[tab]}
+                            </section>
+                        )}
+                    </div>
+                </div>
+            )}
 
             <p className="rounded-xl border border-dashed p-3 text-xs text-muted-foreground">{t('systemSettings.secretsNote')}</p>
-
-            <History />
         </div>
     );
 }

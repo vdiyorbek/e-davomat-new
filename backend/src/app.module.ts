@@ -1,7 +1,8 @@
 import { Module } from '@nestjs/common';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { TypeOrmModule } from '@nestjs/typeorm';
-import { typeOrmOptions } from './database/typeorm-options';
+import { createUtcDataSource } from './database/utc-session';
+import { apiPoolSize, typeOrmOptions } from './database/typeorm-options';
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
 import { RedisModule } from './redis/redis.module';
@@ -38,6 +39,8 @@ import { AnnouncementsModule } from './modules/announcements/announcements.modul
 import { WeatherModule } from './modules/weather/weather.module';
 import { EventCompactionModule } from './modules/event-compaction/event-compaction.module';
 import { ParentNotifyModule } from './modules/parent-notify/parent-notify.module';
+import { AuditModule } from './modules/audit/audit.module';
+import { ExportJobsModule } from './modules/export-jobs/export-jobs.module';
 import { SystemMonitorModule } from './modules/system-monitor/system-monitor.module';
 import { LiveModule } from './modules/live/live.module';
 import { DashboardModule } from './modules/dashboard/dashboard.module';
@@ -61,6 +64,8 @@ import { AssessmentsModule } from './modules/assessments/assessments.module';
     PersonsModule,
     SchoolMembershipsModule,
     UsersModule,
+    AuditModule,
+    ExportJobsModule,
     AuthModule,
     TerminalsModule,
     AttendanceEventsModule,
@@ -99,7 +104,11 @@ import { AssessmentsModule } from './modules/assessments/assessments.module';
 
     TypeOrmModule.forRootAsync({
       inject: [ConfigService],
-      useFactory: (config: ConfigService) => typeOrmOptions(config),
+      useFactory: (config: ConfigService) =>
+        // API jarayonida MySQL ulanishlar soni: so‘rovlar, rejalashtirilgan ishlar, terminalga shaxs yuklash
+        // (har sinxronlash ulanishni uzoq ushlab turadi), eksportlar. 10 ta yetmay API navbatda kutib qolardi.
+        typeOrmOptions(config, apiPoolSize(config)),
+      dataSourceFactory: (options) => createUtcDataSource(options!),
     }),
   ],
   controllers: [AppController],

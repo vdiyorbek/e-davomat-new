@@ -4,11 +4,13 @@ import { User } from './user.entity';
 import { UsersController } from './users.controller';
 import { UsersService } from './users.service';
 import { UserPhotosService } from './user-photos.service';
+import { UsersBulkService } from './users-bulk.service';
+import { AuthModule } from '../auth/auth.module';
 
 @Module({
-  imports: [TypeOrmModule.forFeature([User])],
+  imports: [TypeOrmModule.forFeature([User]), AuthModule],
   controllers: [UsersController],
-  providers: [UsersService, UserPhotosService],
+  providers: [UsersService, UserPhotosService, UsersBulkService],
   exports: [UsersService],
 })
 export class UsersModule {}

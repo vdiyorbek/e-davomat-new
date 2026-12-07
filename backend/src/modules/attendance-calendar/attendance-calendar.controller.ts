@@ -25,6 +25,7 @@ import { CreateWeeklyScheduleDto } from './dto/create-weekly-schedule.dto';
 import { GetWeeklySchedulesDto } from './dto/get-weekly-schedules.dto';
 import { UpdateWeeklyScheduleDto } from './dto/update-weekly-schedule.dto';
 import { ListCalendarRulesDto } from './dto/list-calendar-rules.dto';
+import { Audit } from '../audit/audit.decorator';
 
 @Controller('attendance-calendar')
 @Roles(
@@ -66,6 +67,7 @@ export class AttendanceCalendarController {
     return this.calendarService.findRules(query, request.authUser);
   }
 
+  @Audit('calendar.rule_create', 'calendar')
   @Post('rules')
   createRule(
     @Body() dto: CreateCalendarRuleDto,
@@ -90,6 +92,7 @@ export class AttendanceCalendarController {
     return this.weeklySchedulesService.findAll(query, request.authUser);
   }
 
+  @Audit('calendar.weekly_create', 'calendar')
   @Post('weekly-schedules')
   createWeeklySchedule(
     @Body() dto: CreateWeeklyScheduleDto,
@@ -102,6 +105,7 @@ export class AttendanceCalendarController {
     return this.weeklySchedulesService.create(dto, request.authUser);
   }
 
+  @Audit('calendar.weekly_update', 'calendar')
   @Patch('weekly-schedules/:id')
   updateWeeklySchedule(
     @Param('id', ParseIntPipe) id: number,
@@ -115,6 +119,7 @@ export class AttendanceCalendarController {
     return this.weeklySchedulesService.update(id, dto, request.authUser);
   }
 
+  @Audit('calendar.rule_cancel', 'calendar')
   @Patch('rules/:id/cancel')
   cancelRule(
     @Param('id', ParseIntPipe) id: number,

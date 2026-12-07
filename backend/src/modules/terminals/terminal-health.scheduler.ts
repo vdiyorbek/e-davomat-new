@@ -7,9 +7,14 @@ import { HEALTH_CHECK_INTERVAL_MS } from './terminal-health.constants';
 import { Terminal } from './terminal.entity';
 import { HikvisionService } from './hikvision.service';
 import { TerminalCryptoService } from './terminal-crypto.service';
+import { FaceAiService } from './faceai.service';
+import { TerminalBrand } from './enums/terminal-brand.enum';
 
 // Bir vaqtning o‘zida nechta terminal tekshiriladi.
 const CONCURRENCY = 5;
+
+// FaceAI: kameradan (push/heartbeat) shuncha vaqt ichida signal kelgan bo‘lsa, API javob bermasa ham tirik hisoblanadi.
+const FACEAI_SIGNAL_FRESH_MS = 3 * 60_000;
 
 @Injectable()
 export class TerminalHealthScheduler {
@@ -22,6 +27,7 @@ export class TerminalHealthScheduler {
     @InjectRepository(Terminal)
     private readonly terminalsRepository: Repository<Terminal>,
     private readonly hikvision: HikvisionService,
+    private readonly faceAi: FaceAiService,
     private readonly terminalCrypto: TerminalCryptoService,
     private readonly statusHistory: TerminalStatusHistoryService,
   ) {}
@@ -72,9 +78,30 @@ export class TerminalHealthScheduler {
     const now = new Date();
 
     try {
-      const password = this.terminalCrypto.decrypt(terminal.passwordEncrypted);
+      let info: { model: string | null; serialNumber: string | null };
 
-      const info = await this.hikvision.getDeviceInfo(terminal, password);
+      if (terminal.brand === TerminalBrand.FACEAI) {
+        // FaceAI kamerasi ISAPI'ni bilmaydi: yengil so‘rov (MAC) bilan ishlashini tekshiramiz.
+        let mac: string | null = null;
+        try {
+          mac = (await this.faceAi.ping(terminal)).mac;
+        } catch (error: unknown) {
+          // API javob bermasa ham, kamera yaqinda push/heartbeat yuborgan bo‘lsa u tirik.
+          const lastSignalAt = terminal.pushLastReceivedAt?.getTime() ?? 0;
+          if (now.getTime() - lastSignalAt > FACEAI_SIGNAL_FRESH_MS)
+            throw error;
+        }
+        // Kamera MAC manzili — uning o‘zgarmas seriya raqami.
+        info = {
+          model: terminal.model,
+          serialNumber: mac ?? terminal.serialNumber,
+        };
+      } else {
+        const password = this.terminalCrypto.decrypt(
+          terminal.passwordEncrypted,
+        );
+        info = await this.hikvision.getDeviceInfo(terminal, password);
+      }
 
       await this.terminalsRepository.update(terminal.id, {
         lastSeenAt: now,

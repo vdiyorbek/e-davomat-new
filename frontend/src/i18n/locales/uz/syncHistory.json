@@ -1,11 +1,11 @@
 {
   "title": "Terminal tarixi",
-  "description": "Davomat eventlarini olish va shaxslarni terminallarga yuborish jarayonlari.",
+  "description": "Turniketlardan o‘tish yozuvlarini olish va shaxslarni terminallarga yuborish jarayonlari.",
   "tabs": {
-    "events": "Davomat eventlari",
+    "events": "O‘tish yozuvlari",
     "persons": "Shaxslarni yuborish",
     "clears": "Xotirani tozalash",
-    "push": "Push va olish"
+    "push": "Terminaldan kelish va so‘rab olish"
   },
   "filters": {
     "status": "Holat",
@@ -28,8 +28,8 @@
     "seconds": "{{value}} s"
   },
   "events": {
-    "title": "Eventlarni olish tarixi",
-    "hint": "Turniketlardan eventlarni olish natijalari. Yangi event kelgan yoki xato bo‘lgan sikllar, hamda har terminal uchun 15 daqiqada bir nazorat yozuvi saqlanadi.",
+    "title": "O‘tish yozuvlarini olish tarixi",
+    "hint": "Turniketlardan o‘tish yozuvlarini olish natijalari. Yangi yozuv kelgan yoki xato bo‘lgan urinishlar, hamda har terminal uchun 15 daqiqada bir nazorat yozuvi saqlanadi.",
     "emptyTitle": "Yozuvlar topilmadi",
     "empty": "Tanlangan filtrlarga mos yozuv yo‘q.",
     "columns": {
@@ -38,22 +38,22 @@
       "finishedAt": "Yakunlangan",
       "status": "Holat",
       "duration": "Davomiylik",
-      "cursorBefore": "Oldingi cursor",
-      "cursorAfter": "Yangi cursor",
+      "cursorBefore": "Oldingi o‘qilgan joy",
+      "cursorAfter": "Yangi o‘qilgan joy",
       "error": "Xatolik",
-      "events": "Eventlar"
+      "events": "O‘tish yozuvlari"
     },
     "statuses": {
       "SUCCESS": "Muvaffaqiyatli",
       "FAILED": "Xatolik"
     },
-    "cursor": "Cursor: {{from}} → {{to}}",
+    "cursor": "O‘qilgan joy: {{from}} → {{to}}",
     "onPage": "Joriy sahifada",
     "success": "Muvaffaqiyatli",
     "failed": "Xatolik",
     "avgDuration": "O‘rtacha davomiylik",
     "newOfFetched": "{{inserted}} yangi / {{fetched}}",
-    "newEvents": "Yangi eventlar"
+    "newEvents": "Yangi o‘tish yozuvlari"
   },
   "batches": {
     "title": "Shaxslarni yuborish topshiriqlari",
@@ -64,6 +64,7 @@
     "columns": {
       "task": "Topshiriq",
       "createdAt": "Yuborilgan vaqt",
+      "requestedBy": "Kim yuborgan",
       "type": "Shaxslar",
       "terminals": "Terminallar",
       "status": "Holat",
@@ -81,12 +82,21 @@
       "RUNNING": "Jarayonda",
       "COMPLETED": "Yakunlangan",
       "PARTIAL": "Qisman yakunlangan",
-      "FAILED": "Xatolik"
+      "FAILED": "Xatolik",
+      "CANCELLED": "To‘xtatilgan"
     },
     "terminalsCount": "{{count}} ta terminal",
     "details": "Tafsilotlar",
     "progress": "{{done}} / {{total}}",
-    "problems": "Xato va noaniq yozuvlar"
+    "problems": "Xato va noaniq yozuvlar",
+    "cancel": {
+      "button": "To‘xtatish",
+      "stopping": "To‘xtatilmoqda…",
+      "title": "#{{id}} topshiriqni to‘xtatamizmi?",
+      "description": "Boshlanmagan shaxslar bekor qilinadi. Hozir bajarilayotgani tugaguncha davom etadi. Terminalga yuklanganlar o‘chirilmaydi.",
+      "confirm": "To‘xtatish",
+      "failed": "To‘xtatib bo‘lmadi"
+    }
   },
   "batch": {
     "back": "Topshiriqlar ro‘yxati",
@@ -108,7 +118,10 @@
     "emptyItems": "Bu topshiriqda yozuvlar yo‘q.",
     "eta": "Taxminan {{value}} qoldi",
     "etaMinutes": "{{count}} daq",
-    "etaHours": "{{hours}} soat {{minutes}} daq"
+    "etaHours": "{{hours}} soat {{minutes}} daq",
+    "errors": {
+      "CAMERA_WRONG_PORT": "Terminal porti noto‘g‘ri: kamera API o‘rniga boshqa xizmat javob berdi. FaceAI uchun port odatda 8200"
+    }
   },
   "items": {
     "PENDING": "Kutilmoqda",
@@ -117,7 +130,8 @@
     "SUCCESS": "Muvaffaqiyatli",
     "SKIPPED": "O‘tkazib yuborilgan",
     "FAILED": "Xatolik",
-    "UNCERTAIN": "Tekshirish kerak"
+    "UNCERTAIN": "Tekshirish kerak",
+    "CANCELLED": "To‘xtatilgan"
   },
   "clears": {
     "title": "Xotirani tozalash tarixi",
@@ -162,7 +176,7 @@
     }
   },
   "push": {
-    "description": "Push (terminaldan kelayotgan eventlar) va serverning terminaldan o‘zi olishi (avtomatik yoki qo‘lda) — soatlik yig‘ma. Polling yurishlari «Davomat eventlari» yorlig‘ida.",
+    "description": "Ma’lumot terminaldan qanday kelayotgani: terminal o‘zi yuborishi (push) va serverning terminaldan so‘rab olishi (avtomatik yoki qo‘lda) — soatlar bo‘yicha jami. Server har necha soniyada so‘rab oladigan terminallar «O‘tish yozuvlari» yorlig‘ida.",
     "realtime": "Real vaqtda",
     "lagM": "{{m}} daqiqa ortda",
     "lagHm": "{{h}} soat {{m}} daqiqa ortda",
@@ -171,9 +185,9 @@
       "realtime": "Real vaqtda",
       "lagging": "Kechikmoqda",
       "idle": "Jim",
-      "today": "Bugun kelgan eventlar",
+      "today": "Bugun kelgan o‘tish yozuvlari",
       "todayNew": "yangi: {{count}}",
-      "laggingHint": "eski eventlarni yubormoqda",
+      "laggingHint": "eski o‘tish yozuvlarini yubormoqda",
       "idleHint": "10 daqiqadan beri so‘rov yo‘q"
     },
     "status": {
@@ -184,7 +198,7 @@
     },
     "attention": {
       "title": "E’tibor talab qiladigan terminallar",
-      "hint": "Kechikayotganlar eski eventlarni navbat bilan yubormoqda; «jim»lar 10 daqiqadan beri so‘rov yubormagan.",
+      "hint": "«Kechikayotgan» terminallar eski o‘tishlarni navbat bilan yubormoqda; «jim» terminallar 10 daqiqadan beri hech narsa yubormagan.",
       "behind": "{{value}}",
       "lastRequest": "oxirgi so‘rov: {{value}}",
       "tabs": {
@@ -194,13 +208,13 @@
         "ABORTED": "Uzilishlar"
       },
       "hints": {
-        "LAGGING": "Terminal push’ga yangi o‘tgan yoki aloqa uzilgan: eski eventlarni navbat bilan yubormoqda. Vaqt o‘tishi bilan yetib oladi.",
-        "NEVER": "Push yoqilgan, lekin terminaldan bitta ham so‘rov kelmagan: manzil, port, token yoki tarmoqni tekshiring.",
+        "LAGGING": "Terminal push’ga yangi o‘tgan yoki aloqa uzilgan: eski o‘tish yozuvlarini navbat bilan yubormoqda. Vaqt o‘tishi bilan yetib oladi.",
+        "NEVER": "Push yoqilgan, lekin terminaldan bitta ham so‘rov kelmagan: manzil, port, kalit yoki tarmoqni tekshiring.",
         "IDLE": "10 daqiqadan beri so‘rov yubormagan. Hech kim o‘tmayotgan bo‘lsa, bu xato emas.",
-        "ABORTED": "Bugun ulanishni to‘liq yubormay uzgan terminallar. Eventlar yo‘qolmaydi, lekin ko‘pi tarmoq (VPN/Wi-Fi) muammosini bildiradi."
+        "ABORTED": "Bugun ulanishni to‘liq yubormay uzgan terminallar. O‘tish yozuvlari yo‘qolmaydi, lekin ko‘pi tarmoq (VPN/Wi-Fi) muammosini bildiradi."
       },
-      "sending": "hozir {{date}} dagi eventlarni yubormoqda",
-      "neverHint": "Tekshiring: push manzili, port va token",
+      "sending": "hozir {{date}} dagi o‘tish yozuvlarini yubormoqda",
+      "neverHint": "Tekshiring: push manzili, port va kalit",
       "empty": "Bu bo‘limda e’tibor talab qiladigan terminal yo‘q."
     },
     "filters": {
@@ -227,7 +241,7 @@
     },
     "aborted": {
       "title": "Uzilgan so‘rovlar (bugun)",
-      "hint": "Terminal so‘rov tanasini to‘liq yubormay ulanishni uzgan: jami {{total}} ta, {{terminals}} ta terminalda. Eventlar yo‘qolmaydi (terminal qayta yuboradi), lekin ko‘p uzilish tarmoq (VPN/Wi-Fi) muammosini bildiradi.",
+      "hint": "Terminal ma’lumotni to‘liq yubormay aloqani uzgan: jami {{total}} marta, {{terminals}} ta terminalda. O‘tish yozuvlari yo‘qolmaydi (terminal qayta yuboradi), lekin ko‘p uzilish tarmoq (VPN yoki Wi-Fi) muammosini bildiradi.",
       "count": "{{count}} ta uzilish"
     },
     "lagD": "{{d}} kun {{h}} soat ortda",
@@ -240,25 +254,25 @@
         },
         "inserted": {
           "term": "Yangi saqlangan",
-          "text": "Bazada avval yo‘q bo‘lgan, birinchi marta saqlangan eventlar."
+          "text": "Bazada avval yo‘q bo‘lgan, birinchi marta saqlangan o‘tish yozuvlari."
         },
         "duplicates": {
           "term": "Takrorlangan",
-          "text": "Bazada allaqachon bor eventlar: terminal ularni qayta yuborgan. Zararsiz."
+          "text": "Bazada allaqachon bor o‘tish yozuvlari: terminal ularni qayta yuborgan. Zararsiz."
         },
         "lag": {
           "term": "Ortda (kechikish)",
-          "text": "Terminal hozir yuborayotgan eng eski eventning vaqti bugundan qancha oldin. Katta bo‘lsa, terminal eski ma’lumotni navbat bilan yubormoqda."
+          "text": "Terminal hozir yuborayotgan eng eski o‘tish yozuvining vaqti bugundan qancha oldin. Katta bo‘lsa, terminal eski ma’lumotni navbat bilan yubormoqda."
         },
         "pull": {
           "term": "Olish orqali",
-          "text": "Server terminaldan o‘zi so‘rab olgan, push bermagan eventlar."
+          "text": "Server terminaldan o‘zi so‘rab olgan, push bermagan o‘tish yozuvlari."
         }
       }
     },
     "day": {
       "title": "Kun bo‘yicha faoliyat",
-      "hint": "Soatlar bo‘yicha yangi saqlangan eventlar (Toshkent vaqti).",
+      "hint": "Soatlar bo‘yicha yangi saqlangan o‘tish yozuvlari (Toshkent vaqti).",
       "prev": "Oldingi kun",
       "next": "Keyingi kun",
       "today": "Bugun",
@@ -275,7 +289,7 @@
       "legendPush": "Push",
       "legendPull": "Olish",
       "peak": "Eng ko‘p: {{hour}} — {{count}} ta",
-      "chartLabel": "{{date}} kuni soatlar bo‘yicha yangi eventlar",
+      "chartLabel": "{{date}} kuni soatlar bo‘yicha yangi o‘tish yozuvlari",
       "tipPush": "Push: yangi {{new}}, qabul {{received}}",
       "tipPull": "Olish: {{count}}",
       "tipTerminals": "Terminallar: {{count}}"
@@ -291,7 +305,7 @@
         "lag": "Kechikish bo‘yicha",
         "name": "Nomi bo‘yicha"
       },
-      "lag": "Eng eski event",
+      "lag": "Eng eski o‘tish yozuvi",
       "emptyTitle": "Ma’lumot yo‘q",
       "empty": "Tanlangan kunda push yoki olish faoliyati topilmadi."
     },

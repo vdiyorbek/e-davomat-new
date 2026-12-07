@@ -12,6 +12,10 @@
     "ABSENT_STREAK_INSPECTOR": "{{student}} has not come to school for {{days}} days in a row (since {{since}}).",
     "SYSTEM_ALERT": "System alert: {{checkName}} — {{statusName}}",
     "SYSTEM_RECOVERED": "{{checkName}} recovered.",
-    "ANNOUNCEMENT_REMINDER": "Reminder: the task “{{title}}” is still not done."
+    "ANNOUNCEMENT_REMINDER": "Reminder: the task “{{title}}” is still not done.",
+    "EXPORT_READY": "Excel file is ready: {{fileName}}",
+    "EXPORT_FAILED": "Excel export failed. Please try again.",
+    "PARENT_FEEDBACK": "New message from a parent: {{preview}}",
+    "PARENT_LINK_REQUEST": "A parent wants to link a child by photo: {{student}}. Approve or reject."
   }
 }

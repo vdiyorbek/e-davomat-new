@@ -1,3 +1,10 @@
+jest.mock('@nestjs/schedule', () => ({
+  Cron: () => () => undefined,
+  Interval: () => () => undefined,
+  Timeout: () => () => undefined,
+  CronExpression: {},
+  ScheduleModule: {},
+}));
 import { parseGenerated, shuffleOptions } from './ai-test-generator.service';
 import { percentToGrade, sanitizeAnswers, scoreAnswers } from './grading';
 import { selectPages } from './pdf-pages';

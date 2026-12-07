@@ -26,6 +26,7 @@ import { PersonSyncService } from './person-sync.service';
 import { TerminalStatusHistoryService } from './terminal-status-history.service';
 import { TerminalDiagnosticsService } from './terminal-diagnostics.service';
 import { TerminalCompareJobService } from './terminal-compare-job.service';
+import { Audit } from '../audit/audit.decorator';
 
 @Controller('terminals')
 @Roles(UserRole.SUPER_ADMIN)
@@ -38,11 +39,13 @@ export class TerminalsController {
     private readonly compareJobs: TerminalCompareJobService,
   ) {}
 
+  @Audit('terminal.create', 'terminal')
   @Post()
   create(@Body() dto: CreateTerminalDto) {
     return this.terminalsService.create(dto);
   }
 
+  @Audit('terminal.update', 'terminal')
   @Patch(':id')
   @Roles(UserRole.SUPER_ADMIN)
   update(
@@ -588,12 +591,14 @@ export class TerminalsController {
     );
   }
 
+  @Audit('terminal.archive', 'terminal')
   @Delete(':id')
   @Roles(UserRole.SUPER_ADMIN)
   archive(@Param('id', ParseIntPipe) id: number) {
     return this.terminalsService.archive(id);
   }
 
+  @Audit('terminal.restore', 'terminal')
   @Post(':id/restore')
   @HttpCode(200)
   @Roles(UserRole.SUPER_ADMIN)

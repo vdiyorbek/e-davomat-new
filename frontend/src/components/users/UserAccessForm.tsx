@@ -107,8 +107,12 @@ export function UserAccessForm({ user, onUpdated, onCancel }: Props) {
                     ? ['USER', 'SCHOOL_ADMIN']
                     : [];
 
+    // O‘qituvchi/O‘quvchi roli akkaunt shaxsga bog‘langanda avtomatik beriladi — bu yerda o‘zgartirilmaydi.
+    const linkedRole = user.role === 'TEACHER' || user.role === 'STUDENT';
+
     const editable =
         user.isActive &&
+        !linkedRole &&
         // Mahalla inspektorlari faqat «Mahalla inspektorlari» sahifasida boshqariladi.
         user.role !== 'MAHALLA_INSPECTOR' &&
         user.id !== currentId &&
@@ -172,7 +176,9 @@ export function UserAccessForm({ user, onUpdated, onCancel }: Props) {
     if (!editable) {
         return (
             <div className="space-y-4">
-                <p className="text-sm text-muted-foreground">{t('users.access.notAllowed')}</p>
+                <p className="text-sm text-muted-foreground">
+                    {linkedRole ? t('users.access.linkedRole', { role: t(`roles.${user.role}`) }) : t('users.access.notAllowed')}
+                </p>
                 <Button type="button" variant="outline" onClick={onCancel}>
                     {t('common.close')}
                 </Button>

@@ -6,7 +6,11 @@ export type NotificationType =
     | 'SYSTEM_ALERT'
     | 'SYSTEM_RECOVERED'
     | 'ANNOUNCEMENT'
-    | 'ANNOUNCEMENT_REMINDER';
+    | 'ANNOUNCEMENT_REMINDER'
+    | 'EXPORT_READY'
+    | 'EXPORT_FAILED'
+    | 'PARENT_FEEDBACK'
+    | 'PARENT_LINK_REQUEST';
 
 export interface AppNotification {
     id: number;

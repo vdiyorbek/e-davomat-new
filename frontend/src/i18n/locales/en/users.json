@@ -17,6 +17,8 @@
   "saveChanges": "Save changes",
   "loginHint": "Latin letters, digits, dots and underscores. 3–50 characters.",
   "loginPlaceholder": "e.g. school.admin",
+  "phone": "Phone number",
+  "phoneHint": "Optional. The Telegram bot recognises staff automatically by this number.",
   "passwordHint": "At least 12 characters.",
   "confirmPassword": "Confirm password",
   "changePassword": "Change password",
@@ -28,12 +30,17 @@
     "assignedRegion": "Assigned region",
     "assignedDistrict": "Assigned district",
     "assignedSchool": "Assigned school",
-    "chooseRegionFirst": "Choose a region first"
+    "chooseRegionFirst": "Choose a region first",
+    "security": "Sign-in status",
+    "allLogins": "All",
+    "telegram": "Telegram",
+    "allTelegram": "All"
   },
   "errors": {
     "login": "Login must be 3–50 Latin letters, digits, dots or underscores.",
     "password": "The password must be 12–128 characters.",
     "passwordMismatch": "The passwords do not match.",
+    "phone": "Enter a valid phone number (at least 9 digits)",
     "nameLength": "First and last name must be at least 2 characters.",
     "middleNameClear": "The patronymic cannot be cleared completely.",
     "noChanges": "Nothing has changed.",
@@ -70,6 +77,113 @@
       "roleNotAllowed": "You are not allowed to assign this role.",
       "scope": "Choose the full scope for the role.",
       "saveFailed": "Failed to save the permissions."
+    },
+    "linkedRole": "This account is linked to a person record as “{{role}}”, so its role is managed through that link and cannot be changed here."
+  },
+  "lastLogin": "Last sign-in",
+  "neverLoggedIn": "Never signed in",
+  "mustChange": "Password not changed",
+  "reset": {
+    "menu": "Reset password",
+    "title": "Reset password?",
+    "text": "A new temporary password is generated and shown only once. The user is signed out everywhere and must change it at next sign-in.",
+    "confirm": "Generate password",
+    "doneTitle": "New temporary password",
+    "note": "This password is visible only now. Pass it to the user securely — it cannot be shown again after closing.",
+    "copy": "Copy",
+    "copied": "Copied",
+    "close": "Done",
+    "failed": "Could not reset the password.",
+    "messageTitle": "Ready-made message for the user",
+    "copyMessage": "Copy message",
+    "sendTelegram": "Send via Telegram",
+    "message": "Hello, {{name}}!\nSign-in details for the E-Davomat system:\nAddress: {{url}}\nLogin: {{login}}\nTemporary password: {{password}}\nYou will be asked to change the password on first sign-in."
+  },
+  "tabInfo": "Details",
+  "stale": "inactive {{days}} d",
+  "stats": {
+    "title": "Account status",
+    "never": "Never signed in",
+    "inactive30": "Inactive 30+ days",
+    "tempPassword": "Temporary password",
+    "noTelegram": "Telegram not linked",
+    "blocked": "Blocked"
+  },
+  "telegram": {
+    "title": "Telegram",
+    "linked": "Linked",
+    "notLinked": "Not linked",
+    "viaTelegram": "Last sign-in via Telegram"
+  },
+  "export": {
+    "button": "Export to Excel",
+    "failed": "Could not export to Excel."
+  },
+  "import": {
+    "button": "Add from Excel",
+    "title": "Add users from Excel",
+    "description": "Download the template, fill it in and upload it here. It is checked first, then added.",
+    "template": "Download template",
+    "choose": "Choose an Excel (.xlsx) file",
+    "limits": "Up to 300 rows, 2 MB",
+    "check": "Check",
+    "run": "Add ({{count}})",
+    "preview": "Ready to add: {{valid}} of {{total}} rows",
+    "willCreate": "Temporary passwords are created for the ready rows and shown once at the end.",
+    "row": "row {{row}}",
+    "failed": "The import could not be completed.",
+    "doneTitle": "Import result",
+    "doneSummary": "Added: {{created}}, errors: {{failed}}"
+  },
+  "bulk": {
+    "select": "Select {{name}}",
+    "selectPage": "Select everyone on the page",
+    "bar": "Actions on selected users",
+    "selected": "{{count}} selected",
+    "clear": "Clear selection",
+    "failed": "The bulk action could not be completed.",
+    "password": "Password",
+    "passwordsNote": "Passwords are visible only now. Copy or save them to a file and pass them on securely. They cannot be shown again once this window is closed.",
+    "copyAll": "Copy all",
+    "downloadCsv": "Save to file (CSV)",
+    "errors": "Not completed: {{count}}",
+    "summary": "Completed: {{ok}} of {{total}}",
+    "done": {
+      "block": "Block result",
+      "activate": "Activation result",
+      "reset-password": "Passwords reset"
+    },
+    "confirm": {
+      "block": {
+        "title": "Block {{count}} accounts?",
+        "text": "Users are signed out of all devices and cannot sign in.",
+        "button": "Block"
+      },
+      "activate": {
+        "title": "Activate {{count}} accounts?",
+        "text": "Users will be able to sign in again.",
+        "button": "Activate"
+      },
+      "reset-password": {
+        "title": "Reset passwords for {{count}} users?",
+        "text": "Each gets a new temporary password, is signed out of all devices and must change it at next sign-in.",
+        "button": "Reset passwords"
+      }
     }
+  },
+  "sessions": {
+    "menu": "Active sessions",
+    "title": "Active sessions",
+    "ownTitle": "Active devices",
+    "ownDescription": "Devices signed in to your account. End the session on an unfamiliar or lost device.",
+    "empty": "No active sessions.",
+    "current": "This device",
+    "unknownDevice": "Unknown device",
+    "lastActive": "last active: {{date}}",
+    "started": "signed in: {{date}}",
+    "end": "End",
+    "endAll": "End all",
+    "endOthers": "Sign out on all other devices",
+    "failed": "Could not complete the session action."
   }
 }

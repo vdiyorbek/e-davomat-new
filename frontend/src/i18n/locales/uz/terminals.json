@@ -77,7 +77,7 @@
     "name": "Terminal nomi",
     "namePlaceholder": "Asosiy kirish terminali",
     "host": "IP manzili",
-    "hostHint": "http:// va portsiz, faqat IP manzil.",
+    "hostHint": "Faqat terminalning IP manzili (masalan, 10.10.11.5). http:// va port yozilmaydi.",
     "protocol": "Protokol",
     "port": "Port",
     "username": "Terminal logini",
@@ -116,7 +116,9 @@
     "online": "Online",
     "offline": "Offline",
     "delayed": "Sinxronlash kechikmoqda",
-    "notChecked": "Tekshirilmagan / nofaol: {{count}}"
+    "notChecked": "Tekshirilmagan / nofaol: {{count}}",
+    "problem": "Tekshirish kerak",
+    "problemHint": "Offline, noma’lum, kechikkan yoki ma’lumot kelmayotgan"
   },
   "filters": {
     "search": "Terminal qidirish",
@@ -146,9 +148,12 @@
     "notFoundTitle": "Terminal topilmadi",
     "notFound": "Qidiruv yoki filtrlarni o‘zgartirib ko‘ring.",
     "loadFailed": "Ma’lumotlar yuklanmadi.",
-    "monitoringError": "Event monitoringi yuklanmadi: {{error}}",
+    "monitoringError": "O‘tish yozuvi monitoringi yuklanmadi: {{error}}",
     "selectAll": "Joriy sahifadagi terminallarni tanlash",
-    "select": "{{name}} terminalini tanlash"
+    "select": "{{name}} terminalini tanlash",
+    "sortSchool": "Maktab bo‘yicha",
+    "sortNewest": "Yangilari avval",
+    "sortLabel": "Saralash"
   },
   "columns": {
     "terminal": "Terminal",
@@ -156,7 +161,7 @@
     "address": "Manzil",
     "status": "Holat",
     "sync": "Sinxronlash",
-    "events": "Bugungi eventlar",
+    "events": "Bugungi o‘tish yozuvlari",
     "actions": "Amallar"
   },
   "connection": {
@@ -179,10 +184,10 @@
     "pending": "Kutilmoqda",
     "healthy": "Me’yorda",
     "delayed": "Kechikmoqda",
-    "pushNoToken": "Push: token yo‘q",
-    "pushWaiting": "Push: kutilmoqda",
-    "pushActive": "Push: faol",
-    "pushIdle": "Push: jim"
+    "pushNoToken": "Push: kalit yo‘q",
+    "pushWaiting": "Push: kutilmoqda (hali kelmagan)",
+    "pushActive": "Push: faol (ma’lumot kelmoqda)",
+    "pushIdle": "Push: jim (yaqinda kelmagan)"
   },
   "delay": {
     "label": "Kechikish",
@@ -192,7 +197,7 @@
     "days": "{{count}} kun"
   },
   "events": {
-    "today": "Bugungi eventlar",
+    "today": "Bugungi o‘tish yozuvlari",
     "repeated": "Takroriy: {{value}} ({{percent}}%)",
     "repeatedShort": "Takroriy",
     "todayShort": "Bugun"
@@ -237,13 +242,13 @@
     "login": "Login",
     "lastSeen": "Oxirgi muvaffaqiyatli ulanish",
     "syncStarted": "Sinxronlash boshlangan",
-    "eventsUntil": "Eventlar olingan vaqtgacha",
+    "eventsUntil": "O‘tish yozuvlari olingan vaqtgacha",
     "lastSync": "Oxirgi muvaffaqiyatli sinxronlash",
     "lastError": "Oxirgi xatolik",
     "staleCheck": "Oxirgi ulanish tekshiruvi eskirgan yoki hali bajarilmagan.",
     "archivedNote": "Terminal arxivlangan. Sinxronlash va qurilma so‘rovlari arxivdan tiklangandan keyin ishlaydi.",
     "actionsTitle": "Qurilma amallari",
-    "actionsHint": "Ulanishni tekshirish yoki event sinxronlashni boshlash."
+    "actionsHint": "Ulanishni tekshirish yoki o‘tish yozuvlarini sinxronlashni boshlash."
   },
   "persons": {
     "title": "Maktabdagi shaxslar",
@@ -259,7 +264,7 @@
     "matched": "Mos kelganlar",
     "missing": "Terminalda yo‘qlar",
     "extra": "Ortiqcha yozuvlar",
-    "note": "Maktabdagi shaxslar terminaldagi shaxslar bilan PNFL bo‘yicha solishtiriladi. Yuz rasmining haqiqiy holati alohida tekshiriladi."
+    "note": "Maktabdagi shaxslar terminaldagi shaxslar bilan JShShIR bo‘yicha solishtiriladi. Yuz rasmining haqiqiy holati alohida tekshiriladi."
   },
   "queue": {
     "title": "Sinxronlash navbati",
@@ -270,7 +275,7 @@
     "active": "Bajarilmoqda",
     "delayed": "Kechiktirilgan",
     "failed": "Xatoli vazifalar",
-    "syncedUntil": "Eventlar sinxronlangan vaqtgacha",
+    "syncedUntil": "O‘tish yozuvlari sinxronlangan vaqtgacha",
     "lastSync": "Oxirgi muvaffaqiyatli sinxronlash",
     "jobError": "Vazifa xatosi: {{error}}",
     "note": "Har 15 soniyada yangilanadi. Navbat sonlari barcha terminallarga tegishli.",
@@ -292,7 +297,7 @@
     "startedAt": "Boshlangan",
     "result": "Natija",
     "duration": "Davomiylik",
-    "cursor": "Cursor",
+    "cursor": "O‘qilgan joy",
     "error": "Xatolik",
     "success": "Muvaffaqiyatli",
     "failed": "Xatolik",
@@ -318,16 +323,16 @@
     "failed": "Xatolik",
     "missing": "Mavjud emas",
     "progress": "Yuklangan rasmlar",
-    "totalEvents": "Jami: {{count}} ta event",
+    "totalEvents": "Jami: {{count}} ta o‘tish yozuvi",
     "retryMissing": "Mavjud bo‘lmagan rasmlarni qayta tekshirish",
     "preparing": "Tayyorlanmoqda…",
     "retryMissingDone": "{{count}} ta rasm qayta tekshirishga tayyorlandi.",
     "retryFailed": "Qayta tekshirishda xatolik yuz berdi.",
-    "retrySingleDone": "Event #{{id}} qayta yuklashga tayyorlandi.",
+    "retrySingleDone": "O‘tish yozuvi #{{id}} qayta yuklashga tayyorlandi.",
     "issuesTitle": "Yuklanmagan rasmlar",
-    "issuesLoading": "Eventlar yuklanmoqda…",
-    "issuesEmpty": "Xatolik yoki yo‘qolgan rasmli eventlar yo‘q.",
-    "eventId": "Event ID",
+    "issuesLoading": "O‘tish yozuvlari yuklanmoqda…",
+    "issuesEmpty": "Xatolik yoki yo‘qolgan rasmli o‘tish yozuvlari yo‘q.",
+    "eventId": "Yozuv raqami",
     "date": "Sana",
     "status": "Holat",
     "attempts": "Urinish",
@@ -336,7 +341,7 @@
     "noReason": "Sababi qayd etilmagan",
     "sending": "Yuborilmoqda…",
     "retry": "Qayta urinish",
-    "shownLast": "Oxirgi {{count}} ta event ko‘rsatilmoqda.",
+    "shownLast": "Oxirgi {{count}} ta o‘tish yozuvi ko‘rsatilmoqda.",
     "note": "Qayta tekshirish rasmlarni darhol yuklamaydi — ular keyingi foto sinxronlash navbatiga qo‘shiladi.",
     "statuses": {
       "FAILED": "Xatolik",
@@ -354,7 +359,7 @@
     },
     "limitHint": "Bu amal uchun ko‘pi bilan {{max}} ta terminal tanlang.",
     "syncTime": {
-      "label": "Eventlarni qaysi sanadan boshlab olish kerak?",
+      "label": "O‘tish yozuvlarini qaysi sanadan boshlab olish kerak?",
       "hint": "Vaqt: 00:00 (Toshkent). Faqat hali sinxronlash boshlanmagan faol terminallarga qo‘llanadi.",
       "submit": "Vaqtni belgilash",
       "invalidDate": "Sanani to‘g‘ri kiriting.",
@@ -387,7 +392,8 @@
       "skip": {
         "NOT_FOUND": "Terminal topilmadi",
         "INACTIVE": "Nofaol — o‘tkazib yuborildi",
-        "SYNC_IN_PROGRESS": "{{count}} ta shaxs yuklanmoqda — o‘tkazib yuborildi"
+        "SYNC_IN_PROGRESS": "{{count}} ta shaxs yuklanmoqda — o‘tkazib yuborildi",
+        "UNSUPPORTED": "FaceAI kamerasi — xotirani tozalash qo‘llab-quvvatlanmaydi"
       }
     },
     "activate": {
@@ -463,7 +469,7 @@
     "statuses": {
       "ALL": "Barchasi",
       "SUCCESS": "Muvaffaqiyatli",
-      "TIMEOUT": "Timeout",
+      "TIMEOUT": "Javob kelmadi",
       "ERROR": "Xatolik",
       "NOT_CHECKED": "Tekshirilmagan"
     },
@@ -530,52 +536,53 @@
     }
   },
   "eventSource": {
-    "label": "Eventlarni olish usuli",
-    "PUSH": "HTTP Push",
-    "POLLING": "Polling",
+    "label": "Ma’lumot qanday olinadi",
+    "PUSH": "Terminal o‘zi yuboradi (push)",
+    "POLLING": "Server so‘rab oladi (polling)",
     "recommended": "tavsiya",
     "all": "Barcha usullar",
     "hints": {
       "PUSH": "Terminal har bir o‘tishni o‘zi darhol yuboradi. Server yuklamasi past, kechikish yo‘q.",
-      "POLLING": "Server terminaldan eventlarni har necha soniyada so‘raydi. Push’ni qo‘llamaydigan modellar uchun."
+      "POLLING": "Server terminaldan o‘tish yozuvlarini har necha soniyada so‘rab turadi. Terminal o‘zi yubora olmaydigan (push’ni qo‘llamaydigan) modellar uchun."
     },
-    "switchToPolling": "Push tokeni bekor qilinadi va server terminalni so‘ray boshlaydi. Terminal sozlamasidagi HTTP Listening’ni o‘chirib qo‘ying.",
-    "switchToPush": "Polling to‘xtaydi. Saqlagandan keyin terminal tafsilotlarida token yarating va uni terminalga kiriting."
+    "switchToPolling": "Push kaliti bekor qilinadi va server terminaldan ma’lumotni o‘zi so‘rab turadi. Terminal sozlamasidagi HTTP Listening’ni o‘chirib qo‘ying.",
+    "switchToPush": "Polling to‘xtaydi. Saqlagandan keyin terminal tafsilotlarida kalit yarating va uni terminalga kiriting."
   },
   "push": {
-    "title": "HTTP Push",
-    "enabled": "Token yoqilgan — terminal eventlarni shu tokenga yuboradi.",
-    "noToken": "Token hali yaratilmagan. Token yaratib, manzilni terminal sozlamasiga kiriting.",
+    "title": "Terminal o‘zi yuboradi (HTTP push)",
+    "enabled": "Kalit yoqilgan — terminal o‘tish yozuvlarini shu kalitga yuboradi.",
+    "noToken": "Kalit hali yaratilmagan. Kalit yaratib, manzilni terminal sozlamasiga kiriting.",
     "lastReceived": "Oxirgi so‘rov",
-    "lastEvent": "Oxirgi event",
-    "generate": "Token yaratish",
-    "regenerate": "Yangi token",
-    "disable": "Tokenni bekor qilish",
-    "confirmRegenerate": "Eski token darhol ishlamay qoladi — terminal sozlamasini yangi manzil bilan yangilashingiz kerak. Davom etasizmi?",
-    "confirmDisable": "Terminal yuborgan eventlar qabul qilinmay qoladi. Davom etasizmi?",
+    "lastEvent": "Oxirgi o‘tish yozuvi",
+    "generate": "Kalit yaratish",
+    "regenerate": "Yangi kalit",
+    "disable": "Kalitni bekor qilish",
+    "confirmRegenerate": "Eski kalit darhol ishlamay qoladi — terminal sozlamasini yangi manzil bilan yangilashingiz kerak. Davom etasizmi?",
+    "confirmDisable": "Terminal yuborgan o‘tish yozuvlari qabul qilinmay qoladi. Davom etasizmi?",
     "failed": "Amalni bajarib bo‘lmadi.",
     "onceWarning": "Bu manzil faqat hozir ko‘rsatiladi. Nusxalab, terminalga kiriting.",
     "fullUrl": "To‘liq manzil",
     "path": "URL (terminalning «URL» maydoni)",
-    "noPublicUrl": "Serverda PUSH_PUBLIC_URL sozlanmagan — to‘liq manzil o‘rniga faqat URL yo‘li ko‘rsatildi.",
+    "faceAiUrl": "FaceAI yuz kamerasi uchun manzil (HTTP URL)",
+    "noPublicUrl": "Serverda ommaviy manzil (PUSH_PUBLIC_URL) sozlanmagan — to‘liq manzil o‘rniga faqat manzilning oxirgi qismi ko‘rsatildi.",
     "copy": "{{label}} — nusxalash",
     "steps": {
-      "open": "Terminal veb-paneli: Configuration → Network → Advanced Settings → HTTP Listening (yoki Event → Alarm Server).",
+      "open": "Terminal veb-paneli: Configuration → Network → Advanced Settings → HTTP Listening (yoki O‘tish yozuvi → Alarm Server).",
       "address": "Destination IP: {{host}}, Port: {{port}}, Protocol: HTTP.",
       "addressGeneric": "Destination IP va Port — push serveri manzili (PUSH_PORT), Protocol: HTTP.",
       "url": "URL maydoniga yuqoridagi URL yo‘lini kiriting va saqlang.",
-      "picture": "«Upload picture» bo‘lsa — yoqing: yuz rasmi event bilan birga keladi.",
+      "picture": "«Upload picture» bo‘lsa — yoqing: yuz rasmi o‘tish yozuvi bilan birga keladi.",
       "test": "Terminaldan bir marta o‘ting — «Oxirgi so‘rov» vaqti yangilanadi."
     }
   },
   "backfill": {
-    "title": "Eventlarni terminaldan qayta olish",
-    "description": "Push navbatida qolib ketgan yoki bazadan o‘chib ketgan kunlarni terminal xotirasidan qaytaradi. Takroriy eventlar qayta yozilmaydi; kunlik davomat va dashboard avtomatik yangilanadi. Eski eventlarning rasmi terminalda bo‘lmasligi mumkin.",
+    "title": "O‘tish yozuvlarini terminaldan qayta olish",
+    "description": "Navbatda qolib ketgan yoki bazadan yo‘qolgan kunlarni terminal xotirasidan qaytaradi. Takroriy yozuvlar qayta yozilmaydi; kunlik davomat va bosh sahifa avtomatik yangilanadi. Eski yozuvlarning rasmi terminalda bo‘lmasligi mumkin.",
     "from": "Boshlanish sanasi",
     "to": "Tugash sanasi",
-    "start": "Eventlarni olish",
+    "start": "O‘tish yozuvlarini olish",
     "running": "Olinmoqda…",
-    "confirm": "{{from}} – {{to}} oralig‘idagi eventlar terminaldan qayta olinadi. Davom etasizmi?",
+    "confirm": "{{from}} – {{to}} oralig‘idagi o‘tish yozuvlari terminaldan qayta olinadi. Davom etasizmi?",
     "failed": "Boshlab bo‘lmadi.",
     "progress": "Hozir olinayotgan kun: {{date}}. Sahifani yopsangiz ham jarayon davom etadi.",
     "state": {
@@ -593,7 +600,7 @@
   "timeSync": {
     "button": "Vaqtni yangilash",
     "confirmTitle": "Terminallar vaqtini yangilaymizmi?",
-    "confirmDescription": "Barcha faol terminallarning soati server vaqti (Toshkent, UTC+5) bilan moslashtiriladi. Bu bir necha daqiqa olishi mumkin.",
+    "confirmDescription": "Barcha faol terminallarning soati server vaqti (Toshkent, UTC+5) bilan moslashtiriladi. FaceAI kameralarida farq 10 daqiqadan katta bo‘lsa, soat o‘zgartirilmaydi — uni kamera oynasidan qo‘lda sinxronlang. Bu bir necha daqiqa olishi mumkin.",
     "confirm": "Yangilash",
     "failed": "Vaqtni yangilab bo‘lmadi.",
     "resultTitle": "Vaqtni yangilash natijasi",
@@ -608,14 +615,14 @@
   "audit": {
     "button": "Sozlamalarni solishtirish",
     "title": "Terminal sozlamalarini solishtirish",
-    "description": "Barcha faol terminallarning model, firmware va rasm sozlamalari. Faqat o‘qiydi, terminalga hech narsa yozmaydi. Parol noto‘g‘ri bo‘lsa, bloklanmasligi uchun qayta urinilmaydi.",
+    "description": "Barcha faol terminallarning model, dastur versiyasi (firmware) va rasm sozlamalari. Faqat o‘qiydi, terminalga hech narsa yozmaydi. Parol noto‘g‘ri bo‘lsa, terminal bloklanib qolmasligi uchun qayta urinilmaydi.",
     "running": "Terminallar o‘qilmoqda… (bir necha daqiqa olishi mumkin)",
     "failed": "Sozlamalarni o‘qib bo‘lmadi.",
-    "groups": "Model va firmware bo‘yicha",
-    "groupsHint": "«Push bilan rasm» — bugun rasmi event bilan birga kelgan eventlar ulushi. Guruhlar orasidagi farq sababni ko‘rsatadi.",
-    "modelFirmware": "Model · firmware",
+    "groups": "Model va dastur versiyasi bo‘yicha",
+    "groupsHint": "«Push bilan rasm» — bugungi o‘tish yozuvlaridan nechtasi rasmi bilan birga kelgani. Guruhlar orasidagi farq sababni ko‘rsatadi.",
+    "modelFirmware": "Model · dastur versiyasi",
     "terminals": "Terminallar",
-    "events": "Eventlar (bugun)",
+    "events": "O‘tish yozuvlari (bugun)",
     "pushPicture": "Push bilan rasm",
     "details": "Har bir terminal",
     "terminal": "Terminal",
@@ -633,16 +640,16 @@
       "hint": "Pastdagi «To‘liq tekshiruv» tugmasi bilan ulanishni tekshiring."
     },
     "pushNoToken": {
-      "title": "Push tokeni berilmagan",
-      "hint": "Eventlar kelmaydi. «Yangi token» yarating va terminalga kiriting."
+      "title": "Push kaliti berilmagan",
+      "hint": "O‘tish yozuvlari kelmaydi. «Yangi kalit» yarating va terminalga kiriting."
     },
     "pushWaiting": {
       "title": "Terminaldan push hali kelmagan",
-      "hint": "Token berilgan, lekin birorta so‘rov kelmagan. Terminaldagi HTTP bildirishnoma sozlamasini tekshiring."
+      "hint": "Kalit berilgan, lekin birorta so‘rov kelmagan. Terminaldagi HTTP bildirishnoma sozlamasini tekshiring."
     },
     "pushActive": {
       "title": "Ishlayapti",
-      "hint": "Eventlar kelmoqda (oxirgi so‘rov {{ago}} oldin)."
+      "hint": "O‘tish yozuvlari kelmoqda (oxirgi so‘rov {{ago}} oldin)."
     },
     "pushIdle": {
       "title": "Ulangan, lekin ma’lumot kelmayapti",
@@ -727,9 +734,347 @@
     "teacher": "O‘qituvchi",
     "invalid": "Noto‘g‘ri employeeNo ({{count}} ta) ortiqcha ro‘yxatga qo‘shilgan.",
     "colName": "F.I.Sh.",
-    "colPnfl": "PNFL",
+    "colPnfl": "JShShIR",
     "colType": "Turi",
     "colEmployeeNo": "employeeNo",
     "colTerminalName": "Terminaldagi ism"
+  },
+  "view": {
+    "label": "Ko‘rinish",
+    "auto": "Avto",
+    "cards": "Kartalar",
+    "table": "Jadval",
+    "autoHint": "Joy kengligiga qarab: keng bo‘lsa jadval, tor bo‘lsa kartalar",
+    "cardsHint": "Kartalar ko‘rinishi",
+    "tableHint": "Jadval ko‘rinishi (tor ekranda yon tomonga suriladi)"
+  },
+  "brand": {
+    "label": "Qurilma turi",
+    "HIKVISION": "Hikvision terminal",
+    "FACEAI": "FaceAI yuz kamerasi",
+    "faceaiHint": "Kamera login/parol so‘ramaydi. Odatda port 8200, ulanish VPN IP orqali."
+  },
+  "faceai": {
+    "title": "FaceAI yuz kamerasi",
+    "hint": "Maktabning rasmi bor faol o‘quvchi va o‘qituvchilari kameraga PNFL (faceId) bilan yuklanadi. Kamera tanisa, davomat shu PNFL bo‘yicha yoziladi.",
+    "check": "Ulanishni tekshirish",
+    "upload": "Maktab shaxslarini kameraga yuklash",
+    "uploading": "Yuklanmoqda…",
+    "reachable": "Kamera ishlayapti. Kamerada saqlangan shaxslar: {{count}}",
+    "unreachable": "Kameraga ulanib bo‘lmadi: {{error}}",
+    "progress": "Ko‘rib chiqildi: {{processed}} / {{total}} · yuklandi: {{added}} · xato: {{failed}} · rasmsiz: {{noPhoto}}",
+    "failed": "Amal bajarilmadi"
+  },
+  "faceDialog": {
+    "tabs": {
+      "overview": "Umumiy",
+      "persons": "Shaxslar",
+      "events": "Hodisalar"
+    },
+    "active": "Faol",
+    "inactive": "Nofaol",
+    "camera": {
+      "title": "Kamera",
+      "check": "Tekshirish",
+      "state": "Holat",
+      "online": "Online",
+      "offline": "Kamera javob bermayapti",
+      "personsOnCamera": "Kameradagi shaxslar",
+      "mac": "MAC manzil",
+      "lastSignal": "Kameradan oxirgi signal",
+      "lastSignalHint": "Push yoki heartbeat so‘rovi",
+      "offlineSignal": "Kameradan oxirgi signal: {{time}}",
+      "offlineNoSignal": "Kameradan hali hech qanday signal (push/heartbeat) kelmagan."
+    },
+    "setup": {
+      "title": "Kamerani serverga ulash",
+      "hint": "Kamera o‘tishlarni shu manzilga o‘zi yuboradi (HTTP Send). Manzil kalit bilan birga beriladi.",
+      "checkToken": "Kalit yaratilgan",
+      "checkPush": "Kameradan birinchi push kelgan",
+      "url": "Kamerada HTTP URL ga yoziladigan manzil",
+      "step1": "FaceAI System dasturida kameraga ulaning.",
+      "step2": "Remote Settings (F5) → Face Snapshot bo‘limini oching.",
+      "step3": "HTTP Send: Enable ni yoqing, HTTP URL ga yuqoridagi manzilni kiriting, Format — JSON. Saqlang.",
+      "step4": "Kamera oldidan o‘ting. «Hodisalar» tabida yozuv paydo bo‘ladi («Snap after leave» yoqilgan bo‘lsa, odam kadrdan chiqqandan keyin).",
+      "auto": {
+        "title": "Kameraga avtomatik yozish",
+        "hint": "Push manzili va heartbeat (har {{seconds}} s) kameraga shu yerdan yoziladi: qo‘lda kiritish xatosi bo‘lmaydi. Keyin FaceAI System’da HTTP Send yoqilganini tekshiring.",
+        "write": "Kameraga yozish",
+        "writing": "Yozilmoqda…",
+        "failed": "Kameraga yozib bo‘lmadi.",
+        "tokenMismatch": "Bu manzildagi kalit endi joriy emas. Yangi kalit yarating va shu manzilni qo‘llang.",
+        "noPublicUrl": "Serverning ommaviy manzili (PUSH_PUBLIC_URL) sozlanmagan: manzil to‘liq emas, kameraga avtomatik yozib bo‘lmaydi. Uni qo‘lda kiriting."
+      }
+    },
+    "persons": {
+      "school": "Maktabdagi faol shaxslar",
+      "withPhoto": "Rasmi borlari",
+      "withPhotoHint": "Faqat shular kameraga yuklanadi",
+      "onCamera": "Kameradagi shaxslar",
+      "recent": "Shu terminal bo‘yicha oxirgi topshiriqlar",
+      "noBatches": "Hali yuklash topshirig‘i yo‘q."
+    },
+    "events": {
+      "today": "Bugungi o‘tishlar",
+      "emptyTitle": "Hali hodisa kelmagan",
+      "emptyHint": "Kamera oldidan kameraga yuklangan shaxs o‘tsa, shu yerda ko‘rinadi.",
+      "unknown": "Noma’lum shaxs"
+    },
+    "diagnose": {
+      "title": "Diagnostika",
+      "hint": "Server kameraga faqat-o‘qish so‘rovlarini yuboradi (hech narsa o‘zgarmaydi, shaxslar o‘chmaydi) va kamera qaysi portda, qaysi so‘rovga javob berishini ko‘rsatadi.",
+      "run": "Diagnostikani boshlash",
+      "running": "Tekshirilmoqda…",
+      "wait": "So‘rovlar ketma-ket yuborilmoqda, 40 soniyagacha kuting.",
+      "copy": "Natijani nusxalash",
+      "meta": "{{host}}:{{port}} · {{time}} · {{seconds}} s",
+      "portsTitle": "API porti (GET /device/info/mac)",
+      "configured": "sozlangan",
+      "itemsTitle": "{{port}}-port bo‘yicha so‘rovlar",
+      "snapshotTitle": "Kamera kadri (Real vaqt rejimi sahifasi)",
+      "verdict": {
+        "none": "{{host}} manzilidagi tekshirilgan portlarning birortasida kamera API javob bermadi. Kamera yoqilganini, VPN/marshrutni va port raqamini tekshiring (kamera API porti odatda 8200).",
+        "otherPort": "Kamera API {{apiPort}}-portda javob beryapti, terminalda esa {{port}}-port ko‘rsatilgan. Terminal sozlamasidagi portni {{apiPort}} ga o‘zgartiring.",
+        "ok": "Kamera API {{port}}-portda javob beryapti.",
+        "snapshotOk": "Real vaqt rejimida kamera kadri {{port}}-portdan olinadi.",
+        "snapshotNone": "Hech bir portdan kadr kelmadi: Real vaqt rejimida bu kamera tasviri ko‘rinmaydi (hodisalar ro‘yxati bunga bog‘liq emas)."
+      },
+      "state": {
+        "ok": "Javob berdi",
+        "rejected": "Rad etdi (result={{result}})",
+        "notJson": "JSON emas",
+        "silent": "Javob yo‘q",
+        "notImage": "Rasm emas"
+      },
+      "items": {
+        "mac": "MAC (GET, tanasiz)",
+        "macPost": "MAC (POST)",
+        "countEmpty": "Shaxslar soni (bo‘sh tana)",
+        "countBody": "Shaxslar soni (tana bilan)",
+        "faceCount": "Yuzlar soni",
+        "persons": "Shaxslar ro‘yxati (3 ta)",
+        "time": "Kamera vaqti",
+        "records": "O‘tish yozuvlari (2 ta)",
+        "setup": "Kamera sozlamalari"
+      }
+    },
+    "cleanup": {
+      "title": "Kameradagi shaxslarni tekshirish va tozalash",
+      "hint": "Kameradagi shaxslar maktabning faol ro‘yxati bilan solishtiriladi. Ketgan yoki ko‘chgan shaxslarni kameradan olib tashlash mumkin; maktab ro‘yxatidagilarga tegilmaydi.",
+      "scan": "Kamerani tekshirish",
+      "scanning": "Kamera o‘qilmoqda…",
+      "scanWait": "Shaxslar ro‘yxati sahifalab o‘qiladi, 1 daqiqagacha kuting.",
+      "blocked": "Shu terminalga yuklash topshirig‘i ketayotgan paytda o‘chirib bo‘lmaydi. Uni to‘xtating yoki tugashini kuting.",
+      "failed": "Amal bajarilmadi",
+      "more": "…va yana {{count}} ta",
+      "scannedAt": "Tekshirilgan vaqt: {{time}} · Maktabdagi faol shaxslar: {{school}}",
+      "incomplete": "Kamera ro‘yxati to‘liq o‘qilmadi ({{listed}} / {{total}}): sonlar taxminiy. Qayta tekshirib ko‘ring.",
+      "stats": {
+        "onCamera": "Kamerada",
+        "matched": "Maktab ro‘yxatida",
+        "stale": "Ro‘yxatda yo‘q",
+        "unknown": "Boshqa yozuvlar"
+      },
+      "staleTitle": "Maktab ro‘yxatida yo‘q shaxslar",
+      "staleHint": "Tizim yuklagan, lekin endi maktabda faol emas (ketgan yoki ko‘chgan).",
+      "unknownTitle": "Tizim yuklamagan yozuvlar",
+      "unknownHint": "Identifikatori PNFL ko‘rinishida emas: kameraning o‘zida qo‘shilgan yoki eski sinov yozuvlari bo‘lishi mumkin.",
+      "deleteStale": "Ro‘yxatda yo‘qlarni o‘chirish ({{count}})",
+      "deleteUnknown": "Boshqa yozuvlarni o‘chirish ({{count}})",
+      "deleting": "O‘chirilmoqda…",
+      "confirm": {
+        "button": "O‘chirish",
+        "STALE": {
+          "title": "{{count}} ta shaxs kameradan o‘chiriladi",
+          "description": "Bular maktabning faol ro‘yxatida yo‘q. Maktab ro‘yxatidagilarga tegilmaydi. Kerak bo‘lsa, keyin qayta yuklash mumkin."
+        },
+        "UNKNOWN": {
+          "title": "{{count}} ta boshqa yozuv kameradan o‘chiriladi",
+          "description": "Bular tizim yuklamagan yozuvlar — ularni kameraning o‘zida qo‘shgan bo‘lishingiz mumkin (masalan, qo‘riqchi yoki mehmon). Qayta tiklab bo‘lmaydi. Davom etasizmi?"
+        }
+      },
+      "all": {
+        "title": "Hammasini o‘chirish",
+        "hint": "Kameradagi barcha {{count}} ta shaxs o‘chiriladi, maktab ro‘yxatidagilar ham. Keyin ularni «Ommaviy amallar» orqali qayta yuklash kerak bo‘ladi.",
+        "word": "O‘CHIRISH",
+        "label": "Tasdiqlash uchun {{word}} deb yozing",
+        "open": "Hammasini o‘chirish…",
+        "submit": "{{count}} tasini o‘chirish"
+      },
+      "one": {
+        "label": "Bitta shaxsni PNFL bo‘yicha o‘chirish",
+        "submit": "O‘chirish",
+        "confirmTitle": "{{pnfl}} kameradan o‘chiriladi",
+        "confirmDescription": "Shaxs kamerada tanilmay qoladi. Kerak bo‘lsa, keyin qayta yuklash mumkin."
+      },
+      "result": {
+        "summary": "Kameradan o‘chirildi: {{removed}} ta (so‘ralgan: {{requested}}). Kameradagi shaxslar: {{before}} → {{after}}.",
+        "notFound": "Kamerada bunday shaxs topilmadi (son o‘zgarmadi).",
+        "failures": "O‘chmaganlar: {{count}} ta."
+      }
+    },
+    "backfill": {
+      "title": "Kameradan voqealarni tiklash",
+      "hint": "Server o‘chiq turgan yoki push yetib bormagan vaqtdagi o‘tishlar kamera xotirasidan olinadi. «Tekshirish» faqat o‘qiydi: hech narsa o‘zgarmaydi. Kameradagi ma’lumotlar hech qachon o‘chirilmaydi.",
+      "from": "Boshlanish sanasi",
+      "to": "Tugash sanasi",
+      "offset": "Kamera soati (UTC farqi)",
+      "offsetHint": "Kamerada o‘rnatilgan vaqt zonasi (odatda Toshkent — UTC+05:00). Noto‘g‘ri bo‘lsa, tizim buni bazadagi voqealar bilan solishtirib aniqlaydi va yozmaydi. Bir martada ko‘pi bilan {{count}} kun.",
+      "tashkent": "Toshkent",
+      "preview": "Tekshirish",
+      "previewing": "Tekshirilmoqda…",
+      "apply": "Yetishmayotganlarni qo‘shish ({{count}})",
+      "applying": "Qo‘shilmoqda…",
+      "wait": "Kameradan yozuvlar sahifalab o‘qilmoqda: bir necha o‘n soniya ketishi mumkin.",
+      "stale": "Sana yoki vaqt zonasi o‘zgardi — natija eskirdi. Qayta tekshiring.",
+      "failed": "Voqealarni tiklab bo‘lmadi",
+      "errors": {
+        "order": "Boshlanish sanasi tugash sanasidan keyin bo‘lmasligi kerak.",
+        "tooLong": "Bir martada ko‘pi bilan {{count}} kun tanlash mumkin."
+      },
+      "calibration": {
+        "verified": "Vaqt zonasi tasdiqlandi: kameradagi {{count}} ta yozuv bazadagi voqea bilan aynan mos tushdi ({{current}}).",
+        "mismatch": "Vaqt zonasi noto‘g‘ri ko‘rinadi: yozuvlar bazadagi voqealarga {{suggested}} bo‘yicha mos tushyapti ({{count}} ta), {{current}} bo‘yicha esa yo‘q. Hech narsa yozilmaydi.",
+        "unverified": "Vaqt zonasini tekshirib bo‘lmadi: bazada shu kameraning mos voqeasi topilmadi. Quyidagi «eng eski/eng yangi yozuv» vaqtlarini haqiqiy vaqt bilan solishtiring.",
+        "weakHint": "Eslatma: {{suggested}} bo‘yicha {{count}} ta yozuv mos tushdi — dalil yetarli emas, lekin shuni ham sinab ko‘rish mumkin.",
+        "useSuggested": "{{suggested}} bilan qayta tekshirish"
+      },
+      "stats": {
+        "fetched": "Kameradan olingan",
+        "have": "Bazada bor",
+        "missing": "Bazada yo‘q",
+        "skipped": "O‘tkazib yuborilgan"
+      },
+      "empty": "Bu oraliqda kamerada yozuv topilmadi.",
+      "edges": {
+        "oldest": "Eng eski yozuv",
+        "newest": "Eng yangi yozuv",
+        "interpreted": "o‘qilgan vaqt {{time}} (Toshkent)",
+        "now": "Hozir (Toshkent): {{time}}"
+      },
+      "days": {
+        "status": {
+          "complete": "To‘liq",
+          "partial": "Qisman",
+          "pending": "O‘qilmadi"
+        },
+        "records": "Kamerada: {{count}}",
+        "have": "Bazada: {{count}}",
+        "missing": "Yo‘q: {{count}}"
+      },
+      "incomplete": "Hamma kunni o‘qishga vaqt yetmadi. {{date}} dan davom ettiring (avval qo‘shilganlar takrorlanmaydi).",
+      "continue": "{{date}} dan davom ettirish",
+      "skippedTitle": "O‘tkazib yuborilgan yozuvlar",
+      "skipped": {
+        "notRecognized": "yuz bazasi bilan mos kelmagan (recg_type: {{types}})",
+        "notPnfl": "ID tizim formatida emas (begona yuz yoki kamerada qo‘lda qo‘shilgan)",
+        "badTime": "vaqti o‘qilmadi",
+        "future": "kelajak vaqtiga tushdi",
+        "outOfRange": "so‘ralgan kunlardan tashqarida",
+        "duplicates": "bir soniyadagi takroriy yozuv"
+      },
+      "future": "{{count}} ta yozuv kelajak vaqtiga tushdi: kameraning UTC farqi yoki soati noto‘g‘ri. Hech narsa yozilmaydi.",
+      "result": {
+        "summary": "Qo‘shildi: {{inserted}} ta. Davomat qayta hisoblangan kunlar: {{days}}.",
+        "failed": "Bazada ko‘rinmay qolgan: {{count}} ta.",
+        "rebuildErrors": "Davomatni qayta hisoblab bo‘lmagan kunlar: {{days}}."
+      },
+      "confirm": {
+        "title": "{{count}} ta voqea qo‘shilsinmi?",
+        "description": "Kameradagi yozuvlardan bazada yo‘q voqealar qo‘shiladi va ta’sirlangan kunlar davomati qayta hisoblanadi. Kameradagi ma’lumotlar o‘zgarmaydi.",
+        "unverified": "Vaqt zonasi bazadagi voqealar bilan tekshirilmadi. Yuqoridagi «eng eski/eng yangi yozuv» vaqtlari haqiqiy vaqtga mos ekaniga ishonchingiz komilmi? Noto‘g‘ri vaqt bilan qo‘shilgan voqealar davomatni buzadi.",
+        "button": "Qo‘shish"
+      }
+    },
+    "clock": {
+      "title": "Kamera soati",
+      "hint": "Voqealar vaqti kamera soatidan olinadi: noto‘g‘ri soat davomatni buzadi.",
+      "refresh": "Yangilash",
+      "sync": "Server vaqtiga sozlash",
+      "camera": "Kamera soati",
+      "server": "Server soati",
+      "drift": "Farq",
+      "inSync": "Aniq",
+      "ahead": "{{value}} oldinda",
+      "behind": "{{value}} orqada",
+      "roundTrip": "So‘rov kechikishi: {{ms}} ms",
+      "units": {
+        "seconds": "{{count}} s",
+        "minutes": "{{count}} daq",
+        "hours": "{{count}} soat",
+        "days": "{{count}} kun"
+      },
+      "failed": "Kamera soatini o‘qib bo‘lmadi.",
+      "syncFailed": "Soatni sinxronlab bo‘lmadi.",
+      "eventsRejected": "Kamera soati 5 daqiqadan ko‘p oldinda: undan kelgan voqealar «kelajak vaqti» deb rad etiladi. Soatni sinxronlang.",
+      "offsetLike": "Farq aynan {{hours}} soat. Bu odatda vaqt zonasi yoki vaqt formati farqi: kamera ekranidagi soat to‘g‘ri bo‘lsa, sinxronlamang.",
+      "confirmTitle": "Kamera soatini o‘rnatamizmi?",
+      "confirmLarge": "Kamera soati serverdan farq qiladi ({{drift}}). Farq katta.",
+      "confirmOffset": "Farq aynan {{hours}} soat — bu vaqt zonasi yoki format farqi bo‘lishi mumkin. Kamera ekranidagi soat to‘g‘ri bo‘lsa, sinxronlamang.",
+      "confirmButton": "Baribir o‘rnatish",
+      "result": {
+        "inSync": "Soat aniq: o‘zgartirish kerak emas.",
+        "synced": "Soat server bilan moslashtirildi (avval {{before}}).",
+        "checkScreen": "Kamera ekranidagi soatni tekshiring.",
+        "unverified": "Buyruq qabul qilindi, lekin soat mos kelmadi (hozir {{after}}). Kamera ekranidagi soatni tekshiring.",
+        "unverifiedNoRead": "Buyruq yuborildi, lekin soatni qayta o‘qib bo‘lmadi. Kamera ekranidagi soatni tekshiring."
+      }
+    },
+    "settings": {
+      "title": "Kamera sozlamalari",
+      "hint": "Tanish parametrlari kameradan o‘qiladi. Tavsiya etilgan sozlamalarni bir tugma bilan yozish mumkin; rele (eshik) hech qachon o‘zgartirilmaydi.",
+      "refresh": "Yangilash",
+      "failed": "Kamera sozlamalarini o‘qib bo‘lmadi.",
+      "livedetect": "Jonli yuz tekshiruvi",
+      "threshold": "Tanish chegarasi",
+      "thresholdHint": "21–100; yuqori — qattiqroq",
+      "mask": "Niqob tekshiruvi",
+      "hat": "Bosh kiyim tekshiruvi",
+      "on": "Yoqilgan",
+      "off": "O‘chirilgan",
+      "roles": {
+        "title": "Rol bo‘yicha javob",
+        "voice": "Ovoz",
+        "relay": "Rele",
+        "stranger": "Begona",
+        "whitelist": "Oq ro‘yxat",
+        "blacklist": "Qora ro‘yxat",
+        "vip": "VIP"
+      },
+      "relayNote": "Ba’zi rollar uchun rele yoqilgan. U eshik/turniketni boshqaradi: tizim uni o‘zgartirmaydi.",
+      "recommended": "Tavsiya etilgan sozlamalar",
+      "uploadType": "Push rasmi — kamera olgan yuz",
+      "uploadTypeHint": "Hodisa bilan kamera olgan haqiqiy yuz rasmi yuboriladi (dalil sifatida). O‘chirilsa, bazadagi namuna rasm yuboriladi.",
+      "interval": "Qayta tanish oralig‘i",
+      "intervalUnit": "soniya",
+      "intervalHint": "Odam kamera oldida turib qolsa, takroriy hodisalar yaratilmaydi. Tavsiya: 10 soniya. Kamera joriy qiymatni ko‘rsatmaydi.",
+      "intervalInvalid": "{{min}} dan {{max}} gacha butun son kiriting.",
+      "voice": "Ovozli xabarlar",
+      "voiceKeep": "O‘zgartirmaslik",
+      "voiceOff": "Hammasini o‘chirish",
+      "voiceOn": "Hammasini yoqish",
+      "voiceHint": "Faqat ovoz o‘zgaradi, rele (eshik) o‘zgarmaydi. Yozgandan keyin kameradan qayta o‘qib tasdiqlanadi.",
+      "apply": "Kameraga qo‘llash",
+      "applying": "Yozilmoqda…",
+      "applyFailed": "Sozlamalarni qo‘llab bo‘lmadi.",
+      "confirmTitle": "Sozlamalarni kameraga yozamizmi?",
+      "confirmDescription": "Kameraga quyidagilar yoziladi: {{items}}. Rele (eshik) o‘zgartirilmaydi.",
+      "items": {
+        "uploadType": "push rasmi — kamera olgan yuz",
+        "interval": "qayta tanish oralig‘i — {{seconds}} s",
+        "voiceOff": "ovozli xabarlar o‘chiriladi",
+        "voiceOn": "ovozli xabarlar yoqiladi"
+      },
+      "resultTitle": "Natija",
+      "ok": "Bajarildi",
+      "fail": "Xato",
+      "steps": {
+        "uploadType": "Push rasmi",
+        "interval": "Qayta tanish oralig‘i",
+        "voice": "Ovozli xabarlar",
+        "pushUrl": "Push manzili",
+        "heartbeat": "Heartbeat"
+      }
+    }
   }
 }

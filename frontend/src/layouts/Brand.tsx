@@ -3,14 +3,14 @@ import { ClipboardCheck } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { cn } from '@/lib/utils';
 
-/** Logotip. `/logotip.jpg` topilmasa, ikonka ko‘rsatiladi. */
+/** Logotip (`public/logo.png`). Topilmasa, ikonka ko‘rsatiladi. */
 export function BrandMark({ className }: { className?: string }) {
     const [failed, setFailed] = useState(false);
 
     return (
         <span
             className={cn(
-                'grid shrink-0 place-items-center overflow-hidden rounded-xl bg-white p-1 shadow-sm ring-1 ring-black/5',
+                'grid shrink-0 place-items-center overflow-hidden rounded-xl bg-white p-1 shadow-sm ring-1 ring-black/5 dark:bg-white/90 dark:ring-white/10',
                 className,
             )}
         >
@@ -18,7 +18,7 @@ export function BrandMark({ className }: { className?: string }) {
                 <ClipboardCheck aria-hidden="true" className="size-3/5 text-primary" />
             ) : (
                 <img
-                    src="/logotip.jpg"
+                    src="/logo.png"
                     alt=""
                     className="h-full w-full object-contain"
                     onError={() => setFailed(true)}

@@ -17,6 +17,8 @@
   "saveChanges": "O‘zgarishlarni saqlash",
   "loginHint": "Lotin harflari, raqamlar, nuqta va pastki chiziq. 3–50 belgi.",
   "loginPlaceholder": "Masalan: school.admin",
+  "phone": "Telefon raqami",
+  "phoneHint": "Ixtiyoriy. Telegram botda shu raqam orqali xodim avtomatik aniqlanadi.",
   "passwordHint": "Kamida 12 ta belgi.",
   "confirmPassword": "Parolni tasdiqlash",
   "changePassword": "Parolni almashtirish",
@@ -28,12 +30,17 @@
     "assignedRegion": "Biriktirilgan viloyat",
     "assignedDistrict": "Biriktirilgan tuman",
     "assignedSchool": "Biriktirilgan maktab",
-    "chooseRegionFirst": "Avval viloyatni tanlang"
+    "chooseRegionFirst": "Avval viloyatni tanlang",
+    "security": "Kirish holati",
+    "allLogins": "Barchasi",
+    "telegram": "Telegram",
+    "allTelegram": "Barchasi"
   },
   "errors": {
     "login": "Login 3–50 ta lotin harfi, raqam, nuqta yoki pastki chiziqdan iborat bo‘lsin.",
     "password": "Parol 12–128 belgidan iborat bo‘lishi kerak.",
     "passwordMismatch": "Parollar bir-biriga mos kelmadi.",
+    "phone": "Telefon raqamini to‘g‘ri kiriting (kamida 9 ta raqam)",
     "nameLength": "Ism va familiya kamida 2 belgidan iborat bo‘lsin.",
     "middleNameClear": "Otasining ismini butunlay o‘chirib bo‘lmaydi.",
     "noChanges": "Hech qanday o‘zgarish kiritilmadi.",
@@ -46,7 +53,7 @@
     "activate": "Faollashtirish",
     "blockTitle": "Hisobni bloklaysizmi?",
     "activateTitle": "Hisobni faollashtirasizmi?",
-    "blockText": "Foydalanuvchining barcha faol sessiyalari bekor qilinadi.",
+    "blockText": "Foydalanuvchi tizimga kirgan barcha qurilmalardan chiqariladi.",
     "activateText": "Foydalanuvchi yana tizimga kira oladi.",
     "blocked": "Foydalanuvchi bloklandi.",
     "activated": "Foydalanuvchi qayta faollashtirildi.",
@@ -70,6 +77,113 @@
       "roleNotAllowed": "Ushbu rolni tayinlashga ruxsat yo‘q.",
       "scope": "Rolga mos hududni to‘liq tanlang.",
       "saveFailed": "Vakolatni saqlashda xatolik yuz berdi."
+    },
+    "linkedRole": "Bu hisob {{role}} sifatida shaxs kartasiga bog‘langan, shuning uchun roli shu bog‘lanish orqali boshqariladi va bu yerda o‘zgartirilmaydi."
+  },
+  "lastLogin": "Oxirgi kirish",
+  "neverLoggedIn": "Hali kirmagan",
+  "mustChange": "Parol almashtirilmagan",
+  "reset": {
+    "menu": "Parolni tiklash",
+    "title": "Parolni tiklaysizmi?",
+    "text": "Yangi vaqtinchalik parol yaratiladi va faqat bir marta ko‘rsatiladi. Foydalanuvchi barcha qurilmalardan chiqariladi va keyingi kirishda parolni almashtiradi.",
+    "confirm": "Parol yaratish",
+    "doneTitle": "Yangi vaqtinchalik parol",
+    "note": "Bu parol faqat hozir ko‘rinadi. Uni foydalanuvchiga xavfsiz yo‘l bilan yetkazing — oyna yopilgach qayta ko‘rib bo‘lmaydi.",
+    "copy": "Nusxalash",
+    "copied": "Nusxalandi",
+    "close": "Tayyor",
+    "failed": "Parolni tiklashda xatolik yuz berdi.",
+    "messageTitle": "Foydalanuvchiga tayyor xabar",
+    "copyMessage": "Xabarni nusxalash",
+    "sendTelegram": "Telegramda yuborish",
+    "message": "Assalomu alaykum, {{name}}!\nE-Davomat tizimiga kirish ma’lumotlari:\nManzil: {{url}}\nLogin: {{login}}\nVaqtinchalik parol: {{password}}\nBirinchi kirishda parolni yangisiga almashtirishingiz so‘raladi."
+  },
+  "tabInfo": "Ma’lumotlar",
+  "stale": "{{days}} kun kirmagan",
+  "stats": {
+    "title": "Hisoblar holati",
+    "never": "Hali kirmagan",
+    "inactive30": "30+ kun kirmagan",
+    "tempPassword": "Vaqtinchalik parol",
+    "noTelegram": "Telegram ulanmagan",
+    "blocked": "Bloklangan"
+  },
+  "telegram": {
+    "title": "Telegram",
+    "linked": "Ulangan",
+    "notLinked": "Ulanmagan",
+    "viaTelegram": "Oxirgi kirish Telegram orqali"
+  },
+  "export": {
+    "button": "Excelga yuklash",
+    "failed": "Excelga yuklab bo‘lmadi."
+  },
+  "import": {
+    "button": "Excel'dan qo‘shish",
+    "title": "Excel'dan foydalanuvchilar qo‘shish",
+    "description": "Shablonni yuklab oling, to‘ldiring va shu yerga yuklang. Avval tekshiriladi, keyin qo‘shiladi.",
+    "template": "Shablonni yuklab olish",
+    "choose": "Excel (.xlsx) faylni tanlang",
+    "limits": "Ko‘pi bilan 300 qator, 2 MB",
+    "check": "Tekshirish",
+    "run": "Qo‘shish ({{count}})",
+    "preview": "Qo‘shishga tayyor: {{valid}} / {{total}} qator",
+    "willCreate": "Tayyor qatorlar uchun vaqtinchalik parollar yaratiladi va oxirida bir marta ko‘rsatiladi.",
+    "row": "{{row}}-qator",
+    "failed": "Importni bajarib bo‘lmadi.",
+    "doneTitle": "Import natijasi",
+    "doneSummary": "Qo‘shildi: {{created}}, xato: {{failed}}"
+  },
+  "bulk": {
+    "select": "{{name}} ni tanlash",
+    "selectPage": "Sahifadagi hammasini tanlash",
+    "bar": "Tanlanganlar bilan amallar",
+    "selected": "{{count}} ta tanlandi",
+    "clear": "Tanlovni bekor qilish",
+    "failed": "Ommaviy amalni bajarib bo‘lmadi.",
+    "password": "Parol",
+    "passwordsNote": "Parollar faqat hozir ko‘rinadi. Ularni nusxalab yoki faylga saqlab, foydalanuvchilarga xavfsiz yetkazing. Oyna yopilgach qayta ko‘rib bo‘lmaydi.",
+    "copyAll": "Hammasini nusxalash",
+    "downloadCsv": "Faylga saqlash (CSV)",
+    "errors": "Bajarilmaganlar: {{count}}",
+    "summary": "Bajarildi: {{ok}} / {{total}}",
+    "done": {
+      "block": "Bloklash natijasi",
+      "activate": "Faollashtirish natijasi",
+      "reset-password": "Parollar tiklandi"
+    },
+    "confirm": {
+      "block": {
+        "title": "{{count}} ta hisobni bloklaysizmi?",
+        "text": "Foydalanuvchilar barcha qurilmalardan chiqariladi va tizimga kira olmaydi.",
+        "button": "Bloklash"
+      },
+      "activate": {
+        "title": "{{count}} ta hisobni faollashtirasizmi?",
+        "text": "Foydalanuvchilar yana tizimga kira oladi.",
+        "button": "Faollashtirish"
+      },
+      "reset-password": {
+        "title": "{{count}} ta foydalanuvchi parolini tiklaysizmi?",
+        "text": "Har biriga yangi vaqtinchalik parol yaratiladi, ular barcha qurilmalardan chiqariladi va keyingi kirishda parolni almashtiradi.",
+        "button": "Parollarni tiklash"
+      }
     }
+  },
+  "sessions": {
+    "menu": "Faol sessiyalar",
+    "title": "Faol sessiyalar",
+    "ownTitle": "Faol qurilmalar",
+    "ownDescription": "Hisobingizga kirilgan qurilmalar. Tanimagan yoki yo‘qolgan qurilmadan chiqish uchun uni tugating.",
+    "empty": "Faol sessiya yo‘q.",
+    "current": "Shu qurilma",
+    "unknownDevice": "Noma'lum qurilma",
+    "lastActive": "oxirgi faollik: {{date}}",
+    "started": "kirilgan: {{date}}",
+    "end": "Tugatish",
+    "endAll": "Hammasini tugatish",
+    "endOthers": "Boshqa barcha qurilmalardan chiqish",
+    "failed": "Sessiyalarni bajarib bo‘lmadi."
   }
 }

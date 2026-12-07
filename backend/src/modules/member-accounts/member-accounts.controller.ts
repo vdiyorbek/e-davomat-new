@@ -18,6 +18,7 @@ import { UserRole } from '../users/enums/user-role.enum';
 import { CreateMemberAccountDto } from './dto/create-member-account.dto';
 
 import { MemberAccountsService } from './member-accounts.service';
+import { Audit } from '../audit/audit.decorator';
 
 @Controller('member-accounts')
 @Roles(
@@ -42,6 +43,7 @@ export class MemberAccountsController {
     return this.service.status(membershipId, request.authUser);
   }
 
+  @Audit('member.account_create', 'member')
   @Post()
   create(
     @Body() dto: CreateMemberAccountDto,

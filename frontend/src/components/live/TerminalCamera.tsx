@@ -3,7 +3,9 @@ import { Pause, Play, VideoOff } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 
 import { Button } from '@/components/ui/button';
+import { ApiError } from '@/lib/api';
 import { authorizedGet } from '@/lib/auth-session';
+import { TERMINAL_BRAND_NAME } from '@/lib/terminal-brand';
 import type { LiveTerminal } from '@/types/live';
 
 const FRAME_INTERVAL_MS = 350;
@@ -17,6 +19,8 @@ export function TerminalCamera({ terminal }: { terminal: LiveTerminal }) {
     const { t } = useTranslation();
     const [frame, setFrame] = useState('');
     const [error, setError] = useState('');
+    // Server yozgan aniq sabab (masalan, kamera kadrni qo‘llab-quvvatlamaydi); umumiy xabar tagida ko‘rsatiladi.
+    const [detail, setDetail] = useState('');
     const [paused, setPaused] = useState(false);
 
     useEffect(() => {
@@ -42,11 +46,13 @@ export function TerminalCamera({ terminal }: { terminal: LiveTerminal }) {
                 current = next;
                 setFrame(next);
                 setError('');
+                setDetail('');
                 timer = setTimeout(() => void tick(), Math.max(0, FRAME_INTERVAL_MS - (Date.now() - startedAt)));
-            } catch {
+            } catch (caught) {
                 if (controller.signal.aborted) return;
-                // Blob javobda server matni o‘qilmaydi — umumiy tushunarli xabar.
                 setError(t('live.cameraFailed'));
+                // 502 — terminal/kamera javobi: server sababni o‘zi yozadi (manzil ko‘rsatilmaydi).
+                setDetail(caught instanceof ApiError && caught.status === 502 ? caught.message : '');
                 // Terminal javob bermasa, uni so‘rovlar bilan bosmaymiz.
                 timer = setTimeout(() => void tick(), 5000);
             }
@@ -65,14 +71,20 @@ export function TerminalCamera({ terminal }: { terminal: LiveTerminal }) {
         <figure className="overflow-hidden rounded-2xl border bg-card shadow-sm">
             <div className="relative aspect-video bg-black">
                 {frame && !paused ? (
-                    <img src={frame} alt={t('live.cameraOf', { name: terminal.name })} className="size-full object-contain" />
+                    // Kadr olinmay qolsa, eski kadr xira ko‘rsatiladi va LIVE belgisi yo‘qoladi: rasm jonli emasligi bilinib turadi.
+                    <img
+                        src={frame}
+                        alt={t('live.cameraOf', { name: terminal.name })}
+                        className={error ? 'size-full object-contain opacity-40 grayscale' : 'size-full object-contain'}
+                    />
                 ) : (
                     <div className="flex size-full flex-col items-center justify-center gap-2 p-4 text-center text-sm text-white/70">
                         <VideoOff aria-hidden="true" className="size-6" />
                         {paused ? t('live.paused') : error || t('live.connecting')}
+                        {!paused && error && detail && <span className="text-xs text-white/50">{detail}</span>}
                     </div>
                 )}
-                {!paused && frame && (
+                {!paused && frame && !error && (
                     <span className="absolute top-2 left-2 inline-flex items-center gap-1.5 rounded-full bg-black/60 px-2 py-0.5 text-xs font-medium text-white">
                         <span aria-hidden="true" className="size-2 animate-pulse rounded-full bg-red-500" />
                         LIVE
@@ -81,14 +93,15 @@ export function TerminalCamera({ terminal }: { terminal: LiveTerminal }) {
                 {error && frame && !paused && (
                     <span role="status" className="absolute right-2 bottom-2 left-2 rounded-md bg-black/70 px-2 py-1 text-xs text-white">
                         {error}
+                        {detail && <span className="block text-white/60">{detail}</span>}
                     </span>
                 )}
             </div>
             <figcaption className="flex items-center justify-between gap-2 px-3 py-2">
                 <div className="min-w-0">
                     <p className="truncate text-sm font-semibold">{terminal.name}</p>
-                    <p className="text-xs text-muted-foreground">
-                        {terminal.direction === 'IN' ? t('live.directionIn') : t('live.directionOut')}
+                    <p className="truncate text-xs text-muted-foreground">
+                        {terminal.direction === 'IN' ? t('live.directionIn') : t('live.directionOut')} · {TERMINAL_BRAND_NAME[terminal.brand]}
                     </p>
                 </div>
                 <Button

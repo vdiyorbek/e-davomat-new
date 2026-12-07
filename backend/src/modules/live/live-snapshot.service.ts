@@ -1,17 +1,107 @@
 import {
   BadGatewayException,
   Injectable,
+  Logger,
   ServiceUnavailableException,
 } from '@nestjs/common';
 import axios from 'axios';
 
-import { createDigestAuthorization } from '../terminals/helpers/digest-auth';
+import { TerminalBrand } from '../terminals/enums/terminal-brand.enum';
+import { FaceAiService } from '../terminals/faceai.service';
+import { FaceAiConnectError } from '../terminals/faceai.http';
+import {
+  DIGEST_REJECTED_MESSAGE,
+  digestRequest,
+} from '../terminals/helpers/digest-auth';
 import { TerminalCryptoService } from '../terminals/terminal-crypto.service';
 import type { Terminal } from '../terminals/terminal.entity';
 
 const SNAPSHOT_PATH = '/ISAPI/Streaming/channels/101/picture';
 const CACHE_MS = 400;
+/** FaceAI kamerasi kuchsiz protsessorli: kadrlar siyrakroq (~2 kadr/s) olinadi. */
+const FACEAI_CACHE_MS = 500;
 const MAX_PARALLEL = 50;
+const CONNECT_FAILED = 'Terminal kamerasiga ulanib bo‘lmadi';
+/** Bir terminal va bir sabab uchun logga shuncha vaqtda ko‘pi bilan bitta yozuv (sahifa soniyasiga ~3 marta so‘raydi). */
+const LOG_EVERY_MS = 60_000;
+
+export interface SnapshotFailure {
+  /** Qisqa kod (logda). */
+  code: string;
+  /** Sahifada ko‘rsatiladigan sabab: kamera manzili (VPN IP) va parol bo‘lmaydi. */
+  message: string;
+}
+
+const TLS_CODE =
+  /^(DEPTH_ZERO_SELF_SIGNED_CERT|SELF_SIGNED_CERT_IN_CHAIN|UNABLE_TO_VERIFY_LEAF_SIGNATURE|UNABLE_TO_GET_ISSUER_CERT_LOCALLY|CERT_[A-Z_]+|ERR_TLS_[A-Z_]+|ERR_SSL_[A-Z_]+|EPROTO)$/;
+
+/**
+ * Hikvision kadri olinmaganda sababni tushunarli matnga aylantiradi. Avval barcha xatolar bitta «ulanib bo‘lmadi»
+ * bo‘lib ketardi: parol rad etilgani, timeout, VPN uzilishi va HTTPS xatosini ajratib bo‘lmasdi.
+ * Kamera manzili (VPN IP) va parol matnga kirmaydi.
+ */
+export function describeSnapshotFailure(error: unknown): SnapshotFailure {
+  const code =
+    error instanceof Error ? (error as NodeJS.ErrnoException).code : undefined;
+
+  switch (code) {
+    case 'ECONNABORTED':
+    case 'ETIMEDOUT':
+      return {
+        code: 'TIMEOUT',
+        message: 'Terminal javob bermadi (vaqt tugadi)',
+      };
+    case 'ECONNREFUSED':
+      return {
+        code: 'REFUSED',
+        message:
+          'Terminal ulanishni rad etdi: port noto‘g‘ri yoki terminal o‘chiq',
+      };
+    case 'EHOSTUNREACH':
+    case 'ENETUNREACH':
+    case 'EADDRNOTAVAIL':
+      return {
+        code: 'UNREACHABLE',
+        message:
+          'Terminalga tarmoq orqali yetib bo‘lmadi: VPN yoki marshrutni tekshiring',
+      };
+    case 'ECONNRESET':
+    case 'EPIPE':
+      return { code: 'RESET', message: 'Terminal ulanishni uzib yubordi' };
+    case 'ENOTFOUND':
+    case 'EAI_AGAIN':
+      return {
+        code: 'DNS',
+        message: 'Terminal manzili topilmadi: host nomini tekshiring',
+      };
+  }
+  if (code && TLS_CODE.test(code)) {
+    return {
+      code: 'TLS',
+      message:
+        'Terminalning HTTPS ulanishi o‘rnatilmadi (sertifikat yoki protokol): HTTP bilan sinab ko‘ring',
+    };
+  }
+  if (code?.startsWith('HPE_')) {
+    return {
+      code: 'NOT_HTTP',
+      message: 'Terminal HTTP javob bermadi: port noto‘g‘ri bo‘lishi mumkin',
+    };
+  }
+
+  // Bizning o‘z xabarlarimiz (parol rad etilgan, Digest, parolni ochib bo‘lmadi): manzil bo‘lmasa o‘zi ko‘rsatiladi.
+  const message = error instanceof Error ? error.message : '';
+  if (
+    /^(Terminal\S*|Digest) /.test(message) &&
+    !/\d{1,3}(?:\.\d{1,3}){3}/.test(message)
+  ) {
+    return {
+      code: message.startsWith(DIGEST_REJECTED_MESSAGE) ? 'AUTH' : 'TERMINAL',
+      message,
+    };
+  }
+  return { code: 'UNKNOWN', message: CONNECT_FAILED };
+}
 
 interface CacheEntry {
   at: number;
@@ -22,26 +112,40 @@ interface CacheEntry {
  * Terminal kamerasidan JPEG kadr. Brauzer RTSP'ni ko‘rsata olmaydi,
  * shuning uchun sahifa kadrlarni ketma-ket so‘raydi (≈3 kadr/s).
  * Bir terminalni bir nechta kishi ko‘rsa ham, terminalga 400 ms da
- * ko‘pi bilan bitta so‘rov ketadi.
+ * ko‘pi bilan bitta so‘rov ketadi (FaceAI kamerasiga — 500 ms da).
+ *
+ * Hikvision: ISAPI `/Streaming/channels/101/picture` (Digest). FaceAI: `/cgi-bin/snapshot.cgi`.
  */
 @Injectable()
 export class LiveSnapshotService {
+  private readonly logger = new Logger(LiveSnapshotService.name);
   private readonly cache = new Map<number, CacheEntry>();
+  /** `terminal:sabab` → oxirgi marta logga yozilgan vaqt. */
+  private readonly logged = new Map<string, number>();
   private active = 0;
 
-  constructor(private readonly crypto: TerminalCryptoService) {}
+  constructor(
+    private readonly crypto: TerminalCryptoService,
+    private readonly faceAi: FaceAiService,
+  ) {}
 
   snapshot(
     terminal: Terminal & { passwordEncrypted: string },
   ): Promise<Buffer> {
+    const faceAi = terminal.brand === TerminalBrand.FACEAI;
     const cached = this.cache.get(terminal.id);
-    if (cached && Date.now() - cached.at < CACHE_MS) return cached.image;
+    if (
+      cached &&
+      Date.now() - cached.at < (faceAi ? FACEAI_CACHE_MS : CACHE_MS)
+    ) {
+      return cached.image;
+    }
 
     if (this.active >= MAX_PARALLEL) {
       throw new ServiceUnavailableException('Kamera so‘rovlari juda ko‘p');
     }
 
-    const image = this.fetch(terminal);
+    const image = faceAi ? this.fetchFaceAi(terminal) : this.fetch(terminal);
     this.cache.set(terminal.id, { at: Date.now(), image });
     image.catch(() => this.cache.delete(terminal.id));
 
@@ -51,6 +155,50 @@ export class LiveSnapshotService {
       }
     }
     return image;
+  }
+
+  /** Kadr olinmaganda sababni logga yozadi (terminal va sabab bo‘yicha daqiqasiga bir marta). */
+  private report(
+    terminal: Pick<Terminal, 'id' | 'name'>,
+    failure: SnapshotFailure,
+    error: unknown,
+  ): void {
+    const key = `${terminal.id}:${failure.code}`;
+    const now = Date.now();
+    if (now - (this.logged.get(key) ?? 0) < LOG_EVERY_MS) return;
+    this.logged.set(key, now);
+    if (this.logged.size > 1000) {
+      for (const [entry, at] of this.logged) {
+        if (now - at > 10 * LOG_EVERY_MS) this.logged.delete(entry);
+      }
+    }
+    const raw = error instanceof Error ? error.message : String(error);
+    this.logger.warn(
+      `Jonli efir kadri olinmadi: terminal=${terminal.id} (${terminal.name ?? '?'}), ` +
+        `sabab=${failure.code}: ${raw.slice(0, 300)}`,
+    );
+  }
+
+  private async fetchFaceAi(terminal: Terminal): Promise<Buffer> {
+    this.active++;
+    try {
+      return await this.faceAi.snapshot(terminal);
+    } catch (error: unknown) {
+      // Ulanish xatosida kamera manzili (VPN IP) maktab adminiga ko‘rsatilmaydi.
+      const connect = error instanceof FaceAiConnectError;
+      const message =
+        connect || !(error instanceof Error) || !error.message
+          ? CONNECT_FAILED
+          : error.message;
+      this.report(
+        terminal,
+        { code: connect ? 'CONNECT' : 'FACEAI', message },
+        error,
+      );
+      throw new BadGatewayException(message);
+    } finally {
+      this.active--;
+    }
   }
 
   private async fetch(
@@ -78,30 +226,21 @@ export class LiveSnapshotService {
           validateStatus: () => true,
         });
 
-      let response = await request();
-      if (response.status === 401) {
-        const challenge: unknown = response.headers['www-authenticate'];
-        if (typeof challenge !== 'string') {
-          throw new BadGatewayException(
-            'Terminal Digest ma’lumotini qaytarmadi',
-          );
-        }
-        response = await request(
-          createDigestAuthorization(
-            challenge,
-            terminal.username,
-            password,
-            'GET',
-            SNAPSHOT_PATH,
-          ),
-        );
-      }
+      const response = await digestRequest(
+        terminal,
+        password,
+        'GET',
+        SNAPSHOT_PATH,
+        request,
+      );
 
       if (response.status !== 200) {
         throw new BadGatewayException(
           response.status === 404
             ? 'Terminal kamera kadrini qo‘llab-quvvatlamaydi'
-            : `Kamera so‘rovi HTTP ${response.status} bilan tugadi`,
+            : response.status === 401 || response.status === 403
+              ? DIGEST_REJECTED_MESSAGE
+              : `Kamera so‘rovi HTTP ${response.status} bilan tugadi`,
         );
       }
 
@@ -111,8 +250,17 @@ export class LiveSnapshotService {
       }
       return buffer;
     } catch (error: unknown) {
-      if (error instanceof BadGatewayException) throw error;
-      throw new BadGatewayException('Terminal kamerasiga ulanib bo‘lmadi');
+      if (error instanceof BadGatewayException) {
+        this.report(
+          terminal,
+          { code: 'RESPONSE', message: error.message },
+          error,
+        );
+        throw error;
+      }
+      const failure = describeSnapshotFailure(error);
+      this.report(terminal, failure, error);
+      throw new BadGatewayException(failure.message);
     } finally {
       this.active--;
     }

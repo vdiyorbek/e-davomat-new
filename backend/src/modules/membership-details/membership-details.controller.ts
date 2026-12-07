@@ -20,6 +20,7 @@ import { MembershipDetailsService } from './membership-details.service';
 import { UpsertStudentDetailDto } from './dto/upsert-student-detail.dto';
 
 import { UpsertTeacherDetailDto } from './dto/upsert-teacher-detail.dto';
+import { Audit } from '../audit/audit.decorator';
 
 @Controller('membership-details')
 @Roles(
@@ -44,6 +45,7 @@ export class MembershipDetailsController {
     return this.service.getStudent(membershipId, request.authUser);
   }
 
+  @Audit('student.details', 'membership')
   @Put('students/:membershipId')
   upsertStudent(
     @Param('membershipId', ParseIntPipe)
@@ -71,6 +73,7 @@ export class MembershipDetailsController {
     return this.service.getTeacher(membershipId, request.authUser);
   }
 
+  @Audit('teacher.details', 'membership')
   @Put('teachers/:membershipId')
   upsertTeacher(
     @Param('membershipId', ParseIntPipe)

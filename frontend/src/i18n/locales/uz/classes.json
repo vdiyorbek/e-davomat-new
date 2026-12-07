@@ -56,7 +56,11 @@
     "barLabel": "Tanlangan sinflar smenasi",
     "clearSelection": "Tanlovni bekor qilish",
     "selectClass": "{{name}} sinfini tanlash",
-    "selectPage": "Sahifadagi barcha sinflarni tanlash"
+    "selectPage": "Sahifadagi barcha sinflarni tanlash",
+    "startDate": "Qaysi sanadan",
+    "pastHint": "O‘tgan sanadan belgilasangiz, shu kundan boshlab kechikish va statistika qayta hisoblanadi (eski smena almashtiriladi).",
+    "moveFrom": "{{code}}-smenaga o‘tkazish (sanadan)",
+    "assignedFrom": "{{count}} ta sinf {{date}} dan {{code}}-smenaga o‘tkazildi. {{days}} kunlik statistika qayta hisoblanmoqda — bir necha daqiqada yangilanadi."
   },
   "homeroom": {
     "column": "Sinf rahbari",

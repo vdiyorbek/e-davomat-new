@@ -83,6 +83,7 @@ export class PushPhotoResolverService {
       .createQueryBuilder('event')
       .innerJoin(Terminal, 'terminal', 'terminal.id = event.terminalId')
       .where('terminal.isActive = 1')
+      .andWhere("terminal.brand = 'HIKVISION'")
       .andWhere('terminal.eventSource = :push', {
         push: TerminalEventSource.PUSH,
       })

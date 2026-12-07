@@ -9,7 +9,8 @@ import { SchoolMembershipsController } from './school-memberships.controller';
 import { SchoolMembershipsService } from './school-memberships.service';
 import { SchoolStudentsController } from './school-students.controller';
 import { SchoolStudentsService } from './school-students.service';
-import { StudentImportService } from './student-import.service';
+import { SchoolTeachersController } from './school-teachers.controller';
+import { SchoolTeachersService } from './school-teachers.service';
 @Module({
   imports: [
     TypeOrmModule.forFeature([
@@ -20,11 +21,15 @@ import { StudentImportService } from './student-import.service';
       Person,
     ]),
   ],
-  controllers: [SchoolMembershipsController, SchoolStudentsController],
+  controllers: [
+    SchoolMembershipsController,
+    SchoolStudentsController,
+    SchoolTeachersController,
+  ],
   providers: [
     SchoolMembershipsService,
     SchoolStudentsService,
-    StudentImportService,
+    SchoolTeachersService,
   ],
   exports: [SchoolMembershipsService],
 })

@@ -28,10 +28,10 @@ export function ErrorCard({ variant, code, title, text, actions }: ErrorCardProp
                             key={i}
                             className={cn(
                                 'grid size-9 place-items-center rounded-lg text-sm font-bold text-white',
-                                cell === 'ok' && 'bg-success',
-                                cell === 'late' && 'bg-warning',
+                                cell === 'ok' && 'bg-success dark:bg-success/35 dark:text-success',
+                                cell === 'late' && 'bg-warning dark:bg-warning/35 dark:text-warning',
                                 cell === 'empty' && 'bg-muted',
-                                cell === 'flag' && forbidden && 'bg-destructive ring-4 ring-destructive/20',
+                                cell === 'flag' && forbidden && 'bg-destructive ring-4 ring-destructive/20 dark:bg-destructive/40 dark:text-destructive',
                                 cell === 'flag' &&
                                     !forbidden &&
                                     'border-2 border-dashed border-muted-foreground/50 bg-transparent text-muted-foreground',

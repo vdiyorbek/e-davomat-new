@@ -12,6 +12,10 @@
     "ABSENT_STREAK_INSPECTOR": "{{student}} не ходит в школу {{days}} дн. подряд (с {{since}}).",
     "SYSTEM_ALERT": "Предупреждение системы: {{checkName}} — {{statusName}}",
     "SYSTEM_RECOVERED": "{{checkName}}: восстановлено.",
-    "ANNOUNCEMENT_REMINDER": "Напоминание: поручение «{{title}}» ещё не выполнено."
+    "ANNOUNCEMENT_REMINDER": "Напоминание: поручение «{{title}}» ещё не выполнено.",
+    "EXPORT_READY": "Excel-файл готов: {{fileName}}",
+    "EXPORT_FAILED": "Не удалось подготовить Excel. Повторите попытку.",
+    "PARENT_FEEDBACK": "Новое обращение от родителя: {{preview}}",
+    "PARENT_LINK_REQUEST": "Родитель хочет привязать ребёнка по фото: {{student}}. Подтвердите или отклоните."
   }
 }

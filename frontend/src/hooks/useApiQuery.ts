@@ -21,7 +21,8 @@ interface Settled<T> {
  *                   kelganda almashtiriladi. Shu sababli avto-yangilanishda jadval
  *                   skeletonga aylanib «sakramaydi».
  */
-export function useApiQuery<T>(path: string) {
+export function useApiQuery<T>(path: string, options: { timeoutMs?: number } = {}) {
+  const { timeoutMs } = options;
   const { session } = useAuth();
   const userId = session?.profile.id;
 
@@ -33,7 +34,14 @@ export function useApiQuery<T>(path: string) {
 
     const controller = new AbortController();
 
-    void authorizedGet<T>(path, controller.signal)
+    // Tarmoq/kutish xatosida bir marta avtomatik qayta uriniladi (vaqtincha uzilishlar foydalanuvchiga ko‘rinmasin).
+    const run = (retried: boolean): Promise<T> =>
+      authorizedGet<T>(path, controller.signal, "json", timeoutMs).catch((error: unknown) => {
+        if (!retried && !controller.signal.aborted && error instanceof ApiError && error.status === 0) return run(true);
+        throw error;
+      });
+
+    void run(false)
       .then((data) => {
         if (controller.signal.aborted) return;
         setSettled({ path, attempt, data, error: "" });
@@ -53,7 +61,7 @@ export function useApiQuery<T>(path: string) {
     return () => {
       controller.abort();
     };
-  }, [path, userId, attempt]);
+  }, [path, userId, attempt, timeoutMs]);
 
   function retry() {
     setAttempt((value) => value + 1);

@@ -242,15 +242,15 @@ export class PersonPhotosService {
     try {
       return await readFile(join(this.directory, `${version}.jpg`));
     } catch (error: unknown) {
-      if (
+      if (!(
         error instanceof Error &&
         'code' in error &&
         error.code === 'ENOENT'
-      ) {
-        throw new NotFoundException('Rasm fayli topilmadi');
+      )) {
+        throw error;
       }
-
-      throw error;
     }
+
+    throw new NotFoundException('Rasm fayli topilmadi');
   }
 }

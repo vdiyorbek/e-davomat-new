@@ -1,6 +1,10 @@
 import { useEffect, useState } from 'react';
 import {
+    AlertTriangle,
     Clock3,
+    Columns2,
+    LayoutGrid,
+    Rows3,
     History,
     Layers,
     Plus,
@@ -25,6 +29,7 @@ import { EditTerminalForm } from '@/components/terminals/EditTerminalForm';
 import { TerminalBulkActions } from '@/components/terminals/TerminalBulkActions';
 import { TerminalDetailsDialog } from '@/components/terminals/TerminalDetailsDialog';
 import { TerminalList } from '@/components/terminals/TerminalList';
+import type { TerminalView } from '@/components/terminals/TerminalList';
 import { TerminalConfigAudit } from '@/components/terminals/TerminalConfigAudit';
 import { TerminalTimeSyncButton } from '@/components/terminals/TerminalTimeSyncButton';
 import { isArchived } from '@/components/terminals/terminal-status';
@@ -70,6 +75,28 @@ type ArchiveStatus = 'ACTIVE' | 'ARCHIVED' | 'ALL';
 type ActionMode = 'archive' | 'restore';
 
 const PAGE_SIZES = [10, 20, 50, 100];
+const VIEW_KEY = 'edavomat.terminals.view';
+const LIMIT_KEY = 'edavomat.terminals.limit';
+const DEFAULT_LIMIT = 50; // yuzlab terminal bor: 10 talik sahifa juda ko‘p varaq beradi
+
+function readLimit(): number {
+    try {
+        const saved = Number(window.localStorage.getItem(LIMIT_KEY));
+        return PAGE_SIZES.includes(saved) ? saved : DEFAULT_LIMIT;
+    } catch {
+        return DEFAULT_LIMIT;
+    }
+}
+
+function readView(): TerminalView {
+    try {
+        const saved = window.localStorage.getItem(VIEW_KEY);
+        return saved === 'cards' || saved === 'table' ? saved : 'auto';
+    } catch {
+        return 'auto';
+    }
+}
+
 const ARCHIVE_STATUSES: ArchiveStatus[] = ['ACTIVE', 'ARCHIVED', 'ALL'];
 
 export function TerminalsPage() {
@@ -83,7 +110,25 @@ export function TerminalsPage() {
 
     const [now, setNow] = useState(() => Date.now());
     const [page, setPage] = useState(1);
-    const [limit, setLimit] = useState(10);
+    const [limit, setLimitState] = useState(readLimit);
+    const [sort, setSort] = useState<'NEWEST' | 'SCHOOL'>('NEWEST');
+    const [view, setViewState] = useState<TerminalView>(readView);
+    function setView(value: TerminalView) {
+        setViewState(value);
+        try {
+            window.localStorage.setItem(VIEW_KEY, value);
+        } catch {
+            /* brauzer saqlashni bermasa ham ishlayveradi */
+        }
+    }
+    function setLimit(value: number) {
+        setLimitState(value);
+        try {
+            window.localStorage.setItem(LIMIT_KEY, String(value));
+        } catch {
+            /* brauzer saqlashni bermasa ham ishlayveradi */
+        }
+    }
     const [regionId, setRegionId] = useState('');
     const [districtId, setDistrictId] = useState('');
     const [schoolId, setSchoolId] = useState('');
@@ -141,7 +186,9 @@ export function TerminalsPage() {
     const params = new URLSearchParams(filterParams);
     params.set('page', String(page));
     params.set('limit', String(limit));
-    if (statusFilter === 'DELAYED') params.set('syncStatus', 'DELAYED');
+    if (sort === 'SCHOOL') params.set('sort', 'SCHOOL');
+    if (statusFilter === 'PROBLEM') params.set('attention', 'PROBLEM');
+    else if (statusFilter === 'DELAYED') params.set('syncStatus', 'DELAYED');
     else if (statusFilter) params.set('healthStatus', statusFilter);
 
     const terminals = useApiQuery<TerminalsPageResponse>(`/terminals?${params.toString()}`);
@@ -264,7 +311,7 @@ export function TerminalsPage() {
 
             {success && <SuccessNotice>{success}</SuccessNotice>}
 
-            <section aria-label={t('terminals.kpi.total')} className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+            <section aria-label={t('terminals.kpi.total')} className="grid grid-cols-2 gap-3 sm:grid-cols-6 lg:grid-cols-5 [&>*:last-child:nth-child(odd)]:max-sm:col-span-2 [&>*]:sm:col-span-2 [&>*:nth-child(n+4)]:sm:col-span-3 lg:[&>*]:col-span-1 lg:[&>*:nth-child(n+4)]:col-span-1">
                 <KpiCard
                     label={t('terminals.kpi.total')}
                     value={summary.data?.total ?? 0}
@@ -283,6 +330,16 @@ export function TerminalsPage() {
                         setStatusFilter('');
                         setPage(1);
                     }}
+                />
+                <KpiCard
+                    label={t('terminals.kpi.problem')}
+                    value={summary.data?.problem ?? 0}
+                    hint={t('terminals.kpi.problemHint')}
+                    icon={AlertTriangle}
+                    tone="warning"
+                    loading={summary.loading}
+                    active={statusFilter === 'PROBLEM'}
+                    onClick={() => toggleStatusFilter('PROBLEM')}
                 />
                 <KpiCard
                     label={t('terminals.kpi.online')}
@@ -316,8 +373,8 @@ export function TerminalsPage() {
             <Card className="min-w-0 gap-0 py-0">
                 {/* Filtrlar */}
                 <div className="space-y-3 border-b bg-muted/20 p-4">
-                    <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-12">
-                        <div className="flex gap-2 sm:col-span-2 xl:col-span-4">
+                    <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-12">
+                        <div className="flex gap-2 sm:col-span-2 lg:col-span-3 2xl:col-span-4">
                             <div className="relative min-w-0 flex-1">
                                 <Search
                                     aria-hidden="true"
@@ -365,7 +422,7 @@ export function TerminalsPage() {
                             </Button>
                         </div>
                         {canSelectRegion && (
-                            <div className={cn('xl:col-span-2', !filtersOpen && 'max-sm:hidden')}>
+                            <div className={cn('2xl:col-span-2', !filtersOpen && 'max-sm:hidden')}>
                                 <SelectField
                                     value={regionId}
                                     onValueChange={(value) => {
@@ -382,7 +439,7 @@ export function TerminalsPage() {
                             </div>
                         )}
                         {canSelectDistrict && (
-                            <div className={cn('xl:col-span-2', !filtersOpen && 'max-sm:hidden')}>
+                            <div className={cn('2xl:col-span-2', !filtersOpen && 'max-sm:hidden')}>
                                 <SelectField
                                     value={districtId}
                                     onValueChange={(value) => {
@@ -398,7 +455,7 @@ export function TerminalsPage() {
                             </div>
                         )}
                         {canSelectSchool && (
-                            <div className={cn('xl:col-span-2', !filtersOpen && 'max-sm:hidden')}>
+                            <div className={cn('2xl:col-span-2', !filtersOpen && 'max-sm:hidden')}>
                                 <SelectField
                                     value={schoolId}
                                     onValueChange={(value) => {
@@ -412,7 +469,7 @@ export function TerminalsPage() {
                                 />
                             </div>
                         )}
-                        <div className={cn('xl:col-span-2', !filtersOpen && 'max-sm:hidden')}>
+                        <div className={cn('2xl:col-span-2', !filtersOpen && 'max-sm:hidden')}>
                             <SelectField
                                 value={direction}
                                 onValueChange={(value) => {
@@ -429,7 +486,7 @@ export function TerminalsPage() {
                                 aria-label={t('terminals.direction')}
                             />
                         </div>
-                        <div className={cn('xl:col-span-2', !filtersOpen && 'max-sm:hidden')}>
+                        <div className={cn('2xl:col-span-2', !filtersOpen && 'max-sm:hidden')}>
                             <SelectField
                                 value={eventSource}
                                 onValueChange={(value) => {
@@ -514,7 +571,44 @@ export function TerminalsPage() {
                             </p>
                         </div>
                     </div>
-                    <div className="flex items-center gap-2">
+                    <div className="flex flex-wrap items-center gap-2">
+                        <div role="group" aria-label={t('terminals.view.label')} className="inline-flex rounded-lg border bg-muted/40 p-0.5">
+                            {(
+                                [
+                                    { value: 'auto', icon: Columns2 },
+                                    { value: 'cards', icon: LayoutGrid },
+                                    { value: 'table', icon: Rows3 },
+                                ] as const
+                            ).map(({ value, icon: Icon }) => (
+                                <Button
+                                    key={value}
+                                    type="button"
+                                    size="sm"
+                                    variant={view === value ? 'secondary' : 'ghost'}
+                                    aria-pressed={view === value}
+                                    title={t(`terminals.view.${value}Hint`)}
+                                    onClick={() => setView(value)}
+                                    className="h-8 gap-1.5 px-2.5"
+                                >
+                                    <Icon aria-hidden="true" className="size-4" />
+                                    <span className="max-sm:sr-only">{t(`terminals.view.${value}`)}</span>
+                                </Button>
+                            ))}
+                        </div>
+                        <div className="w-44">
+                            <SelectField
+                                value={sort}
+                                onValueChange={(value) => {
+                                    setSort(value as 'NEWEST' | 'SCHOOL');
+                                    setPage(1);
+                                }}
+                                options={[
+                                    { value: 'NEWEST', label: t('terminals.list.sortNewest') },
+                                    { value: 'SCHOOL', label: t('terminals.list.sortSchool') },
+                                ]}
+                                aria-label={t('terminals.list.sortLabel')}
+                            />
+                        </div>
                         <div className="w-32">
                             <SelectField
                                 value={String(limit)}
@@ -568,6 +662,7 @@ export function TerminalsPage() {
                     ) : (
                         <>
                             <TerminalList
+                                view={view}
                                 terminals={rows}
                                 monitoringById={monitoringById}
                                 now={now}

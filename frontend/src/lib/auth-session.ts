@@ -5,6 +5,8 @@ import {
   apiPost,
   getProfile,
   login,
+  loginWithTelegram,
+  linkTelegramAccount,
   logoutAuth,
   refreshAuth,
   apiPatch,
@@ -153,6 +155,32 @@ export function restoreSession(): Promise<void> {
 export function signIn(username: string, password: string): Promise<void> {
   return withAuthLock(async () => {
     const result = await login(username, password);
+    const session = await makeSession(result);
+
+    generation += 1;
+    saveSession(session);
+  });
+}
+
+/** Telegram mini app orqali kirish (`initData` serverda tekshiriladi). */
+export function signInWithTelegram(initData: string): Promise<void> {
+  return withAuthLock(async () => {
+    const result = await loginWithTelegram(initData);
+    const session = await makeSession(result);
+
+    generation += 1;
+    saveSession(session);
+  });
+}
+
+/** Telegram mini app: login-parol bilan Telegramni ulash va kirish. */
+export function signInWithTelegramLink(
+  initData: string,
+  username: string,
+  password: string,
+): Promise<void> {
+  return withAuthLock(async () => {
+    const result = await linkTelegramAccount(initData, username, password);
     const session = await makeSession(result);
 
     generation += 1;

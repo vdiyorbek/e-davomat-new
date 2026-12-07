@@ -19,6 +19,7 @@ import { TeacherAssignmentsService } from './teacher-assignments.service';
 import { CreateTeacherAssignmentDto } from './dto/create-teacher-assignment.dto';
 import { ListTeacherAssignmentsDto } from './dto/list-teacher-assignments.dto';
 import { UpdateWeeklyHoursDto } from './dto/update-weekly-hours.dto';
+import { Audit } from '../audit/audit.decorator';
 
 @Controller('teacher-assignments')
 @Roles(
@@ -31,6 +32,7 @@ export class TeacherAssignmentsController {
   constructor(private readonly service: TeacherAssignmentsService) {}
 
   /** O‘quv rejasi bo‘yicha haftalik soat (yuklama hisobi uchun). */
+  @Audit('assignment.hours', 'assignment')
   @Patch(':id/weekly-hours')
   setWeeklyHours(
     @Param('id', ParseIntPipe) id: number,
@@ -56,6 +58,7 @@ export class TeacherAssignmentsController {
     return this.service.findAll(dto, request.authUser);
   }
 
+  @Audit('assignment.create', 'assignment')
   @Post()
   create(
     @Body() dto: CreateTeacherAssignmentDto,

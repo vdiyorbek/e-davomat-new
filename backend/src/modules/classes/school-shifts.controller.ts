@@ -14,6 +14,7 @@ import type { AuthenticatedRequest } from '../auth/interfaces/authenticated-requ
 import { UserRole } from '../users/enums/user-role.enum';
 import { UpsertSchoolShiftsDto } from './dto/upsert-school-shifts.dto';
 import { SchoolShiftsService } from './school-shifts.service';
+import { Audit } from '../audit/audit.decorator';
 
 @Controller('schools/:schoolId/shifts')
 @Roles(
@@ -37,6 +38,7 @@ export class SchoolShiftsController {
     return this.service.list(schoolId, request.authUser);
   }
 
+  @Audit('school.shifts', 'school')
   @Put()
   upsert(
     @Param('schoolId', ParseIntPipe) schoolId: number,

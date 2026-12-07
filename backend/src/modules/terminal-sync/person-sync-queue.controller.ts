@@ -28,6 +28,7 @@ import { TerminalClearHistoryService } from './terminal-clear-history.service';
 import { Roles } from '../auth/decorators/roles.decorator';
 import { UserRole } from '../users/enums/user-role.enum';
 import { Terminal } from '../terminals/terminal.entity';
+import { TerminalBrand } from '../terminals/enums/terminal-brand.enum';
 import {
   MonitoringStatus,
   PersonSyncMonitoringService,
@@ -36,6 +37,7 @@ import {
   PERSON_SYNC_JOB,
   PERSON_SYNC_QUEUE,
 } from '../terminals/person-sync.constants';
+import { Audit } from '../audit/audit.decorator';
 
 interface PersonSyncCheckJob {
   terminalId: number;
@@ -46,7 +48,7 @@ interface PersonSyncCheckJob {
 
 type ClearQueueResult =
   | { terminalId: number; status: 'QUEUED'; jobId: string }
-  | { terminalId: number; status: 'NOT_FOUND' | 'INACTIVE' }
+  | { terminalId: number; status: 'NOT_FOUND' | 'INACTIVE' | 'UNSUPPORTED' }
   | { terminalId: number; status: 'SYNC_IN_PROGRESS'; count: number };
 
 @Controller('person-sync-queue')
@@ -247,6 +249,11 @@ export class PersonSyncQueueController {
       return { terminalId, status: 'INACTIVE' };
     }
 
+    // FaceAI kamerasida xotirani tozalash yo‘q.
+    if (terminal.brand === TerminalBrand.FACEAI) {
+      return { terminalId, status: 'UNSUPPORTED' };
+    }
+
     // Yuklash ketayotganda tozalasak, navbatdagilar
     // yarim-yarti yuklanib qoladi.
     const count = await this.batchItems.count({
@@ -293,6 +300,7 @@ export class PersonSyncQueueController {
   }
 
   /** Bitta terminal xotirasini tozalash (qaytarib bo‘lmaydi). */
+  @Audit('terminal.clear_persons', 'terminal')
   @Post('terminals/:id/clear')
   @HttpCode(202)
   async enqueueClear(
@@ -321,6 +329,10 @@ export class PersonSyncQueueController {
         throw new NotFoundException('Terminal topilmadi');
       case 'INACTIVE':
         throw new BadRequestException('Terminal faol emas');
+      case 'UNSUPPORTED':
+        throw new BadRequestException(
+          'FaceAI kamerasida xotirani tozalash qo‘llab-quvvatlanmaydi',
+        );
       case 'SYNC_IN_PROGRESS':
         throw new ConflictException({
           code: 'SYNC_IN_PROGRESS',
@@ -333,6 +345,7 @@ export class PersonSyncQueueController {
   }
 
   /** Tanlangan 1–5 ta terminal xotirasini tozalash (qaytarib bo‘lmaydi). */
+  @Audit('terminal.bulk_clear', 'terminal')
   @Post('terminals/bulk-clear')
   @HttpCode(202)
   async enqueueBulkClear(

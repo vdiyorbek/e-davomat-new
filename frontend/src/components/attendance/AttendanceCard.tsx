@@ -1,4 +1,5 @@
 import { LogIn, LogOut } from 'lucide-react';
+import { LateBadge } from './LateBadge';
 import { Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
 
@@ -120,6 +121,16 @@ export function AttendanceCard({ item }: { item: DailyAttendance }) {
                     {item.region.name} / {item.district.name}
                 </p>
             </div>
+
+            {item.expectedStart && (
+                <p className="flex flex-wrap items-center gap-2 pl-1.5 text-sm">
+                    <span className="text-muted-foreground">
+                        {t(item.membershipType === 'TEACHER' ? 'attendance.late.lessonStart' : 'attendance.late.classStart')}:
+                    </span>
+                    <span className="font-semibold tabular-nums">{item.expectedStart}</span>
+                    <LateBadge isLate={item.isLate} minutes={item.lateMinutes} />
+                </p>
+            )}
 
             <div className="pl-1.5">
                 <DayBar inTime={item.firstInTime} outTime={item.lastOutTime} />

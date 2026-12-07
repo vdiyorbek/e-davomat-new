@@ -36,6 +36,7 @@ export function verifyInitData(
   initData: string,
   token: string,
   now = Date.now(),
+  maxAgeSeconds = MAX_AGE_SECONDS,
 ): number | null {
   if (!initData || !token || initData.length > 4096) return null;
   const params = new URLSearchParams(initData);
@@ -53,11 +54,34 @@ export function verifyInitData(
     return null;
 
   const authDate = Number(params.get('auth_date'));
-  if (!Number.isFinite(authDate) || now / 1000 - authDate > MAX_AGE_SECONDS)
+  if (!Number.isFinite(authDate) || now / 1000 - authDate > maxAgeSeconds)
     return null;
   try {
     const user = JSON.parse(params.get('user') ?? '{}') as { id?: number };
     return typeof user.id === 'number' ? user.id : null;
+  } catch {
+    return null;
+  }
+}
+
+/** `initData` ichidagi foydalanuvchi (imzo avval `verifyInitData` bilan tekshirilgan bo‘lishi shart). */
+export function initDataUser(
+  initData: string,
+): { id: number; username?: string; language_code?: string } | null {
+  try {
+    const raw = new URLSearchParams(initData).get('user');
+    const user = JSON.parse(raw ?? '{}') as {
+      id?: number;
+      username?: string;
+      language_code?: string;
+    };
+    return typeof user.id === 'number'
+      ? {
+          id: user.id,
+          username: user.username,
+          language_code: user.language_code,
+        }
+      : null;
   } catch {
     return null;
   }

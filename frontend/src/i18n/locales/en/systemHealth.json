@@ -54,12 +54,12 @@
     "telegram": {
       "name": "Telegram bot (parent notifications)",
       "states": {
-        "off": "Not set up (optional). Turns on once a token is entered in the system settings.",
-        "noToken": "The bot token is missing but pilot schools are enabled: no messages are being sent.",
+        "off": "Not set up (optional). Turns on once a key is entered in the system settings.",
+        "noToken": "The bot key is missing but pilot schools are enabled: no messages are being sent.",
         "noSecret": "The webhook secret is not set.",
         "unreachable": "Could not reach Telegram: {{lastError}}",
-        "noWebhook": "The webhook is not set: press “Set webhook”.",
-        "webhookMismatch": "The webhook address differs from the current one: press “Set webhook” again.",
+        "noWebhook": "Telegram connection (webhook) is not set: press “Set up connection (webhook)”.",
+        "webhookMismatch": "The Telegram connection address (webhook) differs from the current one: press “Set up connection (webhook)” again.",
         "webhookError": "Telegram webhook error: {{lastError}}",
         "stuck": "{{stuck}} messages have been waiting to be sent for over 10 minutes.",
         "failed": "{{failed}} messages could not be sent in the last 24 hours.",
@@ -70,6 +70,19 @@
     "process": {
       "name": "Server process",
       "text": "Uptime: {{uptime}} · Memory: {{rssMb}} MB"
+    },
+    "server": {
+      "name": "Server load",
+      "text": "Load: {{load}}% ({{cores}} cores) · Free memory: {{freePercent}}% of {{totalGb}} GB"
+    },
+    "face": {
+      "name": "Face recognition",
+      "text": "Model ready · attempts in 24h: {{attempts}}, errors: {{errors}}",
+      "states": {
+        "ok": "Model ready · attempts in 24h: {{attempts}}, errors: {{errors}}",
+        "noModel": "Model file missing — photo linking is unavailable (optional)",
+        "errors": "{{errors}} errors in 24h (of {{attempts}} attempts)"
+      }
     }
   },
   "details": {
@@ -116,7 +129,7 @@
       "size": "Size",
       "pushOn": "Push enabled",
       "lastRequest": "Last request",
-      "lastEvent": "Last event",
+      "lastEvent": "Last pass record",
       "computed": "Last computed"
     },
     "sections": {
@@ -124,7 +137,7 @@
       "reasons": "Error reasons"
     },
     "queues": {
-      "events": "Event sync",
+      "events": "Pass record sync",
       "persons": "Person sync",
       "photos": "Photo download"
     },
@@ -137,5 +150,23 @@
       "mb": "MB",
       "gb": "GB"
     }
-  }
+  },
+  "groups": {
+    "core": "Core services",
+    "flow": "Data flow",
+    "extra": "Extra"
+  },
+  "all": "All",
+  "problems": "Problems",
+  "auto": "Auto-refresh",
+  "copy": "Copy report",
+  "copied": "Copied",
+  "summary": "{{ok}} normal · {{warn}} warning · {{crit}} critical",
+  "incidents": "State changes",
+  "incidentsHint": "Cleared when the server restarts.",
+  "noIncidents": "No changes yet.",
+  "changed": "{{name}}: {{from}} → {{to}}",
+  "trend": "Last hour",
+  "noProblems": "No problems — everything is normal.",
+  "showMore": "Show more"
 }

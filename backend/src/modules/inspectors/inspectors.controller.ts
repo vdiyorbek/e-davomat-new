@@ -33,6 +33,7 @@ import {
 } from './dto/create-inspector.dto';
 import { InspectorsService } from './inspectors.service';
 import { GetInspectorStudentsQueryDto } from './dto/get-inspector-students-query.dto';
+import { Audit } from '../audit/audit.decorator';
 
 @Controller('inspectors')
 export class InspectorsController {
@@ -51,6 +52,7 @@ export class InspectorsController {
     return this.inspectorsService.listInspectors(query, actor);
   }
 
+  @Audit('inspector.create', 'user')
   @Post()
   @Roles(UserRole.SUPER_ADMIN, UserRole.REGION_ADMIN, UserRole.DISTRICT_ADMIN)
   create(
@@ -86,6 +88,7 @@ export class InspectorsController {
     return this.inspectorsService.getMahallas(userId, actor);
   }
 
+  @Audit('inspector.mahallas', 'user')
   @Put(':userId/mahallas')
   @Roles(UserRole.SUPER_ADMIN, UserRole.REGION_ADMIN, UserRole.DISTRICT_ADMIN)
   @Header('Cache-Control', 'no-store')

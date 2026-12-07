@@ -34,6 +34,7 @@ const AnnouncementsPage = lazy(() =>
     import('@/pages/announcements/AnnouncementsPage').then((m) => ({ default: m.AnnouncementsPage })),
 );
 const ParentNotifyPage = lazy(() => import('@/pages/parent-notify/ParentNotifyPage').then((m) => ({ default: m.ParentNotifyPage })));
+const TelegramEntryPage = lazy(() => import('@/pages/auth/TelegramEntryPage').then((m) => ({ default: m.TelegramEntryPage })));
 const ParentApp = lazy(() => import('@/pages/parent/ParentApp').then((m) => ({ default: m.ParentApp })));
 const SystemHealthPage = lazy(() =>
     import('@/pages/system-health/SystemHealthPage').then((m) => ({ default: m.SystemHealthPage })),
@@ -41,6 +42,7 @@ const SystemHealthPage = lazy(() =>
 const SystemSettingsPage = lazy(() =>
     import('@/pages/system-settings/SystemSettingsPage').then((m) => ({ default: m.SystemSettingsPage })),
 );
+const AuditLogPage = lazy(() => import('@/pages/audit/AuditLogPage').then((m) => ({ default: m.AuditLogPage })));
 const LivePage = lazy(() => import('@/pages/live/LivePage').then((m) => ({ default: m.LivePage })));
 const ClassesPage = lazy(() => import('@/pages/classes/ClassesPage').then((m) => ({ default: m.ClassesPage })));
 const UsersPage = lazy(() => import('@/pages/users/UsersPage').then((m) => ({ default: m.UsersPage })));
@@ -93,6 +95,8 @@ const SyncHistoryPage = lazy(() =>
 export const router = createBrowserRouter([
     // Telegram Mini App (ota-onalar): sessiyasiz, Telegram imzosi bilan.
     { path: '/parent', element: <ParentApp /> },
+    // Telegram Mini App (xodimlar): Telegram imzosi bilan kabinetga kirish.
+    { path: '/tg', element: <TelegramEntryPage /> },
     {
         element: <AuthLayout />,
         children: [
@@ -228,6 +232,7 @@ export const router = createBrowserRouter([
                                 element: <RequireRole roles={['SUPER_ADMIN']} />,
                                 children: [
                                     { path: '/system-settings', element: <SystemSettingsPage /> },
+                                    { path: '/audit-log', element: <AuditLogPage /> },
                                     { path: '/system/health', element: <SystemHealthPage /> },
                                     { path: '/announcements', element: <AnnouncementsPage /> },
                                     { path: '/parent-notify', element: <ParentNotifyPage /> },

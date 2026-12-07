@@ -27,7 +27,7 @@ import { personFullName } from '@/lib/person';
 import { uploadPersonPhoto } from '@/lib/person-photos-api';
 import { createPerson, findPersonByPnfl, saveGuardians } from '@/lib/persons-api';
 import { createSchoolMembership } from '@/lib/school-memberships-api';
-import { createSchoolStudent } from '@/lib/school-students-api';
+import { createSchoolStudent, createSchoolTeacher } from '@/lib/school-students-api';
 import type { Person } from '@/types/person';
 import type { School } from '@/types/school';
 import type { SchoolMembership } from '@/types/school-membership';
@@ -48,7 +48,7 @@ export function CreateMemberForm({ type, initialSchoolId, onSaved, onCancel }: C
     const { session } = useAuth();
     const role = session?.profile.role;
     // SUPER_ADMIN dan boshqalar o‘quvchini bitta so‘rov bilan yaratadi.
-    const studentEndpoint = type === 'STUDENT' && role !== 'SUPER_ADMIN';
+    const studentEndpoint = role !== 'SUPER_ADMIN';
     const ownSchool = role === 'SCHOOL_ADMIN';
     const [createdId, setCreatedId] = useState<number | null>(null);
 
@@ -186,11 +186,11 @@ export function CreateMemberForm({ type, initialSchoolId, onSaved, onCancel }: C
         }
 
         const mahallaId = fields.residence.mahallaId;
-        if (mahallaId === null) {
+        if (type === 'STUDENT' && mahallaId === null) {
             setError(t('members.errors.chooseMahalla'));
             return;
         }
-        const required = newStudentError();
+        const required = type === 'STUDENT' ? newStudentError() : null;
         if (required) {
             setError(t(required));
             return;
@@ -202,7 +202,7 @@ export function CreateMemberForm({ type, initialSchoolId, onSaved, onCancel }: C
         let completed = false;
 
         try {
-            const created = await createSchoolStudent({
+            const payload = {
                 ...(!ownSchool && selectedSchool ? { schoolId: selectedSchool.id } : {}),
                 pnfl,
                 firstName: fields.firstName.trim(),
@@ -214,7 +214,11 @@ export function CreateMemberForm({ type, initialSchoolId, onSaved, onCancel }: C
                 phoneNumber: fields.phoneNumber.trim() || null,
                 address: fields.address.trim() || null,
                 mahallaId,
-            });
+            };
+            const created =
+                type === 'STUDENT'
+                    ? await createSchoolStudent({ ...payload, mahallaId: mahallaId as number })
+                    : await createSchoolTeacher(payload);
             if (!mounted.current) return;
             setCreatedId(created.person.id);
 
@@ -229,7 +233,7 @@ export function CreateMemberForm({ type, initialSchoolId, onSaved, onCancel }: C
             }
 
             try {
-                await saveParents(created.person.id);
+                if (type === 'STUDENT') await saveParents(created.person.id);
             } catch {
                 if (!mounted.current) return;
                 setError(t('members.create.guardiansFailed'));

@@ -4,6 +4,9 @@ import { TypeOrmModule } from '@nestjs/typeorm';
 import { StudentModule } from '../student/student.module';
 import { TeacherModule } from '../teacher/teacher.module';
 import { TextbooksModule } from '../textbooks/textbooks.module';
+import { AiConfigController } from './ai-config.controller';
+import { AiConfigService } from './ai-config.service';
+import { TerminalCryptoService } from '../terminals/terminal-crypto.service';
 import { AiTestGeneratorService } from './ai-test-generator.service';
 import { AssessmentAttempt } from './assessment-attempt.entity';
 import { AssessmentAttemptsService } from './assessment-attempts.service';
@@ -26,8 +29,14 @@ import { TeacherAssessmentsService } from './teacher-assessments.service';
     StudentModule,
     TextbooksModule,
   ],
-  controllers: [TeacherAssessmentsController, StudentAssessmentsController],
+  controllers: [
+    TeacherAssessmentsController,
+    StudentAssessmentsController,
+    AiConfigController,
+  ],
   providers: [
+    AiConfigService,
+    TerminalCryptoService,
     AiTestGeneratorService,
     AssessmentAttemptsService,
     TeacherAssessmentsService,

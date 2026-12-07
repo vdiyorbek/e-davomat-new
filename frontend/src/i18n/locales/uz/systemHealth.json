@@ -40,7 +40,7 @@
       "text": "Oxirgi push {{minutes}} daqiqa oldin ({{terminals}} ta terminal)"
     },
     "stats": {
-      "name": "Dashboard statistikasi",
+      "name": "Bosh sahifa statistikasi",
       "text": "Oxirgi hisoblash {{minutes}} daqiqa oldin"
     },
     "photos": {
@@ -54,13 +54,13 @@
     "telegram": {
       "name": "Telegram bot (ota-onalarga xabar)",
       "states": {
-        "off": "Sozlanmagan (ixtiyoriy). Tizim sozlamalarida token kiritilsa yoqiladi.",
-        "noToken": "Bot tokeni kiritilmagan, lekin sinov maktablari yoqilgan: xabarlar ketmayapti.",
+        "off": "Sozlanmagan (ixtiyoriy). Tizim sozlamalarida kalit kiritilsa yoqiladi.",
+        "noToken": "Bot kaliti kiritilmagan, lekin sinov maktablari yoqilgan: xabarlar ketmayapti.",
         "noSecret": "Webhook maxfiy so‘zi sozlanmagan.",
         "unreachable": "Telegramga ulanib bo‘lmadi: {{lastError}}",
-        "noWebhook": "Webhook o‘rnatilmagan: «Webhook o‘rnatish» tugmasini bosing.",
-        "webhookMismatch": "Webhook manzili joriy manzildan farq qiladi: «Webhook o‘rnatish» ni qayta bosing.",
-        "webhookError": "Telegram webhook xatosi: {{lastError}}",
+        "noWebhook": "Telegram ulanishi (webhook) o‘rnatilmagan: «Ulanishni o‘rnatish (webhook)» tugmasini bosing.",
+        "webhookMismatch": "Telegram ulanish manzili (webhook) joriy manzildan farq qiladi: «Ulanishni o‘rnatish (webhook)» tugmasini qayta bosing.",
+        "webhookError": "Telegram ulanishida (webhook) xato: {{lastError}}",
         "stuck": "{{stuck}} ta xabar 10 daqiqadan ortiq yuborilmay turibdi.",
         "failed": "Oxirgi 24 soatda {{failed}} ta xabar yuborilmadi.",
         "backlog": "Telegramda {{updates}} ta ishlanmagan yangilanish to‘planib qolgan.",
@@ -70,6 +70,19 @@
     "process": {
       "name": "Server jarayoni",
       "text": "Ishlayapti: {{uptime}} · Xotira: {{rssMb}} MB"
+    },
+    "server": {
+      "name": "Server yuklamasi",
+      "text": "Yuklama: {{load}}% ({{cores}} yadro) · Bo‘sh xotira: {{freePercent}}% / {{totalGb}} GB"
+    },
+    "face": {
+      "name": "Yuz tanish",
+      "text": "Model tayyor · 24 soatda urinish: {{attempts}}, xato: {{errors}}",
+      "states": {
+        "ok": "Model tayyor · 24 soatda urinish: {{attempts}}, xato: {{errors}}",
+        "noModel": "Model fayli yo‘q — rasm orqali ulash ishlamaydi (ixtiyoriy)",
+        "errors": "24 soatda {{errors}} ta xato ({{attempts}} urinishdan)"
+      }
     }
   },
   "details": {
@@ -116,7 +129,7 @@
       "size": "Hajm",
       "pushOn": "Push yoqilgan",
       "lastRequest": "Oxirgi so‘rov",
-      "lastEvent": "Oxirgi event",
+      "lastEvent": "Oxirgi o‘tish yozuvi",
       "computed": "Oxirgi hisoblash"
     },
     "sections": {
@@ -124,7 +137,7 @@
       "reasons": "Xato sabablari"
     },
     "queues": {
-      "events": "Eventlarni sinxronlash",
+      "events": "O‘tish yozuvlarini sinxronlash",
       "persons": "Shaxslarni sinxronlash",
       "photos": "Rasm yuklash"
     },
@@ -137,5 +150,23 @@
       "mb": "MB",
       "gb": "GB"
     }
-  }
+  },
+  "groups": {
+    "core": "Asosiy xizmatlar",
+    "flow": "Ma’lumot oqimi",
+    "extra": "Qo‘shimcha"
+  },
+  "all": "Hammasi",
+  "problems": "Muammolar",
+  "auto": "Avto-yangilash",
+  "copy": "Hisobotni nusxalash",
+  "copied": "Nusxalandi",
+  "summary": "{{ok}} normal · {{warn}} diqqat · {{crit}} xavfli",
+  "incidents": "Holat o‘zgarishlari",
+  "incidentsHint": "Server qayta ishga tushganda tozalanadi.",
+  "noIncidents": "Hali o‘zgarish bo‘lmagan.",
+  "changed": "{{name}}: {{from}} → {{to}}",
+  "trend": "So‘nggi soat",
+  "noProblems": "Muammo yo‘q — hammasi normal.",
+  "showMore": "Ko‘proq ko‘rsatish"
 }

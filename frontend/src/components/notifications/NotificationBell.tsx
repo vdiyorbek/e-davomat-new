@@ -27,6 +27,13 @@ function targetOf(item: AppNotification): string {
         case 'SYSTEM_ALERT':
         case 'SYSTEM_RECOVERED':
             return '/system/health';
+        case 'EXPORT_READY':
+        case 'EXPORT_FAILED':
+            return '/attendance/students?exports=1';
+        case 'PARENT_FEEDBACK':
+            return '/parent-notify?tab=feedback';
+        case 'PARENT_LINK_REQUEST':
+            return '/parent-notify?tab=parents';
         case 'ANNOUNCEMENT':
         case 'ANNOUNCEMENT_REMINDER':
             return typeof p.linkPath === 'string' && p.linkPath.startsWith('/') && !p.linkPath.startsWith('//') ? p.linkPath : '/';

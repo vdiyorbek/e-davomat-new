@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { FileSpreadsheet, Plus, Users, X } from 'lucide-react';
+import { Plus, Users, X } from 'lucide-react';
 import { Link, useSearchParams } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { ADMIN_ROLES } from '@/lib/roles';
@@ -22,7 +22,6 @@ import { CreateMemberForm } from './CreateMemberForm';
 import { EndMembershipForm } from './EndMembershipForm';
 import { SchoolMemberActions } from './SchoolMemberActions';
 import { MoveMemberForm } from './MoveMemberForm';
-import { ImportStudentsForm } from './ImportStudentsForm';
 
 type MembershipType = 'STUDENT' | 'TEACHER';
 
@@ -278,7 +277,6 @@ export function SchoolMembersPage({ type }: SchoolMembersPageProps) {
     const { session } = useAuth();
 
     const [showCreate, setShowCreate] = useState(false);
-    const [showImport, setShowImport] = useState(false);
     const [success, setSuccess] = useState('');
     const [refreshVersion, setRefreshVersion] = useState(0);
 
@@ -292,10 +290,8 @@ export function SchoolMembersPage({ type }: SchoolMembersPageProps) {
     const page = Number(pageValue);
 
     const viewerRole = session?.profile.role;
-    // O‘quvchini barcha admin rollari qo‘shadi, o‘qituvchini faqat SUPER_ADMIN.
-    const canCreate =
-        viewerRole === 'SUPER_ADMIN' ||
-        (type === 'STUDENT' && viewerRole !== undefined && ADMIN_ROLES.includes(viewerRole));
+    // O‘quvchi va o‘qituvchini barcha admin rollari (o‘z doirasida) qo‘shadi.
+    const canCreate = viewerRole !== undefined && ADMIN_ROLES.includes(viewerRole);
 
     const valid =
         /^\d+$/.test(pageValue) &&
@@ -316,20 +312,6 @@ export function SchoolMembersPage({ type }: SchoolMembersPageProps) {
             actions={
                 canCreate ? (
                     <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row">
-                        {type === 'STUDENT' && (
-                            <Button
-                                type="button"
-                                variant="outline"
-                                className="w-full sm:w-auto"
-                                onClick={() => {
-                                    setSuccess('');
-                                    setShowImport(true);
-                                }}
-                            >
-                                <FileSpreadsheet aria-hidden="true" />
-                                {t('members.import.button')}
-                            </Button>
-                        )}
                         <Button
                             type="button"
                             className="w-full sm:w-auto"
@@ -412,29 +394,6 @@ export function SchoolMembersPage({ type }: SchoolMembersPageProps) {
                                 setRefreshVersion((value) => value + 1);
                             }}
                         />
-                    </DialogContent>
-                </Dialog>
-            )}
-            {canCreate && type === 'STUDENT' && (
-                <Dialog open={showImport} onOpenChange={setShowImport}>
-                    <DialogContent className="sm:max-w-3xl">
-                        <DialogHeader>
-                            <DialogTitle>{t('members.import.title')}</DialogTitle>
-                            <DialogDescription>{t('members.import.description')}</DialogDescription>
-                        </DialogHeader>
-                        {showImport && (
-                            <ImportStudentsForm
-                                onClose={() => setShowImport(false)}
-                                onImported={() => {
-                                    setShowImport(false);
-                                    setSuccess(t('members.import.imported'));
-                                    const next = new URLSearchParams(searchParams);
-                                    next.set('page', '1');
-                                    setSearchParams(next);
-                                    setRefreshVersion((value) => value + 1);
-                                }}
-                            />
-                        )}
                     </DialogContent>
                 </Dialog>
             )}

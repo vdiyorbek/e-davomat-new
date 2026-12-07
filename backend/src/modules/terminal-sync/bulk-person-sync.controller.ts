@@ -27,6 +27,7 @@ import {
   PersonSyncBatchItem,
   PersonSyncBatchItemStatus,
 } from './person-sync-batch-item.entity';
+import { Audit } from '../audit/audit.decorator';
 
 type SyncType = 'STUDENT' | 'TEACHER' | 'BOTH';
 type SyncMode = 'ALL' | 'LIMITED';
@@ -69,6 +70,7 @@ function tashkentToday(): string {
 export class BulkPersonSyncController {
   constructor(private readonly dataSource: DataSource) {}
 
+  @Audit('terminal.bulk_person_sync', 'terminal')
   @Post('person-sync')
   @HttpCode(200)
   async run(

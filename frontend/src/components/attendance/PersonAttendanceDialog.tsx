@@ -4,6 +4,8 @@ import { CalendarDays, ExternalLink, IdCard, LogIn, LogOut, Phone, School } from
 import { Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
 
+import { LateBadge } from '@/components/attendance/LateBadge';
+import { useDuration } from '@/hooks/useDuration';
 import { PdfPreview } from '@/components/attendance/AttendanceExcuseActions';
 import { TimePhoto } from '@/components/attendance/TimePhoto';
 import { SelectField } from '@/components/common/SelectField';
@@ -82,6 +84,7 @@ function HistoryBody({
     const { data, loading, error, retry } = useApiQuery<PersonAttendanceHistory>(path);
 
     // PDF hujjatni faqat arizalar bilan ishlaydiganlar ochadi.
+    const duration = useDuration();
     const role = session?.profile.role;
     const canOpenPdf = role === 'SUPER_ADMIN' || role === 'SCHOOL_ADMIN';
 
@@ -89,6 +92,7 @@ function HistoryBody({
     if (error || !data) return <ErrorState message={error || t('attendance.person.loadFailed')} onRetry={retry} />;
 
     const { person, membership, stats } = data;
+    const lateInfo = data.late;
     const fullName = personFullName(person);
     const shortName = [person.lastName, person.firstName].filter(Boolean).join(' ');
     const students = mode === 'students';
@@ -220,6 +224,11 @@ function HistoryBody({
                             {t(`attendance.person.stats.${chip.key}`, { count: chip.value })}
                         </StatusBadge>
                     ))}
+                    {lateInfo.days > 0 && (
+                        <StatusBadge tone="warning">
+                            {t('attendance.late.summary', { days: lateInfo.days, time: duration(lateInfo.totalMinutes) })}
+                        </StatusBadge>
+                    )}
                 </div>
 
                 {/* Telefon: ixcham ro‘yxat */}
@@ -242,6 +251,7 @@ function HistoryBody({
                                     <span className="flex items-center gap-1">
                                         <LogIn aria-hidden="true" className="size-3.5 text-success" />
                                         <TimePhoto time={day.firstInTime} url={day.firstInUrl} label={t('attendance.in')} name={fullName} date={day.date} />
+                                        <LateBadge isLate={day.isLate} minutes={day.lateMinutes} />
                                     </span>
                                     <span className="flex items-center gap-1">
                                         <LogOut aria-hidden="true" className="size-3.5 text-warning" />
@@ -285,6 +295,11 @@ function HistoryBody({
                                     </TableCell>
                                     <TableCell className="px-3 py-2 font-semibold tabular-nums">
                                         <TimePhoto time={day.firstInTime} url={day.firstInUrl} label={t('attendance.in')} name={fullName} date={day.date} />
+                                        {day.isLate && (
+                                            <span className="mt-1 block">
+                                                <LateBadge isLate={day.isLate} minutes={day.lateMinutes} />
+                                            </span>
+                                        )}
                                     </TableCell>
                                     <TableCell className="px-3 py-2 font-semibold tabular-nums">
                                         <TimePhoto time={day.lastOutTime} url={day.lastOutUrl} label={t('attendance.out')} name={fullName} date={day.date} />

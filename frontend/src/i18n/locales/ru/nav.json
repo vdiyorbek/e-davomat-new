@@ -56,7 +56,8 @@
     "homeroom": "Классный руководитель",
     "systemHealth": "Состояние системы",
     "announcements": "Сообщения",
-    "parentNotify": "Уведомления родителям"
+    "parentNotify": "Уведомления родителям",
+    "auditLog": "Журнал действий"
   },
   "short": {
     "profile": "Профиль",

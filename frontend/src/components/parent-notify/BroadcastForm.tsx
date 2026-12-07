@@ -1,23 +1,21 @@
-import { useEffect, useMemo, useState } from 'react';
-import { Megaphone, Send, XCircle } from 'lucide-react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { FileText, Film, Image as ImageIcon, Megaphone, Paperclip, Send, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 
 import { useConfirm } from '@/components/common/ConfirmDialog';
 import { Field } from '@/components/common/Field';
 import { SelectField } from '@/components/common/SelectField';
-import { StatusBadge } from '@/components/common/StatusBadge';
-import type { StatusTone } from '@/components/common/StatusBadge';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
+import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
+import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { useApiQuery } from '@/hooks/useApiQuery';
-import { useInterval } from '@/hooks/useInterval';
 import { authorizedPost } from '@/lib/auth-session';
-import { academicYearFor, formatDateTime, formatNumber, todayInTashkent } from '@/lib/date';
+import { academicYearFor, formatNumber, todayInTashkent } from '@/lib/date';
 import { schoolScopeOptions } from '@/lib/school-scope';
-import { cn } from '@/lib/utils';
 import type { School } from '@/types/school';
 
 const TYPES = ['ANNOUNCEMENT', 'URGENT', 'REMINDER', 'CONGRATS', 'INFO'] as const;
@@ -31,8 +29,34 @@ const LANGUAGES = [
     { code: 'ky', label: 'Кыргызча' },
     { code: 'tg', label: 'Тоҷикӣ' },
 ] as const;
+const BUTTON_KINDS = ['NONE', 'CABINET', 'URL'] as const;
+const MAX_BUTTON_LABEL = 40;
+type ButtonKind = (typeof BUTTON_KINDS)[number];
+
+function isHttpsUrl(value: string): boolean {
+    try {
+        return new URL(value).protocol === 'https:';
+    } catch {
+        return false;
+    }
+}
+
 const MAX_TITLE = 120;
 const MAX_BODY = 3000;
+
+const ATTACH_ACCEPT = 'image/jpeg,image/png,image/webp,video/mp4,application/pdf,.jpg,.jpeg,.png,.webp,.mp4,.pdf';
+const MAX_ATTACH_MB = 50;
+
+/** Fayl turi bo‘yicha (server baytlarni baribir qayta tekshiradi) va hajm chegarasi, MB. */
+function attachmentInfo(file: File): { kind: 'photo' | 'video' | 'document'; maxMb: number } | null {
+    const name = file.name.toLowerCase();
+    if (/\.(jpe?g|png|webp)$/.test(name)) return { kind: 'photo', maxMb: 10 };
+    if (name.endsWith('.mp4')) return { kind: 'video', maxMb: MAX_ATTACH_MB };
+    if (name.endsWith('.pdf')) return { kind: 'document', maxMb: 20 };
+    return null;
+}
+
+const KIND_ICON = { photo: ImageIcon, video: Film, document: FileText } as const;
 
 type Scope = (typeof SCOPES)[number];
 type BroadcastType = (typeof TYPES)[number];
@@ -53,24 +77,6 @@ interface Preview {
     reachable: number;
 }
 
-interface BroadcastRow {
-    id: number;
-    type: BroadcastType;
-    title: string | null;
-    preview: string;
-    audience: Audience;
-    audienceName: string;
-    createdAt: string;
-    total: number;
-    sent: number;
-    pending: number;
-    failed: number;
-    skipped: number;
-    status: 'SENDING' | 'DONE' | 'CANCELED';
-}
-
-const STATUS_TONE: Record<BroadcastRow['status'], StatusTone> = { SENDING: 'info', DONE: 'success', CANCELED: 'neutral' };
-
 function ClassSelect({ schoolId, value, onChange }: { schoolId: string; value: string; onChange: (value: string) => void }) {
     const { t } = useTranslation();
     const params = new URLSearchParams({ schoolId, academicYear: academicYearFor(todayInTashkent()) });
@@ -90,11 +96,10 @@ function ClassSelect({ schoolId, value, onChange }: { schoolId: string; value: s
 }
 
 /** Bosh administrator: ota-onalarga Telegram orqali e’lon va boshqa xabarlar. */
-export function BroadcastCard() {
+export function BroadcastForm() {
     const { t } = useTranslation();
     const { confirm, dialog } = useConfirm();
     const schools = useApiQuery<School[]>('/schools');
-    const history = useApiQuery<BroadcastRow[]>('/parent-notify/broadcasts');
 
     const [type, setType] = useState<BroadcastType>('ANNOUNCEMENT');
     const [scope, setScope] = useState<Scope>('ALL');
@@ -106,6 +111,13 @@ export function BroadcastCard() {
     const [texts, setTexts] = useState<Texts>({});
     const [preview, setPreview] = useState<Preview | null>(null);
     const [previewError, setPreviewError] = useState('');
+    const [buttonKind, setButtonKind] = useState<ButtonKind>('NONE');
+    const [buttonUrl, setButtonUrl] = useState('');
+    const [buttonLabels, setButtonLabels] = useState<Record<string, string>>({});
+    const [protect, setProtect] = useState(true);
+    const [file, setFile] = useState<File | null>(null);
+    const [fileError, setFileError] = useState('');
+    const fileInput = useRef<HTMLInputElement>(null);
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState('');
     const [success, setSuccess] = useState('');
@@ -140,10 +152,6 @@ export function BroadcastCard() {
         };
     }, [audience, t]);
 
-    // Yuborilayotgan xabar bo‘lsa, holat har 8 soniyada yangilanadi.
-    const sending = (history.data ?? []).some((item) => item.status === 'SENDING');
-    useInterval(history.retry, sending ? 8000 : null);
-
     function changeScope(next: string) {
         setScope(next as Scope);
         setPreview(null);
@@ -154,9 +162,41 @@ export function BroadcastCard() {
         setTexts((current) => ({ ...current, [language]: { title: current[language]?.title ?? '', body: current[language]?.body ?? '', [field]: value } }));
     }
 
+    const attachment = file ? attachmentInfo(file) : null;
+    const previewUrl = useMemo(() => (file && attachment?.kind === 'photo' ? URL.createObjectURL(file) : ''), [file, attachment?.kind]);
+    useEffect(() => () => {
+        if (previewUrl) URL.revokeObjectURL(previewUrl);
+    }, [previewUrl]);
+
+    function pickFile(next: File | undefined) {
+        setFileError('');
+        if (!next) return;
+        const info = attachmentInfo(next);
+        if (!info) return setFileError(t('parentAdmin.broadcast.attachType'));
+        if (next.size > info.maxMb * 1024 * 1024) return setFileError(t('parentAdmin.broadcast.attachSize', { max: info.maxMb }));
+        setFile(next);
+    }
+
+    function clearFile() {
+        setFile(null);
+        setFileError('');
+        if (fileInput.current) fileInput.current.value = '';
+    }
+
     const uzBody = texts.uz?.body?.trim() ?? '';
     const current = texts[language] ?? { title: '', body: '' };
-    const ready = Boolean(audience) && uzBody.length >= 3 && !busy && (preview?.reachable ?? 0) > 0;
+    const urlValid = isHttpsUrl(buttonUrl.trim());
+    const buttonValid = buttonKind === 'NONE' || (Boolean(buttonLabels.uz?.trim()) && (buttonKind === 'CABINET' || urlValid));
+    const ready = Boolean(audience) && uzBody.length >= 3 && buttonValid && !busy && (preview?.reachable ?? 0) > 0;
+
+    function buildButton() {
+        if (buttonKind === 'NONE') return null;
+        const labels: Record<string, string> = {};
+        for (const [code, value] of Object.entries(buttonLabels)) {
+            if (value.trim()) labels[code] = value.trim();
+        }
+        return buttonKind === 'URL' ? { kind: buttonKind, url: buttonUrl.trim(), labels } : { kind: buttonKind, labels };
+    }
 
     async function send() {
         if (!audience || !preview) return;
@@ -177,37 +217,33 @@ export function BroadcastCard() {
             for (const [code, value] of Object.entries(texts)) {
                 if (value.body.trim()) body[code] = { title: value.title.trim(), body: value.body.trim() };
             }
-            const created = await authorizedPost<BroadcastRow>('/parent-notify/broadcasts', { type, texts: body, audience });
+            const button = buildButton();
+            let payload: unknown = { type, texts: body, audience, button, protectContent: protect };
+            if (file) {
+                const form = new FormData();
+                form.append('type', type);
+                form.append('texts', JSON.stringify(body));
+                form.append('audience', JSON.stringify(audience));
+                if (button) form.append('button', JSON.stringify(button));
+                form.append('protectContent', String(protect));
+                form.append('file', file);
+                payload = form;
+            }
+            const created = await authorizedPost<{ total: number }>('/parent-notify/broadcasts', payload, file ? 180_000 : undefined);
             setSuccess(t('parentAdmin.broadcast.queued', { count: formatNumber(created.total) }));
             setTexts({});
             setLanguage('uz');
-            history.retry();
+            setButtonKind('NONE');
+            setButtonUrl('');
+            setButtonLabels({});
+            setProtect(true);
+            clearFile();
         } catch (err: unknown) {
             setError(err instanceof Error ? err.message : t('parentAdmin.failed'));
         } finally {
             setBusy(false);
         }
     }
-
-    async function cancel(item: BroadcastRow) {
-        const ok = await confirm({
-            title: t('parentAdmin.broadcast.cancelTitle'),
-            description: t('parentAdmin.broadcast.cancelText', { count: formatNumber(item.pending) }),
-            confirmLabel: t('parentAdmin.broadcast.cancel'),
-        });
-        if (!ok) return;
-        try {
-            await authorizedPost(`/parent-notify/broadcasts/${item.id}/cancel`, {});
-            history.retry();
-        } catch (err: unknown) {
-            setError(err instanceof Error ? err.message : t('parentAdmin.failed'));
-        }
-    }
-
-    const audienceLabel = (item: BroadcastRow) =>
-        item.audience.scope === 'ALL'
-            ? t('parentAdmin.broadcast.scopes.ALL')
-            : `${t(`parentAdmin.broadcast.scopes.${item.audience.scope}`)}: ${item.audienceName}`;
 
     return (
         <Card className="gap-4 p-4 sm:p-5">
@@ -286,28 +322,25 @@ export function BroadcastCard() {
             </div>
 
             <div className="space-y-3">
-                <div className="flex flex-wrap gap-1.5" role="tablist" aria-label={t('parentAdmin.broadcast.language')}>
+                <ToggleGroup
+                    type="single"
+                    variant="outline"
+                    size="sm"
+                    value={language}
+                    onValueChange={(next) => next && setLanguage(next)}
+                    aria-label={t('parentAdmin.broadcast.language')}
+                >
                     {LANGUAGES.map((item) => {
                         const filled = Boolean(texts[item.code]?.body?.trim());
                         return (
-                            <button
-                                key={item.code}
-                                type="button"
-                                role="tab"
-                                aria-selected={language === item.code}
-                                onClick={() => setLanguage(item.code)}
-                                className={cn(
-                                    'inline-flex h-8 items-center gap-1.5 rounded-full border px-3 text-xs font-semibold transition-colors',
-                                    language === item.code ? 'border-primary bg-primary text-primary-foreground' : 'bg-card hover:bg-muted',
-                                )}
-                            >
+                            <ToggleGroupItem key={item.code} value={item.code}>
                                 {item.label}
                                 {filled && <span aria-hidden="true" className="size-1.5 rounded-full bg-success" />}
                                 {item.code === 'uz' && <span aria-hidden="true">*</span>}
-                            </button>
+                            </ToggleGroupItem>
                         );
                     })}
-                </div>
+                </ToggleGroup>
                 <p className="text-xs leading-5 text-muted-foreground">{t('parentAdmin.broadcast.languageHint')}</p>
                 <Field label={t('parentAdmin.broadcast.subject')} htmlFor="broadcast-title">
                     <Input
@@ -331,6 +364,78 @@ export function BroadcastCard() {
                         onChange={(event) => setField('body', event.target.value)}
                     />
                 </Field>
+                <Field label={t('parentAdmin.broadcast.button')} htmlFor="broadcast-button-kind" hint={t('parentAdmin.broadcast.buttonHint')}>
+                    <SelectField
+                        id="broadcast-button-kind"
+                        value={buttonKind}
+                        onValueChange={(value) => setButtonKind(value as ButtonKind)}
+                        options={BUTTON_KINDS.map((value) => ({ value, label: t(`parentAdmin.broadcast.buttonKinds.${value}`) }))}
+                        aria-label={t('parentAdmin.broadcast.button')}
+                    />
+                </Field>
+                {buttonKind !== 'NONE' && (
+                    <Field label={t('parentAdmin.broadcast.buttonLabel')} htmlFor="broadcast-button-label" required={language === 'uz'}>
+                        <Input
+                            id="broadcast-button-label"
+                            value={buttonLabels[language] ?? ''}
+                            maxLength={MAX_BUTTON_LABEL}
+                            onChange={(event) => setButtonLabels((current) => ({ ...current, [language]: event.target.value }))}
+                        />
+                    </Field>
+                )}
+                {buttonKind === 'URL' && (
+                    <Field
+                        label={t('parentAdmin.broadcast.buttonUrl')}
+                        htmlFor="broadcast-button-url"
+                        required
+                        hint={buttonUrl && !urlValid ? t('parentAdmin.broadcast.buttonUrlInvalid') : t('parentAdmin.broadcast.buttonUrlHint')}
+                    >
+                        <Input id="broadcast-button-url" type="url" inputMode="url" placeholder="https://" value={buttonUrl} onChange={(event) => setButtonUrl(event.target.value)} />
+                    </Field>
+                )}
+            </div>
+
+            <div className="space-y-2">
+                <input
+                    ref={fileInput}
+                    type="file"
+                    accept={ATTACH_ACCEPT}
+                    className="sr-only"
+                    tabIndex={-1}
+                    aria-label={t('parentAdmin.broadcast.attach')}
+                    onChange={(event) => pickFile(event.target.files?.[0])}
+                />
+                {file && attachment ? (
+                    <div className="flex items-center gap-3 rounded-xl border bg-muted/30 p-2">
+                        {previewUrl ? (
+                            <img src={previewUrl} alt="" className="size-14 rounded-lg object-cover" />
+                        ) : (
+                            <span className="grid size-14 place-items-center rounded-lg bg-muted text-muted-foreground">
+                                {(() => {
+                                    const Icon = KIND_ICON[attachment.kind];
+                                    return <Icon aria-hidden="true" className="size-6" />;
+                                })()}
+                            </span>
+                        )}
+                        <div className="min-w-0 flex-1">
+                            <p className="truncate text-sm font-medium">{file.name}</p>
+                            <p className="text-xs text-muted-foreground">
+                                {t(`parentAdmin.broadcast.kinds.${attachment.kind}`)} · {(file.size / 1024 / 1024).toFixed(1)} MB
+                            </p>
+                        </div>
+                        <Button type="button" size="icon" variant="ghost" aria-label={t('parentAdmin.broadcast.attachRemove')} onClick={clearFile}>
+                            <X aria-hidden="true" />
+                        </Button>
+                    </div>
+                ) : (
+                    <Button type="button" variant="outline" size="sm" onClick={() => fileInput.current?.click()}>
+                        <Paperclip aria-hidden="true" />
+                        {t('parentAdmin.broadcast.attach')}
+                    </Button>
+                )}
+                <p className="text-xs leading-5 text-muted-foreground">{t('parentAdmin.broadcast.attachHint')}</p>
+                {file && <p className="text-xs leading-5 text-muted-foreground">{t('parentAdmin.broadcast.attachCaption')}</p>}
+                {fileError && <p role="alert" className="text-sm text-destructive">{fileError}</p>}
             </div>
 
             <div className="space-y-1 rounded-xl border bg-muted/40 p-3 text-sm">
@@ -358,64 +463,26 @@ export function BroadcastCard() {
             </div>
 
             {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
-            {success && <p role="status" className="text-sm font-medium text-success">{success}</p>}
+            {success && (
+                <p role="status" className="text-sm font-medium text-success">
+                    {success} {t('parentAdmin.broadcast.seeLog')}
+                </p>
+            )}
+            <div className="flex items-start gap-3 rounded-xl border p-3">
+                <Checkbox id="broadcast-protect" checked={protect} onCheckedChange={(value) => setProtect(value === true)} className="mt-0.5" />
+                <div className="space-y-0.5">
+                    <Label htmlFor="broadcast-protect" className="text-sm font-semibold">
+                        {t('parentAdmin.broadcast.protect')}
+                    </Label>
+                    <p className="text-xs leading-5 text-muted-foreground">{t('parentAdmin.broadcast.protectHint')}</p>
+                </div>
+            </div>
+
             <div className="flex justify-end">
                 <Button type="button" disabled={!ready} onClick={() => void send()}>
                     <Send aria-hidden="true" />
                     {t('parentAdmin.broadcast.send')}
                 </Button>
-            </div>
-
-            <div className="space-y-2 border-t pt-4">
-                <h3 className="text-sm font-bold">{t('parentAdmin.broadcast.history')}</h3>
-                {history.data && history.data.length === 0 ? (
-                    <p className="text-sm text-muted-foreground">{t('parentAdmin.broadcast.historyEmpty')}</p>
-                ) : (
-                    <div className="overflow-x-auto rounded-xl border">
-                        <Table>
-                            <TableHeader>
-                                <TableRow>
-                                    <TableHead className="pl-4">{t('parentAdmin.broadcast.type')}</TableHead>
-                                    <TableHead>{t('parentAdmin.broadcast.audience')}</TableHead>
-                                    <TableHead>{t('parentAdmin.broadcast.progress')}</TableHead>
-                                    <TableHead>{t('parentAdmin.broadcast.statusLabel')}</TableHead>
-                                    <TableHead className="pr-4" />
-                                </TableRow>
-                            </TableHeader>
-                            <TableBody>
-                                {(history.data ?? []).map((item) => (
-                                    <TableRow key={item.id}>
-                                        <TableCell className="max-w-72 pl-4">
-                                            <p className="font-semibold">{t(`parentAdmin.broadcast.types.${item.type}`)}</p>
-                                            <p className="truncate text-xs text-muted-foreground">{item.title || item.preview}</p>
-                                            <p className="text-xs text-muted-foreground">{formatDateTime(item.createdAt)}</p>
-                                        </TableCell>
-                                        <TableCell className="text-sm">{audienceLabel(item)}</TableCell>
-                                        <TableCell className="text-sm whitespace-nowrap">
-                                            {formatNumber(item.sent)} / {formatNumber(item.total)}
-                                            {item.failed > 0 && (
-                                                <span className="ml-1 text-xs text-destructive">
-                                                    ({t('parentAdmin.broadcast.failedCount', { count: item.failed })})
-                                                </span>
-                                            )}
-                                        </TableCell>
-                                        <TableCell>
-                                            <StatusBadge tone={STATUS_TONE[item.status]}>{t(`parentAdmin.broadcast.status.${item.status}`)}</StatusBadge>
-                                        </TableCell>
-                                        <TableCell className="pr-4 text-right">
-                                            {item.status === 'SENDING' && (
-                                                <Button type="button" size="sm" variant="outline" onClick={() => void cancel(item)}>
-                                                    <XCircle aria-hidden="true" />
-                                                    {t('parentAdmin.broadcast.cancel')}
-                                                </Button>
-                                            )}
-                                        </TableCell>
-                                    </TableRow>
-                                ))}
-                            </TableBody>
-                        </Table>
-                    </div>
-                )}
             </div>
         </Card>
     );

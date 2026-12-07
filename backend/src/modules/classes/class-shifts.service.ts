@@ -11,10 +11,20 @@ import { SchoolClass } from './school-class.entity';
 import { SchoolClassShift } from './school-class-shift.entity';
 import { SchoolShiftsService } from './school-shifts.service';
 import { assertSchoolAccess, todayInTashkent } from './school-access';
+import { DashboardStatsQueue } from '../dashboard/dashboard-stats.queue';
 import {
   AssignClassShiftDto,
   AssignClassShiftsDto,
 } from './dto/assign-class-shifts.dto';
+
+/** Smenani shuncha kun oldingi sanadan boshlab belgilash mumkin (kechikish va statistika qayta hisoblanadi). */
+export const MAX_BACKFILL_DAYS = 120;
+
+function addDays(date: string, days: number): string {
+  const value = new Date(`${date}T00:00:00Z`);
+  value.setUTCDate(value.getUTCDate() + days);
+  return value.toISOString().slice(0, 10);
+}
 
 export interface CurrentClassShift {
   code: number;
@@ -79,15 +89,16 @@ export class ClassShiftsService {
     @InjectDataSource()
     private readonly dataSource: DataSource,
     private readonly schoolShifts: SchoolShiftsService,
+    private readonly statsQueue: DashboardStatsQueue,
   ) {}
 
   private resolveStartDate(value: string | undefined): string {
     const today = todayInTashkent();
     const startDate = value ?? today;
 
-    if (startDate < today) {
+    if (startDate < addDays(today, -MAX_BACKFILL_DAYS)) {
       throw new BadRequestException(
-        'O‘tgan sanadan smena belgilash mumkin emas',
+        `Smenani ko‘pi bilan ${MAX_BACKFILL_DAYS} kun oldingi sanadan boshlab belgilash mumkin`,
       );
     }
 
@@ -152,57 +163,98 @@ export class ClassShiftsService {
   async assignMany(dto: AssignClassShiftsDto, user: AuthenticatedUser) {
     const startDate = this.resolveStartDate(dto.startDate);
 
-    return this.dataSource.transaction('READ COMMITTED', async (manager) => {
-      const classes = await this.loadClasses(manager, dto.classIds, user, true);
-
-      const shiftIdBySchool = new Map<number, number>();
-
-      for (const schoolId of new Set(classes.map((item) => item.schoolId))) {
-        const shift = await this.schoolShifts.ensureShift(
+    const result = await this.dataSource.transaction(
+      'READ COMMITTED',
+      async (manager) => {
+        const classes = await this.loadClasses(
           manager,
-          schoolId,
-          dto.shiftCode,
-        );
-        shiftIdBySchool.set(schoolId, shift.id);
-      }
-
-      const repository = manager.getRepository(SchoolClassShift);
-
-      // Barcha sinflar tarixi bitta so‘rovda.
-      const rows = await repository.find({
-        where: { classId: In(dto.classIds) },
-        order: { startDate: 'ASC', id: 'ASC' },
-      });
-
-      const toSave: SchoolClassShift[] = [];
-      const toCreate: Partial<SchoolClassShift>[] = [];
-
-      for (const schoolClass of classes) {
-        const result = applyAssignment(
-          rows.filter((row) => row.classId === schoolClass.id),
-          schoolClass.id,
-          shiftIdBySchool.get(schoolClass.schoolId)!,
-          startDate,
+          dto.classIds,
+          user,
+          true,
         );
 
-        toSave.push(...result.save);
-        if (result.create) toCreate.push(result.create);
-      }
+        const shiftIdBySchool = new Map<number, number>();
 
-      // Avval eski intervallar yopiladi, keyin yangilari qo‘shiladi.
-      if (toSave.length > 0) await repository.save(toSave);
-      if (toCreate.length > 0) await repository.insert(toCreate);
+        for (const schoolId of new Set(classes.map((item) => item.schoolId))) {
+          const shift = await this.schoolShifts.ensureShift(
+            manager,
+            schoolId,
+            dto.shiftCode,
+          );
+          shiftIdBySchool.set(schoolId, shift.id);
+        }
 
-      return {
-        shiftCode: dto.shiftCode,
-        startDate,
-        requested: classes.length,
-        changed: new Set([
+        const repository = manager.getRepository(SchoolClassShift);
+
+        // Barcha sinflar tarixi bitta so‘rovda.
+        const rows = await repository.find({
+          where: { classId: In(dto.classIds) },
+          order: { startDate: 'ASC', id: 'ASC' },
+        });
+
+        const toSave: SchoolClassShift[] = [];
+        const toCreate: Partial<SchoolClassShift>[] = [];
+
+        for (const schoolClass of classes) {
+          const result = applyAssignment(
+            rows.filter((row) => row.classId === schoolClass.id),
+            schoolClass.id,
+            shiftIdBySchool.get(schoolClass.schoolId)!,
+            startDate,
+          );
+
+          toSave.push(...result.save);
+          if (result.create) toCreate.push(result.create);
+        }
+
+        // Avval eski intervallar yopiladi, keyin yangilari qo‘shiladi.
+        if (toSave.length > 0) await repository.save(toSave);
+        if (toCreate.length > 0) await repository.insert(toCreate);
+
+        const changedClassIds = new Set([
           ...toSave.map((row) => row.classId),
           ...toCreate.map((row) => row.classId!),
-        ]).size,
-      };
-    });
+        ]);
+
+        return {
+          shiftCode: dto.shiftCode,
+          startDate,
+          requested: classes.length,
+          changed: changedClassIds.size,
+          schoolIds: [
+            ...new Set(
+              classes
+                .filter((item) => changedClassIds.has(item.id))
+                .map((item) => item.schoolId),
+            ),
+          ],
+        };
+      },
+    );
+
+    // O‘tgan sanadan belgilangan bo‘lsa: o‘sha kunlar kechikish statistikasi qayta hisoblanadi.
+    const today = todayInTashkent();
+    let recalculatedDays = 0;
+    if (startDate < today && result.schoolIds.length > 0) {
+      const dates: string[] = [];
+      for (let d = startDate; d <= today; d = addDays(d, 1)) dates.push(d);
+      recalculatedDays = dates.length;
+      await this.statsQueue.mark(
+        result.schoolIds.flatMap((schoolId) =>
+          dates.map((date) => ({ schoolId, date })),
+        ),
+        30_000,
+      );
+    }
+
+    const { schoolIds, ...summary } = result;
+    return {
+      ...summary,
+      recalculated: {
+        schools: startDate < today ? schoolIds.length : 0,
+        days: recalculatedDays,
+      },
+    };
   }
 
   /** Berilgan sanadagi sinflar smenasi — bitta so‘rovda. */

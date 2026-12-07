@@ -18,6 +18,8 @@ export interface UsersFilterValues {
     regionId: string;
     districtId: string;
     schoolId: string;
+    security: '' | 'never' | 'inactive30' | 'tempPassword';
+    telegram: '' | 'linked' | 'notLinked';
 }
 
 interface Props {
@@ -145,6 +147,33 @@ export function UsersFilters({ value, onChange, onReset }: Props) {
                         options={[
                             { value: 'true', label: t('users.active') },
                             { value: 'false', label: t('users.blocked') },
+                        ]}
+                    />
+                </Field>
+
+                <Field htmlFor={`${id}-security`} label={t('users.filters.security')}>
+                    <SelectField
+                        id={`${id}-security`}
+                        value={value.security}
+                        onValueChange={(next) => update({ security: next as UsersFilterValues['security'] })}
+                        emptyOption={t('users.filters.allLogins')}
+                        options={[
+                            { value: 'never', label: t('users.stats.never') },
+                            { value: 'inactive30', label: t('users.stats.inactive30') },
+                            { value: 'tempPassword', label: t('users.stats.tempPassword') },
+                        ]}
+                    />
+                </Field>
+
+                <Field htmlFor={`${id}-telegram`} label={t('users.filters.telegram')}>
+                    <SelectField
+                        id={`${id}-telegram`}
+                        value={value.telegram}
+                        onValueChange={(next) => update({ telegram: next as UsersFilterValues['telegram'] })}
+                        emptyOption={t('users.filters.allTelegram')}
+                        options={[
+                            { value: 'linked', label: t('users.telegram.linked') },
+                            { value: 'notLinked', label: t('users.telegram.notLinked') },
                         ]}
                     />
                 </Field>

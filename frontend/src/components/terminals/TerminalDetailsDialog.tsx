@@ -33,6 +33,7 @@ import type { Terminal } from '@/types/terminal';
 import { CheckTerminalButton } from './CheckTerminalButton';
 import { TerminalCompare } from './TerminalCompare';
 import { TerminalDeviceData } from './TerminalDeviceData';
+import { FaceAiDetailsDialog } from './faceai/FaceAiDetailsDialog';
 import { TerminalDiagnoseButton } from './TerminalDiagnoseButton';
 import { TerminalErrorLog } from './TerminalErrorLog';
 import { TerminalStatusSummary } from './TerminalStatusSummary';
@@ -73,7 +74,7 @@ function InfoRow({ label, children, mono }: { label: string; children: ReactNode
     );
 }
 
-function PersonsSummary({ terminalId }: { terminalId: number }) {
+function PersonsSummary({ terminalId, compare = true }: { terminalId: number; compare?: boolean }) {
     const { t } = useTranslation();
     const preview = useApiQuery<PersonsPreview>(`/terminals/${terminalId}/person-sync/preview`);
     return (
@@ -117,7 +118,7 @@ function PersonsSummary({ terminalId }: { terminalId: number }) {
                 )}
             </section>
 
-            <TerminalCompare terminalId={terminalId} disabled={preview.loading || !preview.data} />
+            {compare && <TerminalCompare terminalId={terminalId} disabled={preview.loading || !preview.data} />}
         </div>
     );
 }
@@ -132,9 +133,10 @@ interface Props {
     onArchiveAction: (terminal: Terminal) => void;
 }
 
-export function TerminalDetailsDialog({ terminal, canManage, now, onClose, onChanged, onEdit, onArchiveAction }: Props) {
+function HikvisionDetailsDialog({ terminal, canManage, now, onClose, onChanged, onEdit, onArchiveAction }: Props) {
     const { t } = useTranslation();
     const archived = isArchived(terminal);
+    const faceAi = terminal.brand === 'FACEAI';
     const connection = connectionBadge(terminal, t);
     const system = systemBadge(terminal, t);
     const sync = syncInfo(terminal, now, t);
@@ -205,7 +207,7 @@ export function TerminalDetailsDialog({ terminal, canManage, now, onClose, onCha
                             {terminal.eventSource === 'PUSH' && !archived && (
                                 <TerminalPushPanel terminal={terminal} canManage={canManage} onChanged={onChanged} />
                             )}
-                            {terminal.eventSource === 'PUSH' && !archived && isSuperAdmin && <TerminalEventBackfill terminalId={terminal.id} />}
+                            {terminal.eventSource === 'PUSH' && terminal.brand !== 'FACEAI' && !archived && isSuperAdmin && <TerminalEventBackfill terminalId={terminal.id} />}
                             <div className="grid gap-4 md:grid-cols-2">
                                 <InfoList title={t('terminals.details.device')}>
                                     <InfoRow label={t('terminals.details.address')} mono>
@@ -249,8 +251,8 @@ export function TerminalDetailsDialog({ terminal, canManage, now, onClose, onCha
                                         <p className="mt-1 text-xs text-muted-foreground">{t('terminals.details.actionsHint')}</p>
                                     </div>
                                     <div className={cn('grid items-start gap-3', !terminal.syncStartAt && terminal.eventSource === 'POLLING' && 'md:grid-cols-2')}>
-                                        <CheckTerminalButton terminalId={terminal.id} />
-                                        {isSuperAdmin && <TerminalDiagnoseButton terminalId={terminal.id} />}
+                                        {!faceAi && <CheckTerminalButton terminalId={terminal.id} />}
+                                        {!faceAi && isSuperAdmin && <TerminalDiagnoseButton terminalId={terminal.id} />}
                                         {!terminal.syncStartAt && terminal.eventSource === 'POLLING' && (
                                             <StartTerminalSyncForm
                                                 terminalId={terminal.id}
@@ -265,7 +267,7 @@ export function TerminalDetailsDialog({ terminal, canManage, now, onClose, onCha
                                 </section>
                             )}
 
-                            {showDiagnostics && terminal.isActive && (
+                            {showDiagnostics && terminal.isActive && !faceAi && (
                                 <section className="space-y-3 rounded-xl border border-destructive/30 bg-destructive/5 p-4">
                                     <div>
                                         <h3 className="text-sm font-semibold text-destructive">
@@ -286,8 +288,8 @@ export function TerminalDetailsDialog({ terminal, canManage, now, onClose, onCha
 
                         {!archived && (
                             <TabsContent value="persons" className="space-y-4">
-                                <TerminalDeviceData terminalId={terminal.id} />
-                                <PersonsSummary terminalId={terminal.id} />
+                                {!faceAi && <TerminalDeviceData terminalId={terminal.id} />}
+                                <PersonsSummary terminalId={terminal.id} compare={!faceAi} />
                             </TabsContent>
                         )}
 
@@ -298,7 +300,7 @@ export function TerminalDetailsDialog({ terminal, canManage, now, onClose, onCha
                                     <TerminalSyncHistory terminalId={terminal.id} />
                                 </div>
                                 <TerminalErrorLog terminalId={terminal.id} />
-                                <TerminalPhotoStats terminalId={terminal.id} canManage={canManage} />
+                                {!faceAi && <TerminalPhotoStats terminalId={terminal.id} canManage={canManage} />}
                             </TabsContent>
                         )}
                     </div>
@@ -331,4 +333,9 @@ export function TerminalDetailsDialog({ terminal, canManage, now, onClose, onCha
             </DialogContent>
         </Dialog>
     );
+}
+
+/** FaceAI kamerasi o‘z oynasiga ega; Hikvision terminallari eski oynada qoladi. */
+export function TerminalDetailsDialog(props: Props) {
+    return props.terminal.brand === 'FACEAI' ? <FaceAiDetailsDialog {...props} /> : <HikvisionDetailsDialog {...props} />;
 }

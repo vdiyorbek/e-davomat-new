@@ -396,8 +396,8 @@ export class AnnouncementsService {
               JOIN persons p ON p.id = m.personId AND p.deletedAt IS NULL
               JOIN schools s ON s.id = m.schoolId
               JOIN districts d ON d.id = s.districtId
-             WHERE m.type = 'STUDENT' AND m.startDate <= CURDATE()
-               AND (m.endDate IS NULL OR m.endDate > CURDATE())
+             WHERE m.type = 'STUDENT' AND m.startDate <= DATE(DATE_ADD(UTC_TIMESTAMP(), INTERVAL 5 HOUR))
+               AND (m.endDate IS NULL OR m.endDate > DATE(DATE_ADD(UTC_TIMESTAMP(), INTERVAL 5 HOUR)))
                ${schoolId ? 'AND s.id = ?' : '{SCOPE}'}
              GROUP BY s.id, s.name, d.name`;
   }

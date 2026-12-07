@@ -40,20 +40,20 @@ export function SyncHistoryPage() {
                 onValueChange={(next) => setSearchParams(next === 'events' ? {} : { tab: next })}
                 className="gap-5"
             >
-                <TabsList className="h-auto w-full flex-wrap sm:h-11 sm:w-fit sm:flex-nowrap">
-                    <TabsTrigger value="events" className="px-4">
+                <TabsList className="grid h-auto w-full grid-cols-2 gap-1 overflow-visible sm:flex sm:h-11 sm:w-fit sm:flex-nowrap sm:overflow-x-auto">
+                    <TabsTrigger value="events" className="h-auto min-h-10 min-w-0 justify-center px-2 py-1.5 text-center text-[13px] leading-tight whitespace-normal sm:h-full sm:px-4 sm:text-sm sm:whitespace-nowrap">
                         <CalendarClock aria-hidden="true" />
                         {t('syncHistory.tabs.events')}
                     </TabsTrigger>
-                    <TabsTrigger value="push" className="px-4">
+                    <TabsTrigger value="push" className="h-auto min-h-10 min-w-0 justify-center px-2 py-1.5 text-center text-[13px] leading-tight whitespace-normal sm:h-full sm:px-4 sm:text-sm sm:whitespace-nowrap">
                         <RadioTower aria-hidden="true" />
                         {t('syncHistory.tabs.push')}
                     </TabsTrigger>
-                    <TabsTrigger value="persons" className="px-4">
+                    <TabsTrigger value="persons" className="h-auto min-h-10 min-w-0 justify-center px-2 py-1.5 text-center text-[13px] leading-tight whitespace-normal sm:h-full sm:px-4 sm:text-sm sm:whitespace-nowrap">
                         <Users aria-hidden="true" />
                         {t('syncHistory.tabs.persons')}
                     </TabsTrigger>
-                    <TabsTrigger value="clears" className="px-4">
+                    <TabsTrigger value="clears" className="h-auto min-h-10 min-w-0 justify-center px-2 py-1.5 text-center text-[13px] leading-tight whitespace-normal sm:h-full sm:px-4 sm:text-sm sm:whitespace-nowrap">
                         <Eraser aria-hidden="true" />
                         {t('syncHistory.tabs.clears')}
                     </TabsTrigger>

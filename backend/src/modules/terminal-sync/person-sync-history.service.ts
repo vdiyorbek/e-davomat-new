@@ -201,6 +201,78 @@ export class PersonSyncHistoryService {
     });
   }
 
+  /** Yozuv to‘xtatilganmi (navbatdagi vazifa uni ishlamasdan o‘tkazib yuboradi). */
+  async isCancelled(itemId: string): Promise<boolean> {
+    const item = await this.items.findOne({
+      where: { id: itemId },
+      select: { id: true, status: true },
+    });
+    return item?.status === Status.CANCELLED;
+  }
+
+  /**
+   * Topshiriqni to‘xtatadi: boshlanmagan (PENDING/QUEUED) yozuvlar bekor qilinadi,
+   * hozir bajarilayotganlari tugaguncha davom etadi. Bekor qilingan QUEUED
+   * yozuvlarning `jobId`lari qaytariladi (navbatdan olib tashlash uchun).
+   */
+  async cancelBatch(
+    batchId: string,
+  ): Promise<{ cancelled: number; running: number; jobIds: string[] } | null> {
+    return this.batches.manager.transaction(
+      'READ COMMITTED',
+      async (manager) => {
+        const batch = await manager
+          .getRepository(PersonSyncBatch)
+          .createQueryBuilder('batch')
+          .setLock('pessimistic_write')
+          .where('batch.id = :batchId', { batchId })
+          .getOne();
+
+        if (
+          !batch ||
+          ![
+            PersonSyncBatchStatus.QUEUED,
+            PersonSyncBatchStatus.RUNNING,
+          ].includes(batch.status)
+        ) {
+          return null;
+        }
+
+        const itemRepository = manager.getRepository(PersonSyncBatchItem);
+        const queued = await itemRepository.find({
+          where: { batchId, status: Status.QUEUED },
+          select: { id: true, jobId: true },
+        });
+
+        const result = await itemRepository
+          .createQueryBuilder()
+          .update(PersonSyncBatchItem)
+          .set({
+            status: Status.CANCELLED,
+            errorCode: 'CANCELLED',
+            finishedAt: new Date(),
+          })
+          .where('batchId = :batchId AND status IN (:...statuses)', {
+            batchId,
+            statuses: [Status.PENDING, Status.QUEUED],
+          })
+          .execute();
+
+        const running = await itemRepository.count({
+          where: { batchId, status: Status.RUNNING },
+        });
+
+        await this.refreshBatchLocked(manager, batch);
+
+        return {
+          cancelled: result.affected ?? 0,
+          running,
+          jobIds: queued.map((item) => item.jobId).filter(Boolean) as string[],
+        };
+      },
+    );
+  }
+
   async refreshBatch(batchId: string): Promise<void> {
     await this.batches.manager.transaction(
       'READ COMMITTED',
@@ -261,8 +333,9 @@ export class PersonSyncHistoryService {
     const skipped = get(Status.SKIPPED);
     const failed = get(Status.FAILED);
     const uncertain = get(Status.UNCERTAIN);
+    const cancelled = get(Status.CANCELLED);
 
-    const finished = success + skipped + failed + uncertain;
+    const finished = success + skipped + failed + uncertain + cancelled;
 
     const allFinished = total === 0 || finished === total;
 
@@ -271,9 +344,11 @@ export class PersonSyncHistoryService {
 
     if (allFinished) {
       status =
-        failed > 0 || uncertain > 0
-          ? PersonSyncBatchStatus.PARTIAL
-          : PersonSyncBatchStatus.COMPLETED;
+        cancelled > 0
+          ? PersonSyncBatchStatus.CANCELLED
+          : failed > 0 || uncertain > 0
+            ? PersonSyncBatchStatus.PARTIAL
+            : PersonSyncBatchStatus.COMPLETED;
 
       finishedAt = batch.finishedAt ?? new Date();
     } else if (running > 0) {

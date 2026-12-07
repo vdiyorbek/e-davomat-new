@@ -5,6 +5,7 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
+import { normalizeUserPhone } from '../users/user-phone';
 import { DataSource, QueryFailedError } from 'typeorm';
 
 import type { AuthenticatedUser } from '../auth/interfaces/authenticated-request.interface';
@@ -187,6 +188,12 @@ export class UserPersonLinksService {
           );
 
           user.role = targetRole;
+          // Akkauntda raqam bo‘lmasa, shaxs kartochkasidagi raqam ko‘chiriladi.
+          const personPhone = normalizeUserPhone(person.phoneNumber);
+          if (!user.phoneKey && personPhone) {
+            user.phoneNumber = personPhone.phoneNumber;
+            user.phoneKey = personPhone.phoneKey;
+          }
           await manager.save(User, user);
 
           return {

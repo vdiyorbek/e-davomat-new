@@ -3,6 +3,7 @@ import { KeyRound, Loader2, RefreshCw, Save, Trash2, Webhook } from 'lucide-reac
 import { useTranslation } from 'react-i18next';
 
 import { useConfirm } from '@/components/common/ConfirmDialog';
+import { Field } from '@/components/common/Field';
 import { ErrorState, LoadingState } from '@/components/common/states';
 import { StatusBadge } from '@/components/common/StatusBadge';
 import { Button } from '@/components/ui/button';
@@ -129,14 +130,12 @@ export function TelegramConfigCard() {
                     </dl>
 
                     <div className="grid gap-3 sm:grid-cols-2">
-                        <label className="space-y-1.5 text-sm">
-                            <span className="text-xs font-medium text-muted-foreground">{t('systemSettings.telegram.newToken')}</span>
-                            <Input type="password" autoComplete="off" spellCheck={false} placeholder="123456:ABC…" value={token} onChange={(event) => setToken(event.target.value)} />
-                        </label>
-                        <label className="space-y-1.5 text-sm">
-                            <span className="text-xs font-medium text-muted-foreground">{t('systemSettings.telegram.publicUrl')}</span>
-                            <Input type="url" autoComplete="off" spellCheck={false} placeholder="https://davomat.example.uz" value={url} onChange={(event) => setUrlDraft(event.target.value)} />
-                        </label>
+                        <Field label={t('systemSettings.telegram.newToken')} htmlFor="telegram-token">
+                            <Input id="telegram-token" type="password" autoComplete="off" spellCheck={false} placeholder="123456:ABC…" value={token} onChange={(event) => setToken(event.target.value)} />
+                        </Field>
+                        <Field label={t('systemSettings.telegram.publicUrl')} htmlFor="telegram-url">
+                            <Input id="telegram-url" type="url" autoComplete="off" spellCheck={false} placeholder="https://davomat.example.uz" value={url} onChange={(event) => setUrlDraft(event.target.value)} />
+                        </Field>
                     </div>
                     <p className="text-xs text-muted-foreground">{t('systemSettings.telegram.hint')}</p>
 

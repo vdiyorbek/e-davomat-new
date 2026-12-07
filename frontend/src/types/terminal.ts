@@ -1,5 +1,6 @@
 export type TerminalDirection = "IN" | "OUT";
 export type TerminalProtocol = "HTTP" | "HTTPS";
+export type TerminalBrand = "HIKVISION" | "FACEAI";
 /** PUSH — terminal o‘zi yuboradi; POLLING — server so‘raydi. */
 export type TerminalEventSource = "PUSH" | "POLLING";
 
@@ -9,6 +10,7 @@ export interface Terminal {
   schoolId: number;
   direction: TerminalDirection;
   protocol: TerminalProtocol;
+  brand: TerminalBrand;
   host: string;
   port: number;
   username: string;
@@ -59,6 +61,7 @@ export interface CreateTerminalInput {
   schoolId: number;
   direction: TerminalDirection;
   protocol: TerminalProtocol;
+  brand?: TerminalBrand;
   host: string;
   port: number;
   username: string;
@@ -116,8 +119,9 @@ export interface TerminalsSummary {
   disabled: number;
   archived: number;
   syncDelayed: number;
+  problem: number;
   checkedAt: string;
 }
 
 /** Ko‘rsatkich kartasi bosilganda qo‘llanadigan holat filtri. */
-export type TerminalStatusFilter = "" | "ONLINE" | "OFFLINE" | "DELAYED";
+export type TerminalStatusFilter = "" | "ONLINE" | "OFFLINE" | "DELAYED" | "PROBLEM";

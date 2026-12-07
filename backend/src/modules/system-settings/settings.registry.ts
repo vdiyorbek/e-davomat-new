@@ -6,7 +6,14 @@
  * Parollar, kalitlar va manzillar bu yerga KIRMAYDI — ular faqat .env'da turadi.
  */
 export type SettingGroup =
-  'photos' | 'push' | 'lag' | 'live' | 'calendar' | 'events';
+  | 'photos'
+  | 'push'
+  | 'lag'
+  | 'live'
+  | 'calendar'
+  | 'events'
+  | 'telegram'
+  | 'sync';
 export type SettingValue = number | boolean;
 
 export interface SettingDefinition {
@@ -29,6 +36,88 @@ const envBoolDefaultTrue = (name: string) => () =>
   process.env[name] !== 'false';
 
 export const SETTINGS: SettingDefinition[] = [
+  // — Telegram orqali kirish —
+  {
+    key: 'telegramLoginSuperAdmin',
+    group: 'telegram',
+    type: 'bool',
+    getDefault: () => false,
+  },
+  // — Ota-onalarga xabar yuborish —
+  {
+    key: 'parentSendConcurrency',
+    group: 'telegram',
+    type: 'int',
+    min: 1,
+    max: 20,
+    unit: 'count',
+    getDefault: () => envInt('PARENT_SEND_CONCURRENCY', 8),
+  },
+  {
+    key: 'parentLeaveHoldMinutes',
+    group: 'telegram',
+    type: 'int',
+    min: 1,
+    max: 120,
+    unit: 'minutes',
+    getDefault: () => 15,
+  },
+  {
+    key: 'parentEarlyLeaveMinutes',
+    group: 'telegram',
+    type: 'int',
+    min: 0,
+    max: 180,
+    unit: 'minutes',
+    getDefault: () => 20,
+  },
+  // — Ota-ona farzandini rasm orqali ulashi (yuz tanish, serverning o‘zida) —
+  {
+    key: 'faceLinkEnabled',
+    group: 'telegram',
+    type: 'bool',
+    getDefault: () => false,
+  },
+  {
+    key: 'faceLinkMinScore',
+    group: 'telegram',
+    type: 'int',
+    min: 10,
+    max: 99,
+    getDefault: () => 35,
+  },
+  {
+    key: 'faceLinkMinGap',
+    group: 'telegram',
+    type: 'int',
+    min: 0,
+    max: 50,
+    getDefault: () => 6,
+  },
+  {
+    key: 'faceLinkShowList',
+    group: 'telegram',
+    type: 'bool',
+    getDefault: () => true,
+  },
+  {
+    key: 'faceLinkListMin',
+    group: 'telegram',
+    type: 'int',
+    min: 5,
+    max: 90,
+    getDefault: () => 20,
+  },
+  // — Terminalga shaxs yuklash —
+  {
+    key: 'personSyncConcurrency',
+    group: 'sync',
+    type: 'int',
+    min: 1,
+    max: 20,
+    unit: 'count',
+    getDefault: () => envInt('PERSON_SYNC_CONCURRENCY', 3),
+  },
   // — Rasmlar —
   {
     key: 'photosConcurrency',

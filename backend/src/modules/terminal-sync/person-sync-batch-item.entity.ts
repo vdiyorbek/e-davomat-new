@@ -15,6 +15,7 @@ export enum PersonSyncBatchItemStatus {
   SKIPPED = 'SKIPPED',
   FAILED = 'FAILED',
   UNCERTAIN = 'UNCERTAIN',
+  CANCELLED = 'CANCELLED',
 }
 
 @Entity('person_sync_batch_items')

@@ -13,6 +13,7 @@ import { mkdir, unlink, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { Terminal } from '../terminals/terminal.entity';
 import { TerminalCryptoService } from '../terminals/terminal-crypto.service';
+import { DIGEST_REJECTED_MESSAGE } from '../terminals/helpers/digest-auth';
 import {
   HikvisionPhotoService,
   HikvisionPhotoPermanentError,
@@ -58,6 +59,8 @@ function getSafePhotoError(
     'Rasmni olish vaqti tugadi',
     'Terminal rasmni olishga ruxsat bermadi',
     'Terminal Digest ma’lumotini qaytarmadi',
+    // Login-parol rad etilgan (yoki rad etilgandan keyingi kutish): haqiqiy sabab ko‘rinsin, «kutilmagan xatolik» emas.
+    DIGEST_REJECTED_MESSAGE,
     'Terminal bo‘sh rasm qaytardi',
     'Rasmni olib bo‘lmadi:',
     'Rasm so‘rovi HTTP ',

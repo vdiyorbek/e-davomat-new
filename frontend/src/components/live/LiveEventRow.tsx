@@ -32,7 +32,7 @@ function EventPhoto({ event, large }: { event: LiveEvent; large?: boolean }) {
     }, [event.eventId, event.hasPhoto]);
 
     const initials = event.person ? `${event.person.lastName[0] ?? ''}${event.person.firstName[0] ?? ''}` : '?';
-    const size = large ? 'size-28 sm:size-36 text-3xl' : 'size-12 text-sm';
+    const size = large ? 'size-20 sm:size-36 text-2xl sm:text-3xl' : 'size-12 text-sm';
 
     return url && !broken ? (
         <img src={url} alt="" onError={() => setBroken(true)} className={cn('shrink-0 rounded-xl object-cover', size)} />
@@ -61,13 +61,13 @@ export function LiveEventRow({ event, terminal, large, fresh }: LiveEventRowProp
         <div
             className={cn(
                 'flex items-center gap-3 rounded-2xl border bg-card p-3 transition-colors',
-                large && 'gap-5 p-5',
+                large && 'gap-3 p-3 sm:gap-5 sm:p-5',
                 fresh && 'animate-in fade-in slide-in-from-top-2 border-primary/40 bg-primary/5',
             )}
         >
             <EventPhoto event={event} large={large} />
             <div className="min-w-0 flex-1 space-y-1">
-                <p className={cn('font-semibold [overflow-wrap:anywhere]', large ? 'font-heading text-2xl' : 'text-sm')}>{name}</p>
+                <p className={cn('font-semibold [overflow-wrap:anywhere]', large ? 'font-heading text-base leading-snug sm:text-2xl' : 'text-sm')}>{name}</p>
                 <div className="flex flex-wrap items-center gap-1.5">
                     {event.membershipType && (
                         <StatusBadge tone={event.membershipType === 'TEACHER' ? 'primary' : 'info'} dot={false}>
@@ -89,7 +89,7 @@ export function LiveEventRow({ event, terminal, large, fresh }: LiveEventRowProp
                     {isIn ? <LogIn aria-hidden="true" className="size-3.5" /> : <LogOut aria-hidden="true" className="size-3.5" />}
                     {isIn ? t('live.in') : t('live.out')}
                 </span>
-                <time dateTime={event.eventAt} className={cn('font-semibold tabular-nums', large ? 'text-xl' : 'text-sm')}>
+                <time dateTime={event.eventAt} className={cn('font-semibold tabular-nums', large ? 'text-base sm:text-xl' : 'text-sm')}>
                     {formatTime(event.eventAt)}
                 </time>
             </div>

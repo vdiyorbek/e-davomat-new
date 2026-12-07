@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import type { ReactNode } from 'react';
 import { ChevronRight } from 'lucide-react';
 import { useSearchParams } from 'react-router';
@@ -10,16 +11,16 @@ import { RankingList } from '@/components/dashboard/RankingList';
 import { ShiftSplit } from '@/components/dashboard/ShiftSplit';
 import { SystemHealth } from '@/components/dashboard/SystemHealth';
 import { TrendChart } from '@/components/dashboard/TrendChart';
+import { RegionTileMap } from '@/components/dashboard/RegionTileMap';
 import { UzbekistanMap } from '@/components/dashboard/UzbekistanMap';
-import { binFill, binInk, formatCount, formatRate, rateBin } from '@/components/dashboard/viz';
-import { PageHeader } from '@/components/common/PageHeader';
-import { ClockWeather } from '@/components/dashboard/ClockWeather';
+import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
+import { CLASS_GRADIENT, CLASS_GRADIENT_CSS, classGradientColor, formatCount, formatRate } from '@/components/dashboard/viz';
+import { DashboardHero } from '@/components/dashboard/DashboardHero';
 import { ErrorState, LoadingState } from '@/components/common/states';
 import { Button } from '@/components/ui/button';
 import { useApiQuery } from '@/hooks/useApiQuery';
 import { useAuth } from '@/hooks/useAuth';
 import { useInterval } from '@/hooks/useInterval';
-import { useTheme } from '@/hooks/useTheme';
 import { addDays, formatDate, formatDateLong, formatTime, todayInTashkent } from '@/lib/date';
 import { cn } from '@/lib/utils';
 import type { DashboardArrivals, DashboardChild, DashboardOverview, DashboardTrend } from '@/types/dashboard';
@@ -40,21 +41,20 @@ function Panel({ title, description, children, className }: { title: string; des
     );
 }
 
-/** Maktab darajasi: sinflar kesimidagi «issiqlik» jadvali. */
+/** Maktab darajasi: sinflar kesimida — davomat foiziga qarab qizil → sariq → yashil gradient. */
 function ClassGrid({ items }: { items: DashboardChild[] }) {
     const { t } = useTranslation();
-    const { resolved } = useTheme();
     if (items.length === 0) return <p className="text-sm text-muted-foreground">{t('dashboard.classes.empty')}</p>;
     return (
         <ul className="grid list-none grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4 2xl:grid-cols-6">
             {items.map((item) => {
                 const off = item.dayState === 'DAY_OFF';
-                const bin = off ? null : rateBin(item.students.rate);
+                const paint = off ? null : classGradientColor(item.students.rate);
                 return (
                     <li
                         key={item.id}
-                        className="rounded-xl border p-3"
-                        style={bin === null ? undefined : { background: binFill(bin), color: binInk(bin, resolved === 'dark'), borderColor: 'transparent' }}
+                        className={cn('rounded-xl border p-3 shadow-sm', paint ? 'border-transparent' : 'bg-muted/30')}
+                        style={paint ?? undefined}
                         title={`${item.name}: ${formatRate(item.students.rate)}`}
                     >
                         <p className="flex items-center justify-between gap-1">
@@ -74,8 +74,28 @@ function ClassGrid({ items }: { items: DashboardChild[] }) {
     );
 }
 
+type MapView = 'map' | 'tiles';
+const MAP_VIEW_KEY = 'edavomat.dashboard.mapView';
+
+function readMapView(): MapView {
+    try {
+        return window.localStorage.getItem(MAP_VIEW_KEY) === 'tiles' ? 'tiles' : 'map';
+    } catch {
+        return 'map';
+    }
+}
+
 export function DashboardPage() {
     const { t } = useTranslation();
+    const [mapView, setMapView] = useState<MapView>(readMapView);
+    function changeMapView(next: MapView) {
+        setMapView(next);
+        try {
+            window.localStorage.setItem(MAP_VIEW_KEY, next);
+        } catch {
+            /* saqlash bo‘lmasa ham ishlayveradi */
+        }
+    }
     const { session } = useAuth();
     const role = session?.profile.role;
     const [params, setParams] = useSearchParams();
@@ -145,11 +165,12 @@ export function DashboardPage() {
 
     return (
         <div className="w-full min-w-0 space-y-5 sm:space-y-6">
-            <PageHeader
+            <DashboardHero
                 eyebrow={t('dashboard.eyebrow')}
                 title={data ? (data.scope.school?.name ?? data.scope.district?.name ?? data.scope.region?.name ?? t('dashboard.scope.country')) : t('dashboard.title')}
-                description={`${formatDateLong(date)}${data?.computedAt ? ` · ${t('dashboard.updatedAt', { time: formatTime(data.computedAt) })}` : ''}`}
-                actions={<ClockWeather scope={weatherScope} />}
+                date={formatDateLong(date)}
+                updatedAt={data?.computedAt ? formatTime(data.computedAt) : null}
+                weatherScope={weatherScope}
             />
 
             {/* Filtrlar — bitta qator, hamma bloklarga ta’sir qiladi */}
@@ -211,26 +232,47 @@ export function DashboardPage() {
                             kpi={data.students}
                             previous={data.previous?.students ?? null}
                             previousLabel={data.previousDate ? formatDate(data.previousDate) : null}
-                            isToday={isToday}
                             hero
+                            schoolsWithoutData={data.schools.withoutData}
                         />
                         <KpiGroup
                             title={t('dashboard.series.teachers')}
                             kpi={data.teachers}
                             previous={data.previous?.teachers ?? null}
                             previousLabel={data.previousDate ? formatDate(data.previousDate) : null}
-                            isToday={isToday}
+                            schoolsWithoutData={data.schools.withoutData}
                         />
                     </div>
 
                     {level === 'SCHOOL' ? (
-                        <Panel title={t('dashboard.classes.title')} description={t('dashboard.classes.description')}>
+                        <Panel title={t('dashboard.classes.title')} description={t('dashboard.classes.description', { redAt: CLASS_GRADIENT.redAt, greenAt: CLASS_GRADIENT.greenAt })}>
+                            <div className="mb-3 flex items-center gap-2 text-[11px] text-muted-foreground tabular-nums" aria-hidden="true">
+                                <span>{CLASS_GRADIENT.redAt}%</span>
+                                <span className="h-2 max-w-48 flex-1 rounded-full" style={{ background: CLASS_GRADIENT_CSS }} />
+                                <span>{CLASS_GRADIENT.greenAt}%</span>
+                            </div>
                             <ClassGrid items={data.children} />
                         </Panel>
                     ) : (
                         <div className="grid gap-5 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
                             <Panel title={t('dashboard.map.title')} description={t('dashboard.map.description')}>
-                                <UzbekistanMap overview={data} canMapGeo={role === 'SUPER_ADMIN'} onSelect={selectChild} onGeoChanged={overview.retry} />
+                                <ToggleGroup
+                                    type="single"
+                                    variant="outline"
+                                    size="sm"
+                                    value={mapView}
+                                    onValueChange={(next) => next && changeMapView(next as MapView)}
+                                    aria-label={t('dashboard.map.viewLabel')}
+                                    className="mb-3"
+                                >
+                                    <ToggleGroupItem value="map">{t('dashboard.map.viewMap')}</ToggleGroupItem>
+                                    <ToggleGroupItem value="tiles">{t('dashboard.map.viewTiles')}</ToggleGroupItem>
+                                </ToggleGroup>
+                                {mapView === 'tiles' ? (
+                                    <RegionTileMap overview={data} onSelect={selectChild} />
+                                ) : (
+                                    <UzbekistanMap overview={data} canMapGeo={role === 'SUPER_ADMIN'} onSelect={selectChild} onGeoChanged={overview.retry} />
+                                )}
                             </Panel>
                             <Panel title={t('dashboard.ranking.title', { unit: unitLabel })}>
                                 <RankingList items={data.children} onSelect={selectChild} unitLabel={unitLabel} />

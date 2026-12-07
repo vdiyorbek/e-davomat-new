@@ -29,7 +29,7 @@
     "all": "Barcha arizalar",
     "searchStudent": "O‘quvchini qidirish",
     "searchTeacher": "O‘qituvchini qidirish",
-    "searchPlaceholder": "F.I.Sh. yoki PNFL",
+    "searchPlaceholder": "F.I.Sh. yoki JShShIR",
     "from": "Sanadan",
     "to": "Sanagacha"
   },
@@ -76,8 +76,8 @@
     "title": "Yangi sababli ariza",
     "description": "O‘quvchini tanlang va asoslovchi PDF hujjatni yuklang.",
     "another": "Boshqa o‘quvchini tanlash",
-    "searchLabel": "O‘quvchini F.I.Sh. yoki PNFL orqali qidirish",
-    "searchPlaceholder": "Familiya, ism yoki PNFL",
+    "searchLabel": "O‘quvchini F.I.Sh. yoki JShShIR orqali qidirish",
+    "searchPlaceholder": "Familiya, ism yoki JShShIR",
     "minChars": "Kamida 2 ta belgi kiriting.",
     "searching": "O‘quvchilar qidirilmoqda…",
     "noStudents": "O‘quvchi topilmadi.",
@@ -88,7 +88,7 @@
       "title": "O‘qituvchi uchun sababli ariza",
       "description": "O‘qituvchini tanlang va asoslovchi PDF hujjatni yuklang.",
       "another": "Boshqa o‘qituvchini tanlash",
-      "searchLabel": "O‘qituvchini F.I.Sh. yoki PNFL orqali qidirish",
+      "searchLabel": "O‘qituvchini F.I.Sh. yoki JShShIR orqali qidirish",
       "searching": "O‘qituvchilar qidirilmoqda…",
       "noStudents": "O‘qituvchi topilmadi.",
       "note": "Ariza sanasi o‘qituvchining shu maktabda ishlagan davriga mos bo‘lishi kerak."

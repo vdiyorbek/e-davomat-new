@@ -25,4 +25,15 @@ export class CreateUserDto {
   @IsString()
   @Length(12, 128)
   password!: string;
+
+  /** Telefon raqami (ixtiyoriy). Bo‘sh yuborilsa — o‘chiriladi. */
+  @IsOptional()
+  @Transform(({ value }: { value: unknown }) =>
+    typeof value === 'string' && value.trim() === '' ? null : value,
+  )
+  @IsString()
+  @Matches(/^\+?[0-9 ()-]{9,20}$/, {
+    message: 'Telefon raqamini to‘g‘ri kiriting (masalan, +998 90 123 45 67)',
+  })
+  phoneNumber?: string | null;
 }

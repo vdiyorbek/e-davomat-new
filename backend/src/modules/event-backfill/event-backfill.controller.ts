@@ -13,6 +13,7 @@ import { IsString, Matches } from 'class-validator';
 import { Roles } from '../auth/decorators/roles.decorator';
 import { UserRole } from '../users/enums/user-role.enum';
 import { EventBackfillService } from './event-backfill.service';
+import { Audit } from '../audit/audit.decorator';
 
 class BackfillDto {
   @IsString()
@@ -29,6 +30,7 @@ class BackfillDto {
 export class EventBackfillController {
   constructor(private readonly backfill: EventBackfillService) {}
 
+  @Audit('data.event_backfill', 'data')
   @Post()
   @HttpCode(202)
   start(

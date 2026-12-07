@@ -10,7 +10,9 @@ export type CheckKey =
   | 'photos'
   | 'terminals'
   | 'telegram'
-  | 'process';
+  | 'process'
+  | 'server'
+  | 'face';
 
 export interface CheckResult {
   key: CheckKey;
@@ -22,7 +24,14 @@ export interface CheckResult {
 export interface HealthSnapshot {
   generatedAt: string;
   overall: CheckStatus;
-  checks: (CheckResult & { since: string })[];
+  checks: (CheckResult & { since: string; trend: CheckStatus[] })[];
+}
+
+export interface HealthIncident {
+  key: CheckKey;
+  from: CheckStatus;
+  to: CheckStatus;
+  at: string;
 }
 
 const ORDER: Record<CheckStatus, number> = { ok: 0, warn: 1, crit: 2 };

@@ -18,6 +18,7 @@ import { Req, UnauthorizedException } from '@nestjs/common';
 import type { AuthenticatedRequest } from '../auth/interfaces/authenticated-request.interface';
 import { UpdateSchoolClassGradeDto } from './dto/update-school-class-grade.dto';
 import { UpdateSchoolClassHomeroomDto } from './dto/update-school-class-homeroom.dto';
+import { Audit } from '../audit/audit.decorator';
 
 @Controller('classes')
 @Roles(
@@ -29,6 +30,7 @@ import { UpdateSchoolClassHomeroomDto } from './dto/update-school-class-homeroom
 export class ClassesController {
   constructor(private readonly classesService: ClassesService) {}
 
+  @Audit('class.create', 'class')
   @Post()
   @Roles(
     UserRole.SUPER_ADMIN,
@@ -99,6 +101,7 @@ export class ClassesController {
     return this.classesService.homeroomTeachers(schoolId, user);
   }
 
+  @Audit('class.homeroom', 'class')
   @Patch(':id/homeroom')
   updateHomeroom(
     @Param('id', ParseIntPipe) id: number,
@@ -114,6 +117,7 @@ export class ClassesController {
     return this.classesService.updateHomeroom(id, dto, user);
   }
 
+  @Audit('class.grade_level', 'class')
   @Patch(':id/grade-level')
   updateGradeLevel(
     @Param('id', ParseIntPipe) id: number,

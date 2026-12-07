@@ -1,4 +1,4 @@
-export type SettingGroup = "photos" | "push" | "lag" | "live" | "calendar" | "events";
+export type SettingGroup = "photos" | "push" | "lag" | "live" | "calendar" | "events" | "telegram" | "sync";
 
 export interface SystemSetting {
   key: string;

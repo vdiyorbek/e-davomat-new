@@ -2,6 +2,7 @@ import { Injectable, Logger } from '@nestjs/common';
 import { DataSource } from 'typeorm';
 
 import { UserRole } from '../users/enums/user-role.enum';
+import { TelegramNotifier } from './telegram-notifier.service';
 
 export type NotificationType =
   | 'EXCUSE_SUBMITTED'
@@ -11,7 +12,11 @@ export type NotificationType =
   | 'SYSTEM_ALERT'
   | 'SYSTEM_RECOVERED'
   | 'ANNOUNCEMENT'
-  | 'ANNOUNCEMENT_REMINDER';
+  | 'ANNOUNCEMENT_REMINDER'
+  | 'EXPORT_READY'
+  | 'EXPORT_FAILED'
+  | 'PARENT_FEEDBACK'
+  | 'PARENT_LINK_REQUEST';
 
 export interface NewNotification {
   userId: number;
@@ -24,14 +29,31 @@ export interface NewNotification {
 export class NotificationsService {
   private readonly logger = new Logger(NotificationsService.name);
 
-  constructor(private readonly dataSource: DataSource) {}
+  constructor(
+    private readonly dataSource: DataSource,
+    private readonly telegramNotifier: TelegramNotifier,
+  ) {}
 
   /** Bildirishnoma yuborish. Xatolik asosiy jarayonni to‘xtatmaydi. */
   async notify(items: NewNotification[]): Promise<void> {
     if (items.length === 0) return;
     try {
+      const fresh: NewNotification[] = [];
       for (let i = 0; i < items.length; i += 200) {
         const chunk = items.slice(i, i + 200);
+        // Allaqachon yuborilganlarni (dedupeKey) Telegramga qayta yubormaymiz.
+        const keyed = chunk.filter((n) => n.dedupeKey);
+        const existing = new Set<string>();
+        if (keyed.length > 0) {
+          const rows: { userId: number; dedupeKey: string }[] =
+            await this.dataSource.query(
+              `SELECT userId, dedupeKey FROM notifications
+                WHERE (userId, dedupeKey) IN (${keyed.map(() => '(?, ?)').join(', ')})`,
+              keyed.flatMap((n) => [n.userId, n.dedupeKey]),
+            );
+          for (const row of rows)
+            existing.add(`${Number(row.userId)}:${row.dedupeKey}`);
+        }
         await this.dataSource.query(
           `INSERT IGNORE INTO notifications (userId, type, payload, dedupeKey)
            VALUES ${chunk.map(() => '(?, ?, ?, ?)').join(', ')}`,
@@ -42,7 +64,12 @@ export class NotificationsService {
             n.dedupeKey ?? null,
           ]),
         );
+        for (const n of chunk) {
+          if (!n.dedupeKey || !existing.has(`${n.userId}:${n.dedupeKey}`))
+            fresh.push(n);
+        }
       }
+      void this.telegramNotifier.deliver(fresh);
     } catch (error) {
       this.logger.warn(
         `Bildirishnoma yuborilmadi: ${(error as Error).message}`,

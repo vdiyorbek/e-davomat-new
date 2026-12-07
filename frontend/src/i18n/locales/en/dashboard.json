@@ -13,7 +13,7 @@
     "pick": "Pick a date"
   },
   "scope": {
-    "country": "Uzbekistan",
+    "country": "Republic",
     "label": "Area selection"
   },
   "series": {
@@ -34,18 +34,32 @@
     "late": "Late",
     "lateShare": "{{value}} of arrivals",
     "vs": "vs {{date}}",
-    "points": "pp",
     "better": "improved",
     "worse": "declined",
     "noChange": "no change",
     "inside": "In school now: {{count}}",
     "noData": "{{count}} people at schools with no terminal data were not counted",
-    "unknown": "{{count}} people with an unclear calendar were not counted"
+    "unknown": "{{count}} people with an unclear calendar were not counted",
+    "vsValue": "vs {{date}} ({{value}})",
+    "pointsHint": "Attendance was {{from}} and is now {{to}}: a change of {{diff}}% (the difference between the two percentages).",
+    "more": "more",
+    "less": "fewer",
+    "moreHint": "Compared with {{date}}: {{n}} people {{dir}}",
+    "rateUp": "up {{value}}%",
+    "rateDown": "down {{value}}%",
+    "total": "Total",
+    "dayOffCount": "Off today: {{count}}",
+    "noDataTitle": "No data received",
+    "noDataHint": "People at schools whose terminal is not working: not counted as absent and excluded from the attendance rate.",
+    "noDataHintSchools": "No data came from the terminals of {{schools}} schools — these people are not counted as absent and are excluded from the attendance rate.",
+    "strictRate": "If no-data people count as absent: {{value}}",
+    "strictHint": "Attendance if people at schools with no terminal data were counted as absent. They are not part of the main rate.",
+    "lateNotEvaluated": "No shift/lesson time set for {{count}} people — lateness not evaluated"
   },
   "map": {
     "title": "Map",
     "description": "Colour shows student attendance. Click an area to drill down.",
-    "label": "Map of Uzbekistan: attendance by area",
+    "label": "Map of the Republic: attendance by area",
     "legend": "Attendance rate",
     "noData": "No data",
     "noUnit": "This area is not in the database",
@@ -57,7 +71,11 @@
     "assign": "Link",
     "assignFor": "Map shape for “{{name}}”",
     "chooseShape": "Choose a shape",
-    "noLocation": "Not shown on the map — no location set ({{count}}). Locations are entered on the Schools page"
+    "noLocation": "Not shown on the map — no location set ({{count}}). Locations are entered on the Schools page",
+    "viewMap": "Map",
+    "viewTiles": "Tiles",
+    "viewLabel": "Map view",
+    "tilesLabel": "Region tiles (cartogram)"
   },
   "ranking": {
     "title": "{{unit}} ranking",
@@ -70,7 +88,7 @@
   },
   "classes": {
     "title": "By class",
-    "description": "Colour shows class attendance. Classes on a day off are uncoloured.",
+    "description": "Colour is class attendance: {{redAt}}% and below is red, the middle is yellow, {{greenAt}}% and above is green, blending smoothly in between. Classes on a day off have no colour.",
     "empty": "No classes found.",
     "dayOff": "Day off",
     "detail": "absent {{absent}} · late {{late}}"
@@ -92,7 +110,7 @@
     "schools": "Schools",
     "withoutData": "Schools with no data today: {{count}}",
     "calendarAssumed": "Calendar not set up (assumed work day): {{count}}",
-    "terminalsTotal": "Terminals: {{total}} (push {{push}}, polling {{polling}})",
+    "terminalsTotal": "Terminals: {{total}} ({{push}} send by themselves, {{polling}} asked by the server)",
     "online": "Online",
     "offline": "Offline",
     "unknown": "Unknown",
@@ -126,5 +144,13 @@
     "minDaysAny": "All (5+)",
     "minDaysN": "{{count}}+ days",
     "total": "Total: {{count}}"
+  },
+  "hero": {
+    "night": "Good night",
+    "morning": "Good morning",
+    "day": "Good afternoon",
+    "evening": "Good evening",
+    "updated": "Updated {{time}}",
+    "dataDate": "Data date"
   }
 }

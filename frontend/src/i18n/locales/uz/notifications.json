@@ -12,6 +12,10 @@
     "ABSENT_STREAK_INSPECTOR": "{{student}} ketma-ket {{days}} kun maktabga kelmadi ({{since}} dan beri).",
     "SYSTEM_ALERT": "Tizim ogohlantirishi: {{checkName}} — {{statusName}}",
     "SYSTEM_RECOVERED": "{{checkName}} tuzaldi.",
-    "ANNOUNCEMENT_REMINDER": "Eslatma: «{{title}}» topshirig‘i hali bajarilmagan."
+    "ANNOUNCEMENT_REMINDER": "Eslatma: «{{title}}» topshirig‘i hali bajarilmagan.",
+    "EXPORT_READY": "Excel fayl tayyor: {{fileName}}",
+    "EXPORT_FAILED": "Excel eksporti bajarilmadi. Qayta urinib ko‘ring.",
+    "PARENT_FEEDBACK": "Ota-onadan yangi murojaat: {{preview}}",
+    "PARENT_LINK_REQUEST": "Ota-ona farzandini rasm orqali ulamoqchi: {{student}}. Tasdiqlang yoki rad eting."
   }
 }

@@ -18,6 +18,7 @@ import {
   AssignClassShiftDto,
   AssignClassShiftsDto,
 } from './dto/assign-class-shifts.dto';
+import { Audit } from '../audit/audit.decorator';
 
 @Controller('classes')
 @Roles(
@@ -30,6 +31,7 @@ export class ClassShiftsController {
   constructor(private readonly service: ClassShiftsService) {}
 
   /** Bir nechta sinfni birdaniga 1- yoki 2-smenaga o‘tkazish. */
+  @Audit('class.shifts_bulk', 'class')
   @Put('shifts')
   assignMany(
     @Body() dto: AssignClassShiftsDto,
@@ -54,6 +56,7 @@ export class ClassShiftsController {
     return this.service.history(id, request.authUser);
   }
 
+  @Audit('class.shifts', 'class')
   @Put(':id/shifts')
   assign(
     @Param('id', ParseIntPipe) id: number,

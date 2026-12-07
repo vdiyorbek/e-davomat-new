@@ -5,6 +5,7 @@ import {
   OnModuleDestroy,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import { monitorEventLoopDelay } from 'node:perf_hooks';
 import { hostname } from 'node:os';
 import type { Redis } from 'ioredis';
 
@@ -62,6 +63,8 @@ export class HikvisionPushConsumer
   private readonly connections: Redis[] = [];
   private loops: Promise<void>[] = [];
   private stopped = false;
+  private lagTimer: NodeJS.Timeout | null = null;
+  private lastErrorLog = { text: '', at: 0, repeats: 0 };
 
   constructor(
     private readonly redisService: RedisService,
@@ -108,10 +111,45 @@ export class HikvisionPushConsumer
     this.logger.log(
       `Push consumer: ${this.concurrency} ta oqim, paket=${this.batchSize}`,
     );
+    this.watchEventLoop();
+  }
+
+  /**
+   * Jarayon qotib qolsa (Redis emas, Node o‘zi bir necha soniya javob bermasa) «Command timed out» xatosi
+   * ko‘rinadi. Shuni aniqlash uchun event loop kechikishi o‘lchanadi va 1 soniyadan oshsa ogohlantiriladi.
+   */
+  private watchEventLoop(): void {
+    const histogram = monitorEventLoopDelay({ resolution: 20 });
+    histogram.enable();
+    this.lagTimer = setInterval(() => {
+      const maxMs = Math.round(histogram.max / 1e6);
+      histogram.reset();
+      if (maxMs >= 1000) {
+        this.logger.warn(
+          `Event loop ${maxMs} ms davomida band bo‘ldi (jarayon qotib qolgan bo‘lishi mumkin)`,
+        );
+      }
+    }, 5000);
+    this.lagTimer.unref();
+  }
+
+  /** Bir xil xato takrorlansa jurnal to‘lib ketmasligi uchun: 30 soniyada bir marta, takror soni bilan. */
+  private logRepeatedError(text: string): void {
+    const now = Date.now();
+    const last = this.lastErrorLog;
+    if (last.text === text && now - last.at < 30_000) {
+      last.repeats++;
+      return;
+    }
+    const suffix =
+      last.repeats > 0 ? ` (oldingi xato yana ${last.repeats} marta)` : '';
+    this.logger.error(`Push consumer xatosi: ${text}${suffix}`);
+    this.lastErrorLog = { text, at: now, repeats: 0 };
   }
 
   async onModuleDestroy(): Promise<void> {
     this.stopped = true;
+    if (this.lagTimer) clearInterval(this.lagTimer);
     await Promise.allSettled(this.loops);
     await Promise.allSettled(
       this.connections.map((connection) => connection.quit()),
@@ -157,7 +195,7 @@ export class HikvisionPushConsumer
 
         if (entries.length > 0) await this.handle(redis, entries);
       } catch (error: unknown) {
-        this.logger.error(`Push consumer xatosi: ${errorText(error)}`);
+        this.logRepeatedError(errorText(error));
         await sleep(2000);
       }
     }

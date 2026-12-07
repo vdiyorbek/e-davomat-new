@@ -1,4 +1,3 @@
-
 import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 
@@ -14,8 +13,11 @@ import { SchoolShiftsController } from './school-shifts.controller';
 import { SchoolShiftsService } from './school-shifts.service';
 import { ClassShiftsService } from './class-shifts.service';
 
+import { DashboardStatsQueueModule } from '../dashboard/dashboard-stats.queue';
+
 @Module({
   imports: [
+    DashboardStatsQueueModule,
     TypeOrmModule.forFeature([
       School,
       SchoolClass,
@@ -28,11 +30,7 @@ import { ClassShiftsService } from './class-shifts.service';
     SchoolShiftsController,
     ClassShiftsController,
   ],
-  providers: [
-    ClassesService,
-    SchoolShiftsService,
-    ClassShiftsService,
-  ],
+  providers: [ClassesService, SchoolShiftsService, ClassShiftsService],
   exports: [ClassShiftsService],
 })
 export class ClassesModule {}

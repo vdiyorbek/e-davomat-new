@@ -75,6 +75,7 @@ export interface DashboardArrivals {
 
 export interface AbsenceStreakRow {
     personId: number;
+    pnfl: string;
     firstName: string;
     lastName: string;
     middleName: string | null;

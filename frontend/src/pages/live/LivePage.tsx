@@ -14,6 +14,7 @@ import { useApiQuery } from '@/hooks/useApiQuery';
 import { useAuth } from '@/hooks/useAuth';
 import { useInterval } from '@/hooks/useInterval';
 import { authorizedEventStream, authorizedGet } from '@/lib/auth-session';
+import { TERMINAL_BRAND_NAME } from '@/lib/terminal-brand';
 import { cn } from '@/lib/utils';
 import { formatTime } from '@/lib/date';
 import type { LiveEvent, LiveSummary, LiveTerminal } from '@/types/live';
@@ -171,7 +172,10 @@ function LiveBoard({ schoolId }: { schoolId: string }) {
                                 value={cameraId}
                                 onValueChange={setCameraId}
                                 emptyOption={t('live.firstCameras')}
-                                options={activeTerminals.map((terminal) => ({ value: String(terminal.id), label: terminal.name }))}
+                                options={activeTerminals.map((terminal) => ({
+                                    value: String(terminal.id),
+                                    label: `${terminal.name} · ${TERMINAL_BRAND_NAME[terminal.brand]}`,
+                                }))}
                                 aria-label={t('live.chooseCamera')}
                                 className="w-full sm:w-64"
                             />

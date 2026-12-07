@@ -66,15 +66,20 @@ export class AttendancePhotoSyncProcessor extends WorkerHost {
         limit: batchSize,
       });
 
+      // Bir xil xato bo‘lsa har event uchun alohida emas, bitta qator: soni va namuna event (terminal javob bermasa 20 qator chiqmasin).
+      const grouped = new Map<string, { count: number; sample: string }>();
       for (const item of result.results) {
-        if (item.message) {
-          const message = item.message.replace(/[\r\n\t]+/g, ' ').slice(0, 300);
-
-          this.logger.warn(
-            `Terminal ${terminalId}, event ${item.eventId}: ` +
-              `${item.status}; ${message}`,
-          );
-        }
+        if (!item.message) continue;
+        const message = item.message.replace(/[\r\n\t]+/g, ' ').slice(0, 300);
+        const key = `${item.status}; ${message}`;
+        const entry = grouped.get(key);
+        if (entry) entry.count += 1;
+        else grouped.set(key, { count: 1, sample: String(item.eventId) });
+      }
+      for (const [key, entry] of grouped) {
+        this.logger.warn(
+          `Terminal ${terminalId}: ${entry.count} ta event: ${key} (masalan event ${entry.sample})`,
+        );
       }
 
       processed += result.processed;

@@ -5,7 +5,7 @@ import { XMLParser, XMLValidator } from 'fast-xml-parser';
 import { DataSource, Repository } from 'typeorm';
 
 import { tashkentDate } from '../hikvision-push/hikvision-push.types';
-import { createDigestAuthorization } from './helpers/digest-auth';
+import { digestRequest } from './helpers/digest-auth';
 import { TerminalCryptoService } from './terminal-crypto.service';
 import { Terminal } from './terminal.entity';
 
@@ -90,6 +90,7 @@ export class TerminalConfigAuditService {
       .createQueryBuilder('terminal')
       .addSelect('terminal.passwordEncrypted')
       .where('terminal.isActive = 1')
+      .andWhere("terminal.brand = 'HIKVISION'")
       .andWhere('terminal.archivedAt IS NULL')
       .orderBy('terminal.id', 'ASC')
       .getMany();
@@ -354,23 +355,13 @@ export class TerminalConfigAuditService {
         validateStatus: () => true,
       });
 
-    let response = await request();
-    if (response.status === 401) {
-      const challenge: unknown = response.headers['www-authenticate'];
-      if (typeof challenge !== 'string') {
-        throw new Error('Terminal Digest autentifikatsiyasini qaytarmadi');
-      }
-      response = await request(
-        createDigestAuthorization(
-          challenge,
-          terminal.username,
-          password,
-          'GET',
-          path,
-        ),
-      );
-      if (response.status === 401) throw new AuthFailed();
-    }
+    const response = await digestRequest(
+      terminal,
+      password,
+      'GET',
+      path,
+      request,
+    );
     if (response.status !== 200 || typeof response.data !== 'string') {
       throw new Error(`HTTP ${response.status}`);
     }

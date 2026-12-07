@@ -16,6 +16,9 @@ export interface PersonAttendanceDay {
     date: string;
     dailyId: string | null;
     status: PersonDayStatus;
+    expectedStart: string | null;
+    lateMinutes: number | null;
+    isLate: boolean | null;
     firstInTime: string | null;
     lastOutTime: string | null;
     firstInUrl: string | null;
@@ -54,5 +57,6 @@ export interface PersonAttendanceHistory {
         schoolClass: { id: number; name: string; gradeLevel: number | null } | null;
     };
     stats: Record<PersonDayStatus, number>;
+    late: { days: number; totalMinutes: number };
     days: PersonAttendanceDay[];
 }

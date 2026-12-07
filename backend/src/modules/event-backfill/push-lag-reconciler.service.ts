@@ -11,6 +11,7 @@ import { PUSH_LAG_KEY_PREFIX } from '../hikvision-push/hikvision-push.types';
 import { EventActivityRecorder } from '../event-activity/event-activity.recorder';
 import { tashkentDate } from '../hikvision-push/hikvision-push.types';
 import { TerminalEventSource } from '../terminals/enums/terminal-event-source.enum';
+import { TerminalBrand } from '../terminals/enums/terminal-brand.enum';
 import { Terminal } from '../terminals/terminal.entity';
 
 const POINTER_PREFIX = 'edav:push:reconciled:';
@@ -63,6 +64,7 @@ export class PushLagReconcilerService {
           id: In(ids),
           isActive: true,
           eventSource: TerminalEventSource.PUSH,
+          brand: TerminalBrand.HIKVISION,
         },
       });
       const queue = terminals

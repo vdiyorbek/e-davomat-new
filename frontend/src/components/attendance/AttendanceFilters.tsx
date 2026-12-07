@@ -1,6 +1,6 @@
 import { useId, useState } from 'react';
 import type { FormEvent } from 'react';
-import { ChevronLeft, ChevronRight, Filter, Search, X } from 'lucide-react';
+import { CalendarRange, ChevronLeft, ChevronRight, Filter, Search, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 
 import { Field } from '@/components/common/Field';
@@ -17,6 +17,8 @@ import { DatePicker } from '@/components/common/DatePicker';
 
 export interface AttendanceFilterValues {
     date: string;
+    /** Davr oxiri; bo‘sh bo‘lsa — bitta kun. */
+    dateTo: string;
     regionId: string;
     districtId: string;
     schoolId: string;
@@ -111,6 +113,7 @@ export function AttendanceFilters({ values, onApply, mode = 'students' }: Props)
     function clearFilters() {
         const cleared: AttendanceFilterValues = {
             date: draft.date,
+            dateTo: draft.dateTo,
             regionId: '',
             districtId: '',
             schoolId: '',
@@ -121,6 +124,16 @@ export function AttendanceFilters({ values, onApply, mode = 'students' }: Props)
         };
         setDraft(cleared);
         onApply(cleared);
+    }
+
+    const period = draft.dateTo !== '';
+
+    function togglePeriod() {
+        setDraft((previous) =>
+            previous.dateTo === ''
+                ? { ...previous, dateTo: previous.date, attendanceStatus: '' }
+                : { ...previous, dateTo: '' },
+        );
     }
 
     function shiftDate(days: number) {
@@ -136,51 +149,80 @@ export function AttendanceFilters({ values, onApply, mode = 'students' }: Props)
     return (
         <form onSubmit={handleSubmit} className="space-y-4 rounded-2xl border border-border bg-card p-4 shadow-sm sm:p-5">
             {/* Asosiy qator: sana, holat, qidiruv */}
-            <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)_minmax(0,1.4fr)_auto]">
-                <Field htmlFor={`${id}-date`} label={t('common.date')}>
-                    <div className="flex gap-1.5">
-                        <Button
-                            type="button"
-                            variant="outline"
-                            size="icon"
-                            className="h-11 shrink-0 bg-card"
-                            aria-label={t('attendance.prevDay')}
-                            onClick={() => shiftDate(-1)}
-                        >
-                            <ChevronLeft aria-hidden="true" />
-                        </Button>
-                        <DatePicker
-                            id={`${id}-date`}
-                            required
-                            min="2000-01-01"
-                            max={today}
-                            value={draft.date}
-                            onChange={(event) => setDraft((previous) => ({ ...previous, date: event.target.value, classId: '' }))}
-                            className="min-w-0"
-                        />
-                        <Button
-                            type="button"
-                            variant="outline"
-                            size="icon"
-                            className="h-11 shrink-0 bg-card"
-                            aria-label={t('attendance.nextDay')}
-                            disabled={draft.date >= today}
-                            onClick={() => shiftDate(1)}
-                        >
-                            <ChevronRight aria-hidden="true" />
-                        </Button>
-                    </div>
-                </Field>
+            <div className={cn('grid gap-4 sm:grid-cols-2', period ? 'xl:grid-cols-[minmax(0,1.6fr)_minmax(0,1.2fr)_auto]' : 'xl:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)_minmax(0,1.4fr)_auto]')}>
+                {period ? (
+                    <Field htmlFor={`${id}-date`} label={t('attendance.period.range')}>
+                        <div className="flex items-center gap-1.5">
+                            <DatePicker
+                                id={`${id}-date`}
+                                required
+                                min="2000-01-01"
+                                max={draft.dateTo || today}
+                                value={draft.date}
+                                onChange={(event) => setDraft((previous) => ({ ...previous, date: event.target.value, classId: '' }))}
+                                className="min-w-0"
+                            />
+                            <span aria-hidden="true" className="text-muted-foreground">—</span>
+                            <DatePicker
+                                id={`${id}-dateTo`}
+                                aria-label={t('attendance.period.to')}
+                                required
+                                min={draft.date}
+                                max={today}
+                                value={draft.dateTo}
+                                onChange={(event) => setDraft((previous) => ({ ...previous, dateTo: event.target.value }))}
+                                className="min-w-0"
+                            />
+                        </div>
+                    </Field>
+                ) : (
+                    <Field htmlFor={`${id}-date`} label={t('common.date')}>
+                        <div className="flex gap-1.5">
+                            <Button
+                                type="button"
+                                variant="outline"
+                                size="icon"
+                                className="h-11 shrink-0 bg-card"
+                                aria-label={t('attendance.prevDay')}
+                                onClick={() => shiftDate(-1)}
+                            >
+                                <ChevronLeft aria-hidden="true" />
+                            </Button>
+                            <DatePicker
+                                id={`${id}-date`}
+                                required
+                                min="2000-01-01"
+                                max={today}
+                                value={draft.date}
+                                onChange={(event) => setDraft((previous) => ({ ...previous, date: event.target.value, classId: '' }))}
+                                className="min-w-0"
+                            />
+                            <Button
+                                type="button"
+                                variant="outline"
+                                size="icon"
+                                className="h-11 shrink-0 bg-card"
+                                aria-label={t('attendance.nextDay')}
+                                disabled={draft.date >= today}
+                                onClick={() => shiftDate(1)}
+                            >
+                                <ChevronRight aria-hidden="true" />
+                            </Button>
+                        </div>
+                    </Field>
+                )}
 
-                <Field htmlFor={`${id}-status`} label={t('attendance.statusLabel')}>
-                    <SelectField
-                        id={`${id}-status`}
-                        value={draft.attendanceStatus}
-                        onValueChange={(value) => update('attendanceStatus', value)}
-                        emptyOption={t('filters.allStatuses')}
-                        options={statuses.map((status) => ({ value: status, label: t(`attendance.status.${status}`) }))}
-                    />
-                </Field>
+                {!period && (
+                    <Field htmlFor={`${id}-status`} label={t('attendance.statusLabel')}>
+                        <SelectField
+                            id={`${id}-status`}
+                            value={draft.attendanceStatus}
+                            onValueChange={(value) => update('attendanceStatus', value)}
+                            emptyOption={t('filters.allStatuses')}
+                            options={statuses.map((status) => ({ value: status, label: t(`attendance.status.${status}`) }))}
+                        />
+                    </Field>
+                )}
 
                 <Field htmlFor={`${id}-search`} label={t('attendance.searchByName')} className="sm:col-span-2 xl:col-span-1">
                     <div className="relative">
@@ -199,6 +241,16 @@ export function AttendanceFilters({ values, onApply, mode = 'students' }: Props)
                 </Field>
 
                 <div className="flex items-end gap-2 sm:col-span-2 xl:col-span-1">
+                    <Button
+                        type="button"
+                        variant={period ? 'secondary' : 'outline'}
+                        className="h-11 flex-1 bg-card xl:flex-none"
+                        aria-pressed={period}
+                        onClick={togglePeriod}
+                    >
+                        <CalendarRange aria-hidden="true" />
+                        {period ? t('attendance.period.single') : t('attendance.period.pick')}
+                    </Button>
                     <Button
                         type="button"
                         variant="outline"

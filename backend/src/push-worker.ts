@@ -6,6 +6,7 @@
  *
  * Bir nechta nusxada ishga tushirish mumkin (consumer group).
  */
+import './common/runtime/threadpool';
 import { Logger } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 

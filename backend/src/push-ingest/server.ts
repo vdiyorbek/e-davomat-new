@@ -3,6 +3,7 @@ import { createServer } from 'node:http';
 import type { IncomingMessage, Server, ServerResponse } from 'node:http';
 import type { Redis } from 'ioredis';
 
+import { normalizeFaceAiPush } from '../modules/hikvision-push/faceai-push.parser';
 import {
   describeParts,
   normalizePush,
@@ -16,9 +17,13 @@ import type { PhotoStore } from './photo-store';
 import type { PushRuntime } from './runtime-settings';
 import type { PushTerminal } from './terminal-registry';
 
-const PATH = /^\/(?:api\/)?hikvision-push\/([a-f0-9]{64})\/?$/i;
+/** hikvision-push — Hikvision terminallari, faceai-push — FaceAI yuz kameralari. */
+const PATH = /^\/(?:api\/)?(hikvision-push|faceai-push)\/([a-f0-9]{64})\/?$/i;
 const CONTENT_TYPE =
   /^(multipart\/(form-data|mixed)|application\/(json|xml)|text\/xml)\b/i;
+/** FaceAI kamerasi accessRecord'ni form-urlencoded ko‘rinishida ham yuboradi. */
+const FACEAI_CONTENT_TYPE =
+  /^(application\/(json|x-www-form-urlencoded)|text\/plain)\b/i;
 
 export interface IngestDeps {
   config: Pick<
@@ -45,6 +50,8 @@ export interface IngestStats {
   ignored: number;
   rejected: number;
   overloaded: number;
+  /** FaceAI kamerasi heartbeat'lari (tana — MAC manzil): navbatga yozilmaydi, faqat «tirik» belgisi. */
+  heartbeats: number;
   /** Qabul qilingan yuz eventlari: rasm bilan / faqat pictureURL / rasmsiz. */
   withPicture: number;
   withPictureUrl: number;
@@ -77,6 +84,21 @@ function reply(res: ServerResponse, status: number, body: string): void {
 }
 
 const OK = '{"accepted":true}';
+
+const MAC_ADDRESS = /^[0-9a-f]{2}(?:[:-][0-9a-f]{2}){5}$/i;
+
+/**
+ * FaceAI kamerasi (hujjat 2.2, `/device/heartBeat`) belgilangan manzilga har N soniyada
+ * `POST` yuboradi, tanasi — kamera MAC manzili (xom yoki `mac=<MAC>`).
+ */
+export function faceAiHeartbeatMac(body: Buffer): string | null {
+  if (body.length === 0 || body.length > 96) return null;
+  let text = body.toString('utf8').trim();
+  if (text.includes('=')) text = new URLSearchParams(text).get('mac') ?? '';
+  return MAC_ADDRESS.test(text) ? text.toLowerCase().replace(/-/g, ':') : null;
+}
+/** FaceAI kamerasi `result: 1` ni muvaffaqiyat deb biladi. */
+const FACEAI_OK = '{"result":1,"success":true,"accepted":true}';
 
 /** Tana hajmini oqim davomida tekshiradi: 2 MB dan oshsa darhol uziladi. */
 function readBody(req: IncomingMessage, limit: number): Promise<Buffer | null> {
@@ -130,6 +152,7 @@ export function createPushServer(deps: IngestDeps): {
     ignored: 0,
     rejected: 0,
     overloaded: 0,
+    heartbeats: 0,
     withPicture: 0,
     withPictureUrl: 0,
     withoutPicture: 0,
@@ -193,17 +216,21 @@ export function createPushServer(deps: IngestDeps): {
       return;
     }
 
+    const faceAiPath = match[1].toLowerCase() === 'faceai-push';
     const tokenHash = createHash('sha256')
-      .update(match[1].toLowerCase(), 'utf8')
+      .update(match[2].toLowerCase(), 'utf8')
       .digest('hex');
     const terminal = registry.find(tokenHash);
     if (!terminal) {
       stats.rejected++;
-      why('rad:token-noma’lum(401)');
+      why(`rad:token-noma’lum(401):${match[1].toLowerCase()}`);
       req.resume();
       reply(res, 401, '{"message":"Webhook autentifikatsiyasi rad etildi"}');
       return;
     }
+
+    // Terminal FaceAI deb belgilangan bo‘lsa, kamera `hikvision-push` manziliga yuborsa ham to‘g‘ri tahlil qilinadi.
+    const faceAi = faceAiPath || terminal.brand === 'FACEAI';
 
     if (rateLimited(terminal.id)) {
       stats.overloaded++;
@@ -213,7 +240,7 @@ export function createPushServer(deps: IngestDeps): {
     }
 
     const contentType = String(req.headers['content-type'] || '').slice(0, 200);
-    if (!CONTENT_TYPE.test(contentType)) {
+    if (!(faceAi ? FACEAI_CONTENT_TYPE : CONTENT_TYPE).test(contentType)) {
       stats.rejected++;
       why('rad:Content-Type(415)');
       req.resume();
@@ -245,13 +272,38 @@ export function createPushServer(deps: IngestDeps): {
 
     registry.markReceived(terminal.id);
 
-    const normalized = normalizePush(contentType, body);
+    // Heartbeat: kamera tirik. `markReceived` yuqorida (pushLastReceivedAt yangilanadi), navbatga yozilmaydi.
+    if (faceAi && faceAiHeartbeatMac(body)) {
+      stats.heartbeats++;
+      reply(res, 200, FACEAI_OK);
+      return;
+    }
+
+    const normalized = faceAi
+      ? normalizeFaceAiPush(contentType, body)
+      : normalizePush(contentType, body);
     if (!normalized.ok) {
       // Heartbeat, eshik holati va boshqa eventlar: terminal qayta
       // yubormasligi uchun 200, lekin navbatga yozilmaydi.
       stats.ignored++;
       why(`e’tiborsiz:${normalized.reason}`);
-      reply(res, 200, OK);
+      if (faceAi && normalized.reason === 'format') {
+        // Yangi kamerani sozlashda formatni ko‘rish uchun (rasm bo‘lagisiz, qisqa).
+        const last = noPictureWarnedAt.get(-terminal.id) ?? 0;
+        if (Date.now() - last > 600_000) {
+          noPictureWarnedAt.set(-terminal.id, Date.now());
+          log(
+            'warn',
+            `FaceAI terminal ${terminal.id}: tanib bo‘lmagan so‘rov (${contentType.slice(0, 80)}, ${body.length} B): ` +
+              body
+                .subarray(0, 300)
+                .toString('utf8')
+                .replace(/[A-Za-z0-9+/=]{80,}/g, '<base64>')
+                .replace(/\s+/g, ' '),
+          );
+        }
+      }
+      reply(res, 200, faceAi ? FACEAI_OK : OK);
       return;
     }
 
@@ -316,7 +368,7 @@ export function createPushServer(deps: IngestDeps): {
       throw error;
     }
     stats.accepted++;
-    reply(res, 200, OK);
+    reply(res, 200, faceAi ? FACEAI_OK : OK);
   }
 
   const server = createServer(

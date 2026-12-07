@@ -18,6 +18,7 @@ import {
   LayoutDashboard,
   MapPinned,
   History,
+  ScrollText,
   UsersRound,
   MessagesSquare,
   ClipboardList,
@@ -295,6 +296,12 @@ export const NAV_GROUPS: NavGroup[] = [
         to: "/system-settings",
         key: "systemSettings",
         icon: SlidersHorizontal,
+        roles: ["SUPER_ADMIN"],
+      },
+      {
+        to: "/audit-log",
+        key: "auditLog",
+        icon: ScrollText,
         roles: ["SUPER_ADMIN"],
       },
       {

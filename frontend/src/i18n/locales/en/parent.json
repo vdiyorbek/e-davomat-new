@@ -6,8 +6,8 @@
   "child": "Child",
   "tabs": {
     "attendance": "Attendance",
-    "excuses": "Excuses",
-    "settings": "Settings"
+    "settings": "Settings",
+    "excuses": "Requests"
   },
   "today": "Today",
   "noDataToday": "No data for today yet.",
@@ -18,31 +18,25 @@
     "excused": "Excused",
     "day_off": "Day off",
     "anomaly": "Under review",
-    "unknown": "No data"
+    "unknown": "No data",
+    "late": "Late"
   },
   "arrived": "Arrived: {{time}}",
   "left": "Left: {{time}}",
   "stats": {
     "present": "Days present",
     "absent": "Absent",
-    "excused": "Excused"
+    "excused": "Excused",
+    "late": "Days late"
   },
   "prevMonth": "Previous month",
   "nextMonth": "Next month",
-  "noExcuses": "No excuses.",
-  "excuseStatus": {
-    "PENDING": "Under review",
-    "ACTIVE": "Approved",
-    "REJECTED": "Rejected",
-    "CANCELLED": "Cancelled"
-  },
   "reasons": {
     "ILLNESS": "Illness",
     "OLYMPIAD": "Olympiad",
     "FAMILY": "Family reason",
     "OTHER": "Other"
   },
-  "rejectedReason": "Reason: {{text}}",
   "language": "Language",
   "notifications": "Notifications",
   "prefs": {
@@ -53,5 +47,181 @@
     "news": "Announcements"
   },
   "monthPercent": "Monthly attendance",
-  "selectDay": "Pick a day to see the details."
+  "selectDay": "Pick a day to see the details.",
+  "billing": {
+    "title": "Subscription",
+    "free": "Free plan: {{used}} / {{limit}} messages used this month.",
+    "active": "Subscription active until {{until}}.",
+    "month": "1 month — {{price}} UZS",
+    "year": "1 year — {{price}} UZS",
+    "sent": "The invoice was sent to the bot. Tap “Pay” in the Telegram chat.",
+    "openChat": "Open chat",
+    "viaTelegram": "Via Telegram",
+    "clickAmount": "Payment amount: {{amount}} UZS",
+    "clickScan": "Scan the QR code with the Click app on another phone.",
+    "clickOpen": "Open Click",
+    "clickCheck": "Check payment",
+    "clickAfter": "After payment the subscription turns on automatically and you will get a message."
+  },
+  "retry": "Try again",
+  "openBot": "Back to the bot",
+  "late": "Late by {{minutes}} min",
+  "classStart": "classes start at {{time}}",
+  "minutesShort": "{{minutes}} min",
+  "percentHint": "Percent = days present / (present + absent). Excused days and days off are not counted.",
+  "updatedAt": "Updated: {{time}}",
+  "refresh": "Refresh",
+  "prefsHint": {
+    "arrival": "When the child arrives at school.",
+    "leave": "When the child leaves school (the last exit of the day).",
+    "absent": "If the child has not arrived after the lesson started.",
+    "excuse": "When a request is approved or rejected.",
+    "news": "School announcements."
+  },
+  "excuses": {
+    "title": "Absence request",
+    "hint": "If your child cannot attend school, send a photo of the note or request (or a PDF). The school administrator will review it and the result will arrive in Telegram.",
+    "new": "Submit a request",
+    "reason": "Reason",
+    "from": "From",
+    "to": "To",
+    "note": "Note (optional)",
+    "notePlaceholder": "For example: doctor's appointment",
+    "file": "Document (note or request)",
+    "chooseFile": "Choose a photo or PDF",
+    "fileHint": "JPG, PNG or PDF, up to 5 MB. You can also take a photo with your phone camera.",
+    "submit": "Send",
+    "sending": "Sending…",
+    "cancel": "Cancel",
+    "sent": "Request sent. The school administrator will review it and the result will arrive in Telegram.",
+    "list": "Requests",
+    "empty": "No requests yet.",
+    "pendingHint": "The school administrator is reviewing it.",
+    "rejectedReason": "Reason: {{reason}}",
+    "fileRequired": "Choose a photo of the document or a PDF.",
+    "tooBig": "The file must not exceed 5 MB.",
+    "datesOrder": "The end date cannot be before the start date.",
+    "status": {
+      "PENDING": "Under review",
+      "ACTIVE": "Approved",
+      "REJECTED": "Rejected",
+      "CANCELLED": "Canceled"
+    }
+  },
+  "menu": {
+    "billing": "Subscription & payment",
+    "notifications": "Notifications",
+    "language": "Language",
+    "children": "My children",
+    "help": "Help",
+    "about": "About the app",
+    "back": "Back",
+    "billingActive": "Active until {{until}}",
+    "notifCount": "{{count}} of {{total}} on",
+    "childrenCount": "{{count}} children",
+    "noChildren": "No children linked.",
+    "remove": "Remove",
+    "restore": "Restore",
+    "removeTitle": "Remove {{name}} from the list?",
+    "removeText": "You will stop receiving messages about this child and they will not appear in the app. It cannot be restored; adding them again requires approval from the school administrator.",
+    "removedTitle": "Removed",
+    "removeHint": "Removal affects only your account: the school's data and other parents' lists do not change.",
+    "feedback": "Suggestions & messages"
+  },
+  "billingPage": {
+    "extend": "Pay to extend — the time is added.",
+    "history": "Payment history",
+    "noPayments": "No payments yet.",
+    "until": "Subscription until {{until}}",
+    "pendingHint": "Waiting for the payment to complete. If you paid in Click, tap “Check payment”.",
+    "plan": {
+      "MONTH": "1 month",
+      "YEAR": "1 year",
+      "GRANT": "Gifted subscription"
+    },
+    "status": {
+      "PAID": "Paid",
+      "PENDING": "Pending",
+      "FAILED": "Canceled / error"
+    }
+  },
+  "help": {
+    "contact": "Support contact",
+    "none": "Not specified",
+    "terms": "Terms of use",
+    "termsText": "Send /terms to the bot to get the terms. For help use /support."
+  },
+  "about": {
+    "defaultText": "E-davomat is a system that automatically records school attendance through turnstiles. Parents see in Telegram when their child arrived and left, and can submit an absence request.",
+    "company": "Organization",
+    "inn": "Tax ID",
+    "address": "Address",
+    "phone": "Phone",
+    "email": "Email",
+    "site": "Website"
+  },
+  "addChild": {
+    "button": "Add a child (by photo)",
+    "title": "Add a child by photo",
+    "hint": "Send your child's date of birth and a clear photo. The photo is checked on the server and is not stored.",
+    "date": "Date of birth",
+    "photo": "Your child's photo",
+    "choose": "Choose a photo or use the camera",
+    "photoHint": "The face must be visible and well lit, with only one child in the photo.",
+    "search": "Search",
+    "searching": "Checking…",
+    "retry": "Try again",
+    "needDate": "Enter the date of birth.",
+    "needPhoto": "Choose your child's photo.",
+    "pickTitle": "The photo did not match clearly. The most similar students (with similarity percentage). If your child is among them, choose them:",
+    "pickWarning": "Choose only your own child. Choosing someone else's child is monitored by the school and the link will be cancelled.",
+    "none": "None of them is my child",
+    "found": "Selected: {{name}}",
+    "relation": "Who are you to the child?",
+    "father": "Father",
+    "mother": "Mother",
+    "status": {
+      "NO_FACE": "No face was found in the photo. Send a well-lit photo where the child looks at the camera.",
+      "MANY_FACES": "There are several people in the photo. Send a photo of your child only.",
+      "SMALL_FACE": "The face is too small. Send a photo taken closer.",
+      "NO_CANDIDATES": "No student was found for this date of birth. Check the date or contact the school.",
+      "NOT_MATCHED": "No matching student was found. Check the date of birth and photo clarity and try again. If you need help, contact the school.",
+      "ERROR": "Could not check right now. Please try again a little later."
+    },
+    "added": "Your child was added to your profile.",
+    "pending": "Your details were sent for review. Once an administrator approves, the child will appear in your profile and you will get a message.",
+    "close": "Close"
+  },
+  "feedback": {
+    "menuHint": "For suggestions and questions",
+    "newReplies": "{{count}} new replies",
+    "hint": "Write a suggestion, an error report or a question. The message goes only to the main administrator; the reply appears here and in Telegram.",
+    "kind": "Type",
+    "message": "Message",
+    "placeholder": "For example: it would be nice to add reports…",
+    "submit": "Send",
+    "sent": "Sent. We will let you know when a reply arrives.",
+    "tooShort": "The message is too short (at least 5 characters).",
+    "mine": "My messages",
+    "empty": "You have not sent any messages yet.",
+    "reply": "Administration's reply",
+    "kinds": {
+      "SUGGESTION": "💡 Suggestion",
+      "BUG": "🐞 Bug report",
+      "QUESTION": "❓ Question",
+      "THANKS": "😊 Thanks",
+      "OTHER": "Other"
+    },
+    "statuses": {
+      "NEW": "Sent",
+      "IN_PROGRESS": "Under review",
+      "RESOLVED": "Resolved",
+      "REJECTED": "Reviewed"
+    }
+  },
+  "emptyChildren": {
+    "title": "No child linked",
+    "text": "Add your child using a photo. Once added, their attendance will show here.",
+    "add": "Add child"
+  }
 }

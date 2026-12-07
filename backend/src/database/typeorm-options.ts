@@ -1,6 +1,13 @@
 import { ConfigService } from '@nestjs/config';
 import { TypeOrmModuleOptions } from '@nestjs/typeorm';
 
+/** API jarayoni uchun ulanishlar soni: DB_POOL_SIZE (5–200), standart 30. */
+export function apiPoolSize(config: ConfigService): number {
+  const value = Number(config.get('DB_POOL_SIZE'));
+
+  return Number.isInteger(value) && value >= 5 && value <= 200 ? value : 30;
+}
+
 /** API va push worker uchun umumiy MySQL sozlamasi. */
 export function typeOrmOptions(
   config: ConfigService,

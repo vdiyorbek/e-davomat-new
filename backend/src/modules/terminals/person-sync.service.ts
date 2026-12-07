@@ -26,6 +26,29 @@ import { Terminal } from './terminal.entity';
 import { TerminalPersonSync } from './terminal-person-sync.entity';
 import { PersonSyncStatus } from './enums/person-sync-status.enum';
 
+// Rasm kodlash (mozjpeg) og‘ir: bir vaqtda ko‘pi bilan 2 ta, tayyor rasm esa xotirada saqlanadi (bir shaxs
+// bir necha terminalga yuborilganda va qayta urinishlarda qayta kodlanmasin).
+sharp.cache(false);
+sharp.concurrency(2);
+const PHOTO_PARALLEL = 2;
+const PHOTO_CACHE_MAX = 300;
+const photoCache = new Map<string, Buffer>();
+let photoRunning = 0;
+const photoWaiters: Array<() => void> = [];
+
+async function withPhotoSlot<T>(task: () => Promise<T>): Promise<T> {
+  if (photoRunning >= PHOTO_PARALLEL) {
+    await new Promise<void>((resolve) => photoWaiters.push(resolve));
+  }
+  photoRunning++;
+  try {
+    return await task();
+  } finally {
+    photoRunning--;
+    photoWaiters.shift()?.();
+  }
+}
+
 @Injectable()
 export class PersonSyncService {
   constructor(
@@ -984,7 +1007,39 @@ export class PersonSyncService {
     }
   }
 
+  /** Rasmni terminalga yuborishga tayyorlaydi: xotira keshi + bir vaqtda ko‘pi bilan 2 ta kodlash. */
   private async prepareSyncPhoto(person: Person): Promise<Buffer> {
+    const version = new RegExp(
+      `^/api/persons/${person.id}/photo\\?v=([0-9a-f-]{36})$`,
+      'i',
+    ).exec(person.photoUrl ?? '')?.[1];
+
+    if (version) {
+      const hit = photoCache.get(version);
+
+      if (hit) {
+        return hit;
+      }
+    }
+
+    const output = await withPhotoSlot(() => this.encodeSyncPhoto(person));
+
+    if (version) {
+      photoCache.set(version, output);
+
+      if (photoCache.size > PHOTO_CACHE_MAX) {
+        const oldest = photoCache.keys().next().value;
+
+        if (oldest !== undefined) {
+          photoCache.delete(oldest);
+        }
+      }
+    }
+
+    return output;
+  }
+
+  private async encodeSyncPhoto(person: Person): Promise<Buffer> {
     const pattern = new RegExp(
       `^/api/persons/${person.id}/photo\\?v=` +
         '([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-' +

@@ -10,6 +10,8 @@ import cluster from 'node:cluster';
 import { Redis } from 'ioredis';
 import { createPool } from 'mysql2/promise';
 
+import { UTC_SESSION_SQL } from '../database/utc-session';
+
 import {
   PUSH_ABORTED_KEY_PREFIX,
   PUSH_TERMINALS_CHANGED_CHANNEL,
@@ -62,6 +64,10 @@ async function startWorker(): Promise<void> {
     connectionLimit: 2,
     timezone: 'Z',
     charset: 'utf8mb4_unicode_ci',
+  });
+  // Ilovaning boshqa qismlari bilan bir xil: sessiya UTC da (NOW() ham UTC).
+  pool.on('connection', (connection) => {
+    connection.query(UTC_SESSION_SQL);
   });
 
   const redisOptions = {
@@ -151,7 +157,7 @@ async function startWorker(): Promise<void> {
   const statsTimer = setInterval(() => {
     log(
       'log',
-      `qabul=${stats.accepted} e’tiborsiz=${stats.ignored} rad=${stats.rejected} band=${stats.overloaded} uzilgan=${stats.aborted}`,
+      `qabul=${stats.accepted} e’tiborsiz=${stats.ignored} rad=${stats.rejected} band=${stats.overloaded} uzilgan=${stats.aborted} heartbeat=${stats.heartbeats}`,
     );
     const reasons = Object.entries(stats.reasons)
       .sort((a, b) => b[1] - a[1])
@@ -165,6 +171,7 @@ async function startWorker(): Promise<void> {
       stats.rejected =
       stats.overloaded =
       stats.aborted =
+      stats.heartbeats =
         0;
   }, 60_000);
 

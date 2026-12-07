@@ -273,6 +273,8 @@ async function main() {
     dateStrings: true,
     connectionLimit: 2,
   });
+  // Ilova bilan bir xil: sessiya UTC da (createdAt/updatedAt standart qiymatlari UTC bo‘ladi).
+  newDb.on('connection', (connection) => connection.query("SET time_zone = '+00:00'"));
 
   console.log(`Rejim: ${report.mode}`);
   console.log(`Eski baza : ${process.env.OLD_DB_NAME || 'davomat-new'} (faqat o‘qiladi)`);

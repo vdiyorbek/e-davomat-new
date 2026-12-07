@@ -12,6 +12,8 @@
     "ABSENT_STREAK_INSPECTOR": "{{student}} қатарынан {{days}} күн мектепке келмеді ({{since}} бастап).",
     "SYSTEM_ALERT": "Жүйе ескертуі: {{checkName}} — {{statusName}}",
     "SYSTEM_RECOVERED": "{{checkName}} түзелді.",
-    "ANNOUNCEMENT_REMINDER": "Еске салу: «{{title}}» тапсырмасы әлі орындалмаған."
+    "ANNOUNCEMENT_REMINDER": "Еске салу: «{{title}}» тапсырмасы әлі орындалмаған.",
+    "EXPORT_READY": "Excel файлы дайын: {{fileName}}",
+    "EXPORT_FAILED": "Excel экспорты орындалмады. Қайталап көріңіз."
   }
 }

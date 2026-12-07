@@ -16,7 +16,7 @@ import {
 } from '@/lib/terminal-clear';
 import { cn } from '@/lib/utils';
 
-type QueueStatus = 'QUEUED' | 'NOT_FOUND' | 'INACTIVE' | 'SYNC_IN_PROGRESS';
+type QueueStatus = 'QUEUED' | 'NOT_FOUND' | 'INACTIVE' | 'SYNC_IN_PROGRESS' | 'UNSUPPORTED';
 
 interface QueueItem {
     terminalId: number;

@@ -105,6 +105,7 @@ export class PersonSyncScheduler {
           .where('terminal.isActive = :active', {
             active: true,
           })
+          .andWhere("terminal.brand = 'HIKVISION'")
           .andWhere('terminal.id > :lastTerminalId', {
             lastTerminalId,
           })

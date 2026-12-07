@@ -81,7 +81,7 @@ interface ResultsProps {
 
 function SummaryResults({ path, type, live, band, sort, onBandChange, onSortChange, onOpen, hasNextLevel }: ResultsProps) {
     const { t } = useTranslation();
-    const { data, loading, refreshing, error, retry } = useApiQuery<AttendanceSummary>(path);
+    const { data, loading, refreshing, error, retry } = useApiQuery<AttendanceSummary>(path, { timeoutMs: 60_000 });
     const [search, setSearch] = useState('');
 
     // Bugungi kun ko‘rilayotgan bo‘lsa — har daqiqada yangilanadi.

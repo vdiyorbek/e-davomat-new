@@ -110,20 +110,37 @@ function relCandidates(value) {
   return [...list].filter(Boolean);
 }
 
-let basenameIndex = null;
+// Indeks BIR marta quriladi (va'da saqlanadi): parallel ishchilar bir vaqtda papkani qayta-qayta
+// aylanib chiqmasligi uchun (aks holda xotira to‘lib ketadi).
+let basenameIndexPromise = null;
+/** Qidiriladigan fayl nomlari (kichik harfda). Indeksga FAQAT shular yoziladi: papka katta bo‘lsa ham xotira kam sarflanadi. */
+let NEEDED = null;
+const SKIP_DIRS = new Set(['node_modules', '.git']);
+
 async function buildIndex() {
   const index = new Map();
+  let files = 0;
   async function walk(dir) {
-    for (const entry of await fsp.readdir(dir, { withFileTypes: true })) {
+    let entries;
+    try {
+      entries = await fsp.readdir(dir, { withFileTypes: true });
+    } catch {
+      return;
+    }
+    for (const entry of entries) {
       const full = path.join(dir, entry.name);
-      if (entry.isDirectory()) await walk(full);
-      else if (entry.isFile()) {
+      if (entry.isDirectory()) {
+        if (!SKIP_DIRS.has(entry.name)) await walk(full);
+      } else if (entry.isFile()) {
+        files++;
+        if (files % 100000 === 0) console.log(`  papka aylanmoqda: ${files} ta fayl ko‘rildi...`);
         const key = entry.name.toLowerCase();
-        if (!index.has(key)) index.set(key, full);
+        if ((!NEEDED || NEEDED.has(key)) && !index.has(key)) index.set(key, full);
       }
     }
   }
   await walk(ROOT);
+  console.log(`  Fayl indeksi qurildi: ${files} ta fayl ko‘rildi, kerakli nomlar topildi: ${index.size}`);
   return index;
 }
 
@@ -142,7 +159,8 @@ async function resolveFile(value) {
       /* keyingisi */
     }
   }
-  basenameIndex = basenameIndex ?? (await buildIndex());
+  basenameIndexPromise = basenameIndexPromise ?? buildIndex();
+  const basenameIndex = await basenameIndexPromise;
   const hit = basenameIndex.get(path.basename(clean(value).replace(/\\/g, '/').split('?')[0]).toLowerCase());
   return hit ? { full: hit, how: 'fayl nomi bo‘yicha' } : null;
 }
@@ -238,6 +256,8 @@ async function main() {
     charset: 'utf8mb4',
     connectionLimit: CONCURRENCY + 1,
   });
+  // Ilova bilan bir xil: sessiya UTC da (createdAt/updatedAt standart qiymatlari UTC bo‘ladi).
+  db.on('connection', (connection) => connection.query("SET time_zone = '+00:00'"));
 
   console.log(`Rejim: ${APPLY ? 'APPLY (yoziladi)' : 'DRY-RUN (faqat tekshiradi)'}${RELAX ? ', yumshoq' : ''}${ACCEPT_ALL ? ', hammasini qabul qilish' : ''}`);
   console.log(`Eski rasmlar papkasi: ${ROOT}`);
@@ -293,6 +313,8 @@ const flagRows = []; // [personId, entity, legacyId, flag] — keyinchalik xabar
     ishlanadi: work.length,
   };
   console.log(`Eski bazada rasm yo‘li bor: ${sources.length}; yangi bazada shaxsi yo‘q: ${noPerson}; rasmi allaqachon bor: ${hasPhoto}; ishlanadi: ${work.length}\n`);
+
+  NEEDED = new Set(work.map((item) => path.basename(clean(item.photo).replace(/\\/g, '/').split('?')[0]).toLowerCase()));
 
   // 3) Rasmlarni ishlash
   if (APPLY) await fsp.mkdir(TARGET_DIR, { recursive: true });

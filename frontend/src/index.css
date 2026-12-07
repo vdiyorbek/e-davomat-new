@@ -5,6 +5,10 @@
 @import "@fontsource-variable/bricolage-grotesque";
 
 @custom-variant dark (&:is(.dark *));
+/* Ekran BALANDLIGIGA moslashuv: kirish sahifasi bitta oynaga sig‘sin (past ekranlarda detallar ixchamlashadi). */
+@custom-variant short (@media (max-height: 860px));
+@custom-variant tight (@media (max-height: 720px));
+@custom-variant fit (@media (min-height: 640px));
 
 @theme inline {
     --font-heading: 'Bricolage Grotesque Variable', 'Manrope Variable', sans-serif;
@@ -141,8 +145,8 @@
     --info: oklch(0.7 0.15 245);
     --pink: oklch(0.7 0.19 354);
     --violet: oklch(0.68 0.19 293);
-    --gradient-from: oklch(0.64 0.19 259);
-    --gradient-to: oklch(0.62 0.21 293);
+    --gradient-from: oklch(0.58 0.18 259);
+    --gradient-to: oklch(0.56 0.2 293);
     --glow-1: oklch(0.62 0.19 259 / 16%);
     --glow-2: oklch(0.6 0.21 293 / 12%);
     --brand: oklch(0.2 0.035 264);
@@ -290,4 +294,112 @@
       background-color: var(--primary);
     }
   }
+}
+
+/* Ob-havo kartochkasi fonidagi animatsiyalar (components/dashboard/WeatherScene.tsx). */
+@keyframes wx-drift {
+  from { transform: translateX(-12%); }
+  to { transform: translateX(12%); }
+}
+@keyframes wx-fall {
+  from { transform: translateY(-20px); opacity: 0; }
+  15% { opacity: 1; }
+  to { transform: translateY(var(--wx-fall, 90px)); opacity: 0; }
+}
+@keyframes wx-snow {
+  from { transform: translate(0, -10px); opacity: 0; }
+  15% { opacity: 0.9; }
+  50% { transform: translate(6px, calc(var(--wx-fall, 90px) * 0.4)); }
+  to { transform: translate(-4px, var(--wx-fall, 90px)); opacity: 0; }
+}
+@keyframes wx-spin {
+  to { transform: rotate(360deg); }
+}
+@keyframes wx-pulse {
+  0%, 100% { transform: scale(1); opacity: 0.85; }
+  50% { transform: scale(1.08); opacity: 1; }
+}
+@keyframes wx-twinkle {
+  0%, 100% { opacity: 0.25; }
+  50% { opacity: 1; }
+}
+@keyframes wx-flash {
+  0%, 84%, 94%, 100% { opacity: 0; }
+  88% { opacity: 0.12; }
+  90% { opacity: 0.04; }
+  91% { opacity: 0.1; }
+}
+@keyframes wx-fog {
+  from { transform: translateX(-8%); opacity: 0.35; }
+  to { transform: translateX(8%); opacity: 0.6; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .wx-anim, .wx-anim * { animation: none !important; }
+}
+
+/* Sensorli ekran (telefon/planshet): kichik tugma va jadvaldagi havolalarning BOSILADIGAN maydoni kamida 44×44 px.
+   Ko‘rinish va joylashuv o‘zgarmaydi — faqat ko‘rinmas kengaytma qo‘shiladi.
+   MUHIM: `@layer base` ichida — aks holda Tailwind utilitalarini (masalan, `absolute`) bosib ketadi. */
+@layer base {
+@media (pointer: coarse) {
+  :where(button, [role="button"], [role="tab"], [role="checkbox"], [role="switch"], [role="radio"], summary, td a[href], th a[href], [role="row"] a[href]):not(.sr-only):not([data-no-hit]) {
+    position: relative;
+  }
+  :where(button, [role="button"], [role="tab"], [role="checkbox"], [role="switch"], [role="radio"], summary, td a[href], th a[href], [role="row"] a[href]):not(.sr-only):not([data-no-hit])::before {
+    content: "";
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: max(100%, 44px);
+    height: max(100%, 44px);
+    transform: translate(-50%, -50%);
+  }
+}
+}
+
+/* Kirish sahifasi: bento kartochkalar, aylanuvchi nurli chegara va yengil animatsiyalar. */
+@property --login-angle {
+  syntax: "<angle>";
+  inherits: false;
+  initial-value: 0deg;
+}
+@keyframes login-border-spin { to { --login-angle: 360deg; } }
+@keyframes login-scan {
+  0% { transform: translateY(0); opacity: 0; }
+  8% { opacity: 1; }
+  62% { opacity: 1; }
+  72%, 100% { transform: translateY(var(--scan-h, 8rem)); opacity: 0; }
+}
+@keyframes login-pop {
+  0%, 68% { transform: scale(0); opacity: 0; }
+  78% { transform: scale(1.18); opacity: 1; }
+  86%, 94% { transform: scale(1); opacity: 1; }
+  100% { transform: scale(0.6); opacity: 0; }
+}
+@keyframes login-bubble {
+  0%, 4% { opacity: 0; transform: translateY(10px) scale(0.98); }
+  12%, 62% { opacity: 1; transform: none; }
+  74%, 100% { opacity: 0; transform: translateY(-4px); }
+}
+@keyframes login-bar {
+  0%, 4% { transform: scaleY(0); }
+  22%, 88% { transform: scaleY(1); }
+  100% { transform: scaleY(0.2); }
+}
+@keyframes login-hop {
+  0%, 20% { background: color-mix(in oklab, var(--primary) 20%, transparent); border-color: color-mix(in oklab, var(--primary) 65%, transparent); }
+  30%, 100% { background: transparent; border-color: var(--border); }
+}
+.login-border {
+  background: conic-gradient(from var(--login-angle), transparent 0 55%, var(--primary) 78%, var(--violet) 90%, transparent 100%), var(--border);
+  animation: login-border-spin 8s linear infinite;
+}
+.login-scan { animation: login-scan 4.8s ease-in-out infinite; }
+.login-pop { animation: login-pop 4.8s ease-in-out infinite; }
+.login-bubble { animation: login-bubble 8s ease-in-out infinite; }
+.login-bar { transform-origin: bottom; animation: login-bar 7s ease-in-out infinite; }
+.login-hop { animation: login-hop 6.4s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) {
+  .login-border, .login-scan, .login-pop, .login-bubble, .login-bar, .login-hop { animation: none; }
+  .login-scan { opacity: 0; }
 }

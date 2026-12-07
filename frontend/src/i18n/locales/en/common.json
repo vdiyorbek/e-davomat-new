@@ -50,7 +50,7 @@
   "lastName": "Last name",
   "firstName": "First name",
   "middleName": "Patronymic",
-  "pnfl": "PINFL",
+  "pnfl": "PINFL (personal ID number)",
   "pnflHint": "14 digits",
   "pnflInvalid": "PINFL must be exactly 14 digits.",
   "school": "School",

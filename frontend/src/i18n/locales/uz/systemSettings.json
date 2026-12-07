@@ -26,12 +26,12 @@
       "description": "Terminaldan rasmlarni havola orqali yuklash tezligi va tartibi."
     },
     "push": {
-      "title": "Push qabul qilish",
-      "description": "Terminallardan kelayotgan eventlarni qabul qilish chegaralari (push serveri)."
+      "title": "Terminaldan ma’lumot qabul qilish (push)",
+      "description": "Terminallardan kelayotgan o‘tish yozuvlarini qabul qilish chegaralari (push serveri)."
     },
     "lag": {
       "title": "Kechikkan terminal",
-      "description": "Push navbatda kechiksa, server eventlar va rasmlarni terminalning o‘zidan oladi."
+      "description": "Push navbatda kechiksa, server o‘tish yozuvlari va rasmlarni terminalning o‘zidan oladi."
     },
     "live": {
       "title": "Real vaqt rejimi",
@@ -42,8 +42,16 @@
       "description": "Maktab yoki sinf haftalik jadval kiritmagan bo‘lsa qo‘llanadi. Bayram va ta’til qoidalari hamda kiritilgan haftalik jadval bundan ustun. Choraklik ta’tilni «faqat o‘quvchilar» deb kiritsangiz, o‘qituvchilar ish kunida qoladi."
     },
     "events": {
-      "title": "Eski eventlarni tozalash",
-      "description": "Eski kunlarda har bir shaxsning faqat birinchi kirishi va oxirgi chiqishi qoladi, qolgan eventlar o‘chadi."
+      "title": "Eski o‘tish yozuvlarini tozalash",
+      "description": "Eski kunlarda har bir shaxsning faqat birinchi kirishi va oxirgi chiqishi qoladi, qolgan o‘tish yozuvlari o‘chadi."
+    },
+    "telegram": {
+      "title": "Telegram orqali kirish",
+      "description": "Xodimlarning Telegram mini app orqali kabinetga kirishi."
+    },
+    "sync": {
+      "title": "Terminalga shaxs yuklash",
+      "description": "Shaxs ma’lumoti va yuz rasmini terminallarga yuborish tezligi."
     }
   },
   "items": {
@@ -76,27 +84,27 @@
       "hint": "Bitta terminal soniyasiga shuncha so‘rov yubora oladi, ortig‘i rad etiladi."
     },
     "pushMaxBacklog": {
-      "label": "Navbat chegarasi",
-      "hint": "Qayta ishlanmay turgan eventlar shundan oshsa, server yangilarini vaqtincha qabul qilmaydi."
+      "label": "Qabul navbati chegarasi",
+      "hint": "Qayta ishlanmay turgan o‘tish yozuvlari shundan oshsa, server yangilarini vaqtincha qabul qilmaydi."
     },
     "pushLagReconcile": {
       "label": "Kechikkan terminaldan avtomatik olish",
-      "hint": "Push navbatda kechiksa, server bugungi eventlarni terminaldan o‘zi oladi."
+      "hint": "Push navbatda kechiksa, server bugungi o‘tish yozuvlarini terminaldan o‘zi oladi."
     },
     "pushLagMinutes": {
       "label": "Kechikish chegarasi",
-      "hint": "Event shundan eski bo‘lib kelsa, terminal kechikmoqda deb hisoblanadi."
+      "hint": "O‘tish yozuvi shundan eski bo‘lib kelsa, terminal kechikmoqda deb hisoblanadi."
     },
     "pushPhotoLookup": {
-      "label": "Rasmsiz eventlar uchun rasm qidirish",
+      "label": "Rasmsiz o‘tish yozuvlari uchun rasm qidirish",
       "hint": "Push rasmsiz kelsa, server rasm havolasini terminaldan so‘raydi."
     },
     "pushPhotoLookupDays": {
       "label": "Rasm qidirish muddati",
-      "hint": "Shuncha kun ichidagi eventlar uchun rasm qidiriladi."
+      "hint": "Shuncha kun ichidagi o‘tish yozuvlari uchun rasm qidiriladi."
     },
     "liveMaxAgeMinutes": {
-      "label": "Efirdagi eventlarning eng katta yoshi",
+      "label": "Efirdagi o‘tish yozuvlarining eng katta yoshi",
       "hint": "Bundan eski (navbatdan kelgan) o‘tishlar jonli efirga chiqmaydi, hisoblagichlar esa baribir yangilanadi."
     },
     "calendarPrimaryMaxGrade": {
@@ -118,6 +126,46 @@
     "eventCompactKeepDays": {
       "label": "To‘liq saqlanadigan muddat",
       "hint": "Shu kunlardan eski kunlar tozalanadi. Oxirgi kunlarga tegilmaydi."
+    },
+    "telegramLoginSuperAdmin": {
+      "label": "Bosh admin uchun Telegram orqali kirish",
+      "hint": "Yoqilsa, bosh admin ham Telegram orqali kira oladi. Boshqa barcha rollar (viloyat, tuman, maktab admini, sinf rahbari, uchastkavoy, o‘qituvchi, o‘quvchi) uchun kirish doim ochiq. Xavfsizlik uchun bosh admin uchun standart holatda o‘chiq: telefon yo‘qolsa, eng katta huquqlar xavf ostida qolmaydi."
+    },
+    "parentSendConcurrency": {
+      "label": "Ota-onalarga xabar: parallel yuborish",
+      "hint": "Bir vaqtda nechta ota-onaga xabar yuboriladi (1–20). Oshirsangiz xabarlar tezroq ketadi, lekin Telegram umumiy chegarasi ~30 xabar/soniya: 8 atrofi tavsiya etiladi. Ko‘p «Too Many Requests» xatosi chiqsa kamaytiring. O‘zgarish 15 soniyada kuchga kiradi."
+    },
+    "parentLeaveHoldMinutes": {
+      "label": "Ketdi xabari: kutish (daqiqa)",
+      "hint": "Ketdi xabari smena tugaganidan so‘ng shuncha daqiqa o‘tgach yuboriladi (1–120) va kunning oxirgi chiqish vaqtini ko‘rsatadi. O‘zgarish 15 soniyada kuchga kiradi."
+    },
+    "parentEarlyLeaveMinutes": {
+      "label": "Erta chiqish chegarasi (daqiqa)",
+      "hint": "Smena tugashidan shuncha daqiqadan ko‘proq oldin chiqish «erta» hisoblanadi va xabar kutilmasdan, chiqqanidan keyin kutish vaqti o‘tgach yuboriladi (0–180)."
+    },
+    "personSyncConcurrency": {
+      "label": "Bir vaqtda nechta terminalga yuklanadi",
+      "hint": "Har bir terminalga shaxslar bittadan ketma-ket yuboriladi (qurilma uchun xavfsiz); bu son nechta terminal parallel ishlashini bildiradi. Oshirsangiz yuklash tezlashadi, lekin server yuklanishi ortadi: 6–10 tavsiya etiladi. Server qotsa kamaytiring. O‘zgarish 20 soniyada kuchga kiradi."
+    },
+    "faceLinkEnabled": {
+      "label": "Farzandni rasm orqali ulash",
+      "hint": "Yoqilsa, raqami bo‘yicha farzandi topilmagan ota-ona botda farzandining rasmi va tug‘ilgan sanasi bilan o‘zini ulay oladi. Yuz tanish serverning o‘zida ishlaydi (YuNet + ArcFace R50), rasmlar tashqariga chiqmaydi. Model fayli `backend/assets/face-models/w600k_r50.onnx` qo‘lda yuklanadi (README); uning InsightFace litsenziyasi faqat notijorat tadqiqot uchun — tijoriy foydalanishdan oldin litsenziya olinishi kerak."
+    },
+    "faceLinkMinScore": {
+      "label": "Yuz o‘xshashligi: eng kam foiz (%)",
+      "hint": "Rasm o‘quvchi rasmiga shu foizdan kam o‘xshasa ulanmaydi (10–99). ArcFace’da to‘g‘ri bola odatda 35–80%, begona bola 0–20% chiqadi. Yuqori — xavfsizroq, lekin ko‘proq rad etadi. Standart 35."
+    },
+    "faceLinkMinGap": {
+      "label": "Nomzodlar orasidagi farq (%)",
+      "hint": "Bir nechta nomzod bo‘lsa, eng o‘xshashi ikkinchisidan kamida shuncha foiz ustun bo‘lishi kerak (0–50). Standart 6."
+    },
+    "faceLinkShowList": {
+      "label": "Ishonchsiz natijada nomzodlarni ota-onaga ko‘rsatish",
+      "hint": "Yoqilsa, rasm aniq mos kelmasa, ota-onaga eng o‘xshash 3 tagacha o‘quvchi ism-familiya, sinf va o‘xshashlik foizi bilan ko‘rsatiladi va u o‘zi tanlaydi. Diqqat: bu boshqa bolalar ma’lumotini ko‘rsatadi; har bir tanlov urinishlar jadvalida «Ota-ona tanladi» deb yoziladi."
+    },
+    "faceLinkListMin": {
+      "label": "Ro‘yxatga kirish uchun eng kam o‘xshashlik (%)",
+      "hint": "Shu foizdan past o‘xshash nomzodlar ro‘yxatda ko‘rsatilmaydi (5–90). Standart 20."
     }
   },
   "history": {
@@ -132,8 +180,8 @@
     "standard": "standart"
   },
   "compaction": {
-    "title": "Eski eventlarni tozalash",
-    "description": "Faqat attendance_events: eski kunlarda har bir shaxs uchun eng birinchi kirish va eng oxirgi chiqish qoladi. Kunlik davomat (daily_attendance) jadvaliga tegilmaydi. O‘chirilgan eventlarning rasm fayllari ham o‘chadi.",
+    "title": "Eski o‘tish yozuvlarini tozalash",
+    "description": "Faqat o‘tish yozuvlari jadvali: eski kunlarda har bir shaxs uchun eng birinchi kirish va eng oxirgi chiqish qoladi. Kunlik davomat jadvaliga tegilmaydi. O‘chirilgan yozuvlarning rasm fayllari ham o‘chadi.",
     "preview": "Quruq sinov",
     "runNow": "Hozir ishga tushirish",
     "state": "Holat",
@@ -144,10 +192,10 @@
     "cutoff": "Tozalanadigan chegara",
     "cutoffValue": "{{date}} dan oldingi kunlar ({{days}} kun saqlanadi)",
     "cursor": "Qayergacha tozalangan",
-    "previewResult": "{{date}} kuni, {{schools}} ta tasodifiy maktab: {{events}} ta eventdan {{removable}} tasi ({{percent}}%) o‘chirilgan bo‘lardi. Hech narsa o‘chirilmadi.",
-    "previewEmpty": "{{date}} kuni namunadagi maktablarda event topilmadi.",
+    "previewResult": "{{date}} kuni, {{schools}} ta tasodifiy maktab: {{events}} ta o‘tish yozuvidan {{removable}} tasi ({{percent}}%) o‘chirilgan bo‘lardi. Hech narsa o‘chirilmadi.",
+    "previewEmpty": "{{date}} kuni namunadagi maktablarda o‘tish yozuvi topilmadi.",
     "confirmTitle": "Tozalashni hozir boshlaysizmi?",
-    "confirmText": "{{days}} kundan eski kunlarda har bir shaxsning faqat birinchi kirishi va oxirgi chiqishi qoladi, qolgan eventlar va ularning rasmlari o‘chadi. Bu amalni qaytarib bo‘lmaydi.",
+    "confirmText": "{{days}} kundan eski kunlarda har bir shaxsning faqat birinchi kirishi va oxirgi chiqishi qoladi, qolgan o‘tish yozuvlari va ularning rasmlari o‘chadi. Bu amalni qaytarib bo‘lmaydi.",
     "failed": "Bajarib bo‘lmadi.",
     "historyTitle": "Ishga tushirishlar tarixi",
     "historyEmpty": "Hali ishga tushirilmagan.",
@@ -168,30 +216,74 @@
   },
   "telegram": {
     "title": "Telegram bot ulanishi",
-    "description": "Ota-onalarga xabar yuboradigan bot sozlamalari. Token va maxfiy so‘z bazada shifrlangan holda saqlanadi va qayta ko‘rsatilmaydi. Bu yerda bo‘sh bo‘lsa, serverdagi .env qiymati ishlatiladi.",
-    "token": "Bot tokeni",
-    "secret": "Webhook maxfiy so‘zi",
+    "description": "Ota-onalarga xabar yuboradigan bot sozlamalari. Kalit va maxfiy so‘z bazada shifrlangan holda saqlanadi va qayta ko‘rsatilmaydi. Bu yerda bo‘sh bo‘lsa, serverdagi .env qiymati ishlatiladi.",
+    "token": "Bot kaliti (token)",
+    "secret": "Webhook maxfiy so‘zi (Telegram so‘rovini tekshirish uchun)",
     "publicUrl": "Ommaviy manzil (https)",
     "set": "Sozlangan",
     "notSet": "Sozlanmagan",
-    "newToken": "Yangi token (@BotFather’dan)",
-    "hint": "Token faqat yangilash uchun kiritiladi, bo‘sh qoldirsangiz o‘zgarmaydi. Maxfiy so‘z avtomatik yaratiladi. Token, maxfiy so‘z yoki manzil o‘zgargach «Webhook o‘rnatish» tugmasini bosing.",
+    "newToken": "Yangi bot kaliti (@BotFather’dan)",
+    "hint": "Bot kaliti faqat yangilash uchun kiritiladi, bo‘sh qoldirsangiz o‘zgarmaydi. Maxfiy so‘z avtomatik yaratiladi. Kalit, maxfiy so‘z yoki manzil o‘zgargach «Ulanishni o‘rnatish (webhook)» tugmasini bosing.",
     "save": "Saqlash",
     "regenerate": "Maxfiy so‘zni yangilash",
-    "webhook": "Webhook o‘rnatish",
-    "clear": "Bazadagi tokenni o‘chirish",
-    "clearTitle": "Tokenni o‘chirasizmi?",
-    "clearText": "Bazadagi token o‘chiriladi. Serverdagi .env da token bo‘lsa, shu ishlatiladi, aks holda xabar yuborish to‘xtaydi.",
-    "cleared": "Token o‘chirildi.",
+    "webhook": "Ulanishni o‘rnatish (webhook)",
+    "clear": "Bazadagi kalitni o‘chirish",
+    "clearTitle": "Kalitni o‘chirasizmi?",
+    "clearText": "Bazadagi kalit o‘chiriladi. Serverdagi .env da kalit bo‘lsa, shu ishlatiladi, aks holda xabar yuborish to‘xtaydi.",
+    "cleared": "Kalit o‘chirildi.",
     "refresh": "Yangilash",
     "saved": "Saqlandi.",
     "savedBot": "Saqlandi. Bot: @{{name}}",
-    "webhookDone": "Webhook o‘rnatildi.",
-    "needsWebhook": "Sozlama o‘zgardi: «Webhook o‘rnatish» tugmasini bosing, aks holda Telegram eski sozlama bilan ishlaydi.",
+    "webhookDone": "Telegram ulanishi (webhook) o‘rnatildi.",
+    "needsWebhook": "Sozlama o‘zgardi: «Ulanishni o‘rnatish (webhook)» tugmasini bosing, aks holda Telegram eski sozlama bilan ishlaydi.",
     "failed": "Bajarib bo‘lmadi.",
     "source": {
       "db": "Bazadan",
       "env": "Serverdan (.env)"
     }
-  }
+  },
+  "tabs": {
+    "general": "Umumiy",
+    "terminals": "Terminallar",
+    "data": "Ma’lumotlar",
+    "telegram": "Telegram",
+    "history": "Tarix",
+    "tabsLabel": "Sozlamalar bo‘limlari",
+    "billing": "To‘lov",
+    "ai": "AI"
+  },
+  "ai": {
+    "title": "AI (Gemini) ulanishi",
+    "description": "O‘qituvchilar uchun test (CHSB/BSB) tuzadigan sun’iy intellekt. Kalit bazada shifrlangan holda saqlanadi va qayta ko‘rsatilmaydi. Bu yerda bo‘sh bo‘lsa, serverdagi .env qiymati ishlatiladi.",
+    "key": "Gemini API kaliti",
+    "model": "Model",
+    "set": "Sozlangan",
+    "notSet": "Sozlanmagan",
+    "newKey": "Yangi API kaliti (Google AI Studio’dan)",
+    "modelHint": "Bo‘sh qoldirsangiz standart model ishlatiladi: {{model}}.",
+    "hint": "Kalit faqat yangilash uchun kiritiladi, bo‘sh qoldirsangiz o‘zgarmaydi. Saqlashdan oldin kalit Gemini’da tekshiriladi. O‘zgarish bir daqiqa ichida kuchga kiradi.",
+    "save": "Saqlash",
+    "clear": "Bazadagi kalitni o‘chirish",
+    "clearTitle": "Kalitni o‘chirasizmi?",
+    "clearText": "Bazadagi kalit o‘chiriladi. Serverdagi .env da kalit bo‘lsa, shu ishlatiladi, aks holda test tuzish to‘xtaydi.",
+    "cleared": "Kalit o‘chirildi.",
+    "refresh": "Yangilash",
+    "saved": "Saqlandi.",
+    "savedUnverified": "Saqlandi, lekin kalitni Gemini’da tekshirib bo‘lmadi (tarmoq). Test tuzib ko‘ring.",
+    "failed": "Bajarib bo‘lmadi.",
+    "source": {
+      "db": "Bazadan",
+      "env": "Serverdan (.env)",
+      "default": "Standart"
+    }
+  },
+  "nav": {
+    "main": "Asosiy",
+    "integrations": "Integratsiyalar",
+    "log": "Jurnal"
+  },
+  "searchPlaceholder": "Sozlama qidirish…",
+  "searchClear": "Tozalash",
+  "searchResults": "Topilgan sozlamalar: {{count}}",
+  "searchEmpty": "Hech narsa topilmadi."
 }

@@ -12,6 +12,7 @@ import {
   healthSqlParams,
   healthStatusSql,
   syncDelayedSql,
+  problemSql,
 } from './terminal-health.rules';
 import { InjectRepository } from '@nestjs/typeorm';
 import { IsNull, QueryFailedError, Repository } from 'typeorm';
@@ -31,10 +32,19 @@ import { HikvisionService } from './hikvision.service';
 import type { HikvisionDeviceInfo } from './hikvision.service';
 import { StartTerminalSyncDto } from './dto/start-terminal-sync.dto';
 import { TerminalEventSource } from './enums/terminal-event-source.enum';
+import { TerminalBrand } from './enums/terminal-brand.enum';
 import { TerminalPushCredentialsService } from './terminal-push-credentials.service';
+import { FaceAiClockService } from './faceai-clock.service';
+import { withCameraErrors } from './faceai-http-errors';
 import { stat } from 'node:fs/promises';
 import { join } from 'node:path';
 import sharp from 'sharp';
+
+interface MonitoringEventStat {
+  totalEvents: number;
+  repeatedEvents: number;
+  repeatedPercent: number;
+}
 
 @Injectable()
 export class TerminalsService {
@@ -53,6 +63,8 @@ export class TerminalsService {
     private readonly hikvision: HikvisionService,
 
     private readonly pushCredentials: TerminalPushCredentialsService,
+
+    private readonly faceAiClock: FaceAiClockService,
   ) {}
 
   async create(dto: CreateTerminalDto) {
@@ -74,6 +86,7 @@ export class TerminalsService {
       schoolId: school.id,
       direction: dto.direction,
       protocol: dto.protocol,
+      brand: dto.brand ?? TerminalBrand.HIKVISION,
       host: this.normalizeHost(dto.host),
       port: dto.port,
       username: dto.username,
@@ -144,6 +157,10 @@ export class TerminalsService {
       terminal.direction = dto.direction;
     }
 
+    if (dto.brand !== undefined) {
+      terminal.brand = dto.brand;
+    }
+
     if (dto.protocol !== undefined) {
       terminal.protocol = dto.protocol;
     }
@@ -171,7 +188,10 @@ export class TerminalsService {
       terminal.isActive = dto.isActive;
     }
 
-    if (dto.eventSource !== undefined && dto.eventSource !== terminal.eventSource) {
+    if (
+      dto.eventSource !== undefined &&
+      dto.eventSource !== terminal.eventSource
+    ) {
       terminal.eventSource = dto.eventSource;
 
       if (dto.eventSource === TerminalEventSource.POLLING) {
@@ -182,7 +202,10 @@ export class TerminalsService {
         // Hech qachon polling qilinmagan bo‘lsa — hozirdan boshlaydi.
         // Avval polling’da bo‘lgan bo‘lsa, to‘xtagan joyidan davom etib,
         // push davridagi bo‘shliqni ham to‘ldiradi (takrorlar yozilmaydi).
-        if (terminal.syncStartAt === null && terminal.eventsSyncedUntil === null) {
+        if (
+          terminal.syncStartAt === null &&
+          terminal.eventsSyncedUntil === null
+        ) {
           terminal.syncStartAt = new Date();
         }
       }
@@ -192,7 +215,10 @@ export class TerminalsService {
       const saved = await this.terminalsRepository.save(terminal);
 
       // Push qabul qiluvchi token keshini darhol yangilasin.
-      if (saved.eventSource !== previousSource || saved.isActive !== previousActive) {
+      if (
+        saved.eventSource !== previousSource ||
+        saved.isActive !== previousActive
+      ) {
         await this.pushCredentials.notifyIngest();
       }
 
@@ -402,13 +428,24 @@ export class TerminalsService {
       builder.andWhere(syncDelayedSql('terminal'), healthSqlParams());
     }
 
+    if (withStatusFilters && query.attention === 'PROBLEM') {
+      builder.andWhere(problemSql('terminal'), healthSqlParams());
+    }
+
     return builder;
   }
 
   async findAll(query: GetTerminalsQueryDto, user: AuthenticatedUser) {
     const builder = this.buildFilteredQuery(query, user);
+    if (query.sort === 'SCHOOL') {
+      builder
+        .orderBy('school.name', 'ASC')
+        .addOrderBy('terminal.direction', 'ASC')
+        .addOrderBy('terminal.id', 'ASC');
+    } else {
+      builder.orderBy('terminal.id', 'DESC');
+    }
     const [terminals, total] = await builder
-      .orderBy('terminal.id', 'DESC')
       .skip((query.page - 1) * query.limit)
       .take(query.limit)
       .getManyAndCount();
@@ -457,6 +494,7 @@ export class TerminalsService {
       .addSelect(`SUM(${health} = 'DISABLED')`, 'disabled')
       .addSelect(`SUM(${health} = 'ARCHIVED')`, 'archived')
       .addSelect(`SUM(${syncDelayedSql('terminal')})`, 'syncDelayed')
+      .addSelect(`SUM(${problemSql('terminal')})`, 'problem')
       .setParameters(healthSqlParams())
       .getRawOne<Record<string, string | number | null>>();
 
@@ -470,6 +508,7 @@ export class TerminalsService {
       disabled: count('disabled'),
       archived: count('archived'),
       syncDelayed: count('syncDelayed'),
+      problem: count('problem'),
       checkedAt: new Date().toISOString(),
     };
   }
@@ -510,11 +549,7 @@ export class TerminalsService {
           : null;
 
       let syncStatus:
-        | 'DISABLED'
-        | 'NOT_STARTED'
-        | 'HEALTHY'
-        | 'DELAYED'
-        | 'PUSH';
+        'DISABLED' | 'NOT_STARTED' | 'HEALTHY' | 'DELAYED' | 'PUSH';
 
       if (!terminal.isActive) {
         syncStatus = 'DISABLED';
@@ -580,6 +615,7 @@ export class TerminalsService {
       schoolId: terminal.schoolId,
       direction: terminal.direction,
       protocol: terminal.protocol,
+      brand: terminal.brand,
       host: terminal.host,
       port: terminal.port,
       username: terminal.username,
@@ -619,7 +655,34 @@ export class TerminalsService {
     };
   }
 
-  private async getMonitoringEventStats(terminalIds: number[], date: string) {
+  /** Monitoring hisobi og‘ir (kunlik o‘tishlar ustida oynali so‘rov): natija 60 soniya eslab qolinadi. */
+  private readonly monitoringCache = new Map<
+    string,
+    { at: number; promise: Promise<Map<number, MonitoringEventStat>> }
+  >();
+
+  private getMonitoringEventStats(terminalIds: number[], date: string) {
+    const key = `${date}|${[...terminalIds].sort((a, b) => a - b).join(',')}`;
+    const now = Date.now();
+    const hit = this.monitoringCache.get(key);
+    if (hit && now - hit.at < 60_000) return hit.promise;
+    const promise = this.computeMonitoringEventStats(terminalIds, date);
+    this.monitoringCache.set(key, { at: now, promise });
+    promise.catch(() => {
+      if (this.monitoringCache.get(key)?.promise === promise)
+        this.monitoringCache.delete(key);
+    });
+    if (this.monitoringCache.size > 100) {
+      for (const [k, v] of this.monitoringCache)
+        if (now - v.at >= 60_000) this.monitoringCache.delete(k);
+    }
+    return promise;
+  }
+
+  private async computeMonitoringEventStats(
+    terminalIds: number[],
+    date: string,
+  ): Promise<Map<number, MonitoringEventStat>> {
     if (terminalIds.length === 0) {
       return new Map<
         number,
@@ -938,6 +1001,26 @@ export class TerminalsService {
       throw new ForbiddenException('Ushbu terminalni ko‘rishga ruxsat yo‘q');
     }
 
+    if (terminal.brand === TerminalBrand.FACEAI) {
+      const reading = await withCameraErrors(() =>
+        this.faceAiClock.readTerminal(terminal),
+      );
+      return {
+        success: true,
+        terminalId: terminal.id,
+        timeMode: 'faceai',
+        localTime: reading.cameraTime,
+        timeZone: null,
+        deviceTime: reading.cameraTime,
+        serverTime: reading.serverTime,
+        networkRoundTripMs: reading.roundTripMs,
+        timeDifferenceSeconds: reading.driftSeconds,
+        timeStatus: reading.status,
+        terminalName: terminal.name,
+        schoolId: terminal.schoolId,
+      };
+    }
+
     let password: string;
 
     try {
@@ -983,6 +1066,30 @@ export class TerminalsService {
       );
     }
 
+    if (terminal.brand === TerminalBrand.FACEAI) {
+      const result = await withCameraErrors(() =>
+        this.faceAiClock.syncTerminal(terminal),
+      );
+      return {
+        success: result.outcome !== 'unverified',
+        terminalId: terminal.id,
+        commandAccepted: result.outcome !== 'in_sync',
+        verified: result.outcome !== 'unverified',
+        before: {
+          localTime: result.before.cameraTime,
+          timeDifferenceSeconds: result.before.driftSeconds,
+        },
+        after: result.after
+          ? {
+              localTime: result.after.cameraTime,
+              timeDifferenceSeconds: result.after.driftSeconds,
+              timeStatus: result.after.status,
+            }
+          : null,
+        message: result.message,
+      };
+    }
+
     const password = this.terminalCrypto.decrypt(terminal.passwordEncrypted);
 
     const result = await this.hikvision.syncDeviceTime(terminal, password);
@@ -996,7 +1103,10 @@ export class TerminalsService {
     };
   }
 
-  /** Barcha faol (arxivlanmagan) terminallar vaqtini server (Toshkent, UTC+5) bilan moslaydi. */
+  /**
+   * Barcha faol (arxivlanmagan) terminallar vaqtini server bilan moslaydi. Hikvision terminallari parallel (5 tadan),
+   * FaceAI kameralari ketma-ket va ehtiyotkorlik bilan: katta farqlilari yozilmaydi, birinchi tasdiqlanmagan yozuvdan keyin to‘xtaydi.
+   */
   async syncAllTerminalTimes(user: AuthenticatedUser) {
     if (user.role !== UserRole.SUPER_ADMIN) {
       throw new ForbiddenException(
@@ -1005,8 +1115,22 @@ export class TerminalsService {
     }
 
     const terminals = await this.terminalsRepository.find({
-      where: { isActive: true, archivedAt: IsNull() },
+      where: {
+        isActive: true,
+        archivedAt: IsNull(),
+        brand: TerminalBrand.HIKVISION,
+      },
       select: { id: true, name: true },
+      order: { id: 'ASC' },
+    });
+
+    const faceAiTerminals = await this.terminalsRepository.find({
+      where: {
+        isActive: true,
+        archivedAt: IsNull(),
+        brand: TerminalBrand.FACEAI,
+      },
+      select: { id: true, name: true, host: true, port: true },
       order: { id: 'ASC' },
     });
 
@@ -1045,7 +1169,12 @@ export class TerminalsService {
         }
       }
     };
-    await Promise.all(Array.from({ length: 5 }, () => worker()));
+    await Promise.all([
+      ...Array.from({ length: 5 }, () => worker()),
+      this.faceAiClock.syncMany(faceAiTerminals).then((rows) => {
+        items.push(...rows);
+      }),
+    ]);
 
     items.sort((a, b) => a.id - b.id);
     const ok = items.filter((item) => item.ok).length;

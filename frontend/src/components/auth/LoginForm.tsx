@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import type { FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Eye, EyeOff, Loader2, LogIn } from 'lucide-react';
+import { Eye, EyeOff, Loader2, LogIn, TriangleAlert, UserRound, KeyRound } from 'lucide-react';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -18,6 +18,7 @@ export function LoginForm() {
   const [showPassword, setShowPassword] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const [capsLock, setCapsLock] = useState(false);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -41,12 +42,12 @@ export function LoginForm() {
   }
 
   const inputClass =
-    'h-13 rounded-2xl border-input bg-background px-4 text-base text-foreground shadow-none placeholder:text-muted-foreground focus-visible:border-primary focus-visible:ring-primary/25 disabled:opacity-60';
+    'h-13 short:h-11 rounded-xl border-input bg-background px-4 text-base text-foreground shadow-none placeholder:text-muted-foreground focus-visible:border-primary focus-visible:ring-primary/25 disabled:opacity-60';
 
   return (
     <form
       onSubmit={handleSubmit}
-      className="mt-8 space-y-6"
+      className="mt-8 space-y-6 short:mt-5 short:space-y-4 tight:mt-3 tight:space-y-3"
       aria-busy={busy}
     >
       {notice && !error && (
@@ -61,13 +62,16 @@ export function LoginForm() {
         </Alert>
       )}
 
-      <div className="space-y-2.5">
+      <div className="space-y-2.5 short:space-y-1.5">
         <Label htmlFor="login" className="text-sm font-semibold">
           {t('auth.login')}
         </Label>
 
-        <Input
+        <div className="relative">
+          <UserRound aria-hidden="true" className="pointer-events-none absolute top-1/2 left-4 size-5 -translate-y-1/2 text-muted-foreground" />
+          <Input
           id="login"
+          autoFocus
           name="username"
           autoComplete="username"
           autoCapitalize="none"
@@ -80,16 +84,18 @@ export function LoginForm() {
           required
           disabled={busy}
           aria-describedby={error ? 'login-error' : undefined}
-          className={inputClass}
+          className={`${inputClass} pl-12`}
         />
+        </div>
       </div>
 
-      <div className="space-y-2.5">
+      <div className="space-y-2.5 short:space-y-1.5">
         <Label htmlFor="password" className="text-sm font-semibold">
           {t('auth.password')}
         </Label>
 
         <div className="relative">
+          <KeyRound aria-hidden="true" className="pointer-events-none absolute top-1/2 left-4 size-5 -translate-y-1/2 text-muted-foreground" />
           <Input
             id="password"
             name="password"
@@ -103,7 +109,10 @@ export function LoginForm() {
             required
             disabled={busy}
             aria-describedby={error ? 'login-error' : undefined}
-            className={`${inputClass} pr-16 sm:pr-32`}
+            onKeyUp={(event) => setCapsLock(event.getModifierState('CapsLock'))}
+            onKeyDown={(event) => setCapsLock(event.getModifierState('CapsLock'))}
+            onBlur={() => setCapsLock(false)}
+            className={`${inputClass} pr-16 pl-12 sm:pr-32`}
           />
 
           <Button
@@ -120,12 +129,18 @@ export function LoginForm() {
             <span className="max-sm:sr-only">{showPassword ? t('auth.hide') : t('auth.show')}</span>
           </Button>
         </div>
+        {capsLock && (
+          <p role="status" className="flex items-center gap-1.5 text-xs font-medium text-warning">
+            <TriangleAlert aria-hidden="true" className="size-4" />
+            {t('auth.capsLock')}
+          </p>
+        )}
       </div>
 
       <Button
         type="submit"
         disabled={busy}
-        className="h-13 w-full rounded-2xl text-base font-semibold"
+        className="h-13 w-full rounded-xl bg-primary bg-none text-base font-semibold shadow-sm hover:bg-primary/90 hover:brightness-100 short:h-11"
       >
         {busy ? (
           <span role="status" className="flex items-center gap-2">

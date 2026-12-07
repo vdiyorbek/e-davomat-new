@@ -56,7 +56,8 @@
     "homeroom": "Homeroom teacher",
     "systemHealth": "System health",
     "announcements": "Announcements",
-    "parentNotify": "Parent notifications"
+    "parentNotify": "Parent notifications",
+    "auditLog": "Audit log"
   },
   "short": {
     "profile": "Profile",

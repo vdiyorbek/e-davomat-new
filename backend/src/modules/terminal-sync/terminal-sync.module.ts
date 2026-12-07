@@ -33,6 +33,8 @@ import { PersonSyncDispatcherService } from './person-sync-dispatcher.service';
 import { TerminalClearRun } from './terminal-clear-run.entity';
 import { TerminalClearHistoryService } from './terminal-clear-history.service';
 import { TerminalClearHistoryController } from './terminal-clear-history.controller';
+import { FaceAiCleanupService } from './faceai-cleanup.service';
+import { FaceAiCleanupController } from './faceai-cleanup.controller';
 
 @Module({
   imports: [
@@ -93,6 +95,7 @@ import { TerminalClearHistoryController } from './terminal-clear-history.control
     BulkPersonSyncController,
     PersonSyncHistoryController,
     TerminalClearHistoryController,
+    FaceAiCleanupController,
   ],
 
   providers: [
@@ -108,6 +111,7 @@ import { TerminalClearHistoryController } from './terminal-clear-history.control
     PersonSyncReconciliationService,
     PersonSyncDispatcherService,
     TerminalClearHistoryService,
+    FaceAiCleanupService,
   ],
 })
 export class TerminalSyncModule {}

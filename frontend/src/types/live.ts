@@ -28,6 +28,7 @@ export interface LiveTerminal {
   id: number;
   name: string;
   direction: "IN" | "OUT";
+  brand: "HIKVISION" | "FACEAI";
   pushEnabled: boolean;
   pushLastReceivedAt: string | null;
   healthStatus: "ONLINE" | "OFFLINE" | "UNKNOWN" | "DISABLED" | "ARCHIVED";

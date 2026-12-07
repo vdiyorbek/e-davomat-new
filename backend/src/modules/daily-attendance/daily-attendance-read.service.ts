@@ -35,6 +35,13 @@ import {
 } from '../attendance-calendar/calendar-resolver.service';
 import { assumeWorkDay } from './assumed-work-day';
 import { DailyAttendanceMaterializer } from './daily-attendance-materializer.service';
+import {
+  loadClassStarts,
+  loadLateThresholds,
+  loadTeacherFirstLessons,
+  minutesAfterStart,
+  shortTime,
+} from './lateness';
 
 @Injectable()
 export class DailyAttendanceReadService {
@@ -285,14 +292,22 @@ export class DailyAttendanceReadService {
     };
   }
 
-  private async filteredQuery(
+  async filteredQuery(
     query: GetDailyAttendanceQueryDto,
     user: AuthenticatedUser,
     membershipType: MembershipType,
+    // Davr rejimi: `query.date` — boshi, `rangeTo` — oxiri.
+    rangeTo?: string,
   ) {
-    const builder = this.scopedQuery(user).andWhere('daily.date = :date', {
-      date: query.date,
-    });
+    const builder = this.scopedQuery(user);
+    if (rangeTo) {
+      builder.andWhere('daily.date BETWEEN :date AND :rangeTo', {
+        date: query.date,
+        rangeTo,
+      });
+    } else {
+      builder.andWhere('daily.date = :date', { date: query.date });
+    }
     builder.andWhere('daily.membershipType = :membershipType', {
       membershipType,
     });
@@ -510,6 +525,7 @@ export class DailyAttendanceReadService {
             .innerJoin('membership.person', 'person')
             .leftJoin('membership.schoolClass', 'schoolClass')
             .select('person.pnfl', 'pnfl')
+            .addSelect('membership.id', 'membershipId')
             .addSelect('membership.schoolId', 'schoolId')
             .addSelect('membership.classId', 'classId')
             .addSelect('schoolClass.name', 'className')
@@ -533,6 +549,7 @@ export class DailyAttendanceReadService {
             .addOrderBy('membership.id', 'DESC')
             .getRawMany<{
               pnfl: string;
+              membershipId: number | string;
               schoolId: number | string;
               classId: number | string | null;
               className: string | null;
@@ -593,6 +610,32 @@ export class DailyAttendanceReadService {
           ).map((item) => Number(item.schoolId))
         : [],
     );
+
+    // Kechikish: smena (o‘quvchi) yoki birinchi dars (o‘qituvchi) boshlanishi.
+    const memberships = [...classBySchoolAndPnfl.values()];
+    const [classStarts, lessonStarts, lateThresholds] = await Promise.all([
+      membershipType === MembershipType.STUDENT
+        ? loadClassStarts(
+            this.dataSource,
+            [
+              ...new Set(
+                memberships
+                  .map((m) => (m.classId != null ? Number(m.classId) : null))
+                  .filter((id): id is number => id !== null),
+              ),
+            ],
+            query.date,
+          )
+        : new Map<number, string>(),
+      membershipType === MembershipType.TEACHER
+        ? loadTeacherFirstLessons(
+            this.dataSource,
+            memberships.map((m) => Number(m.membershipId)),
+            query.date,
+          )
+        : new Map<number, string>(),
+      loadLateThresholds(this.dataSource, pageSchoolIds),
+    ]);
 
     const personIds = [...new Set(persons.map((p) => p.id))];
 
@@ -688,11 +731,25 @@ export class DailyAttendanceReadService {
           row.lastOutEvent?.photoStatus === EventPhotoStatus.DOWNLOADED &&
           Boolean(row.lastOutEvent.photoPath);
 
+        const expectedStart =
+          membershipType === MembershipType.STUDENT
+            ? membership?.classId != null
+              ? (classStarts.get(Number(membership.classId)) ?? null)
+              : null
+            : membership
+              ? (lessonStarts.get(Number(membership.membershipId)) ?? null)
+              : null;
+        const lateMinutes = minutesAfterStart(row.firstInTime, expectedStart);
+        const lateThreshold = lateThresholds.get(Number(row.schoolId)) ?? 5;
+
         return {
           id: row.id,
           date: row.date,
           pnfl: row.pnfl,
           attendanceStatus,
+          expectedStart: shortTime(expectedStart),
+          lateMinutes,
+          isLate: lateMinutes === null ? null : lateMinutes > lateThreshold,
           person: person
             ? {
                 id: person.id,

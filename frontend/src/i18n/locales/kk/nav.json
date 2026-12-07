@@ -56,7 +56,8 @@
     "homeroom": "Сынып жетекшісі",
     "systemHealth": "Жүйе күйі",
     "announcements": "Хабарлар",
-    "parentNotify": "Ата-аналарға хабар"
+    "parentNotify": "Ата-аналарға хабар",
+    "auditLog": "Әрекеттер журналы"
   },
   "short": {
     "profile": "Профиль",

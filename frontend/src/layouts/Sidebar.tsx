@@ -82,7 +82,9 @@ export function Sidebar({ variant, onNavigate }: SidebarProps) {
         return (
             <li key={item.to}>
                 <Tooltip>
-                    <TooltipTrigger asChild>{link}</TooltipTrigger>
+                    <TooltipTrigger asChild>
+                        <span className="block">{link}</span>
+                    </TooltipTrigger>
                     <TooltipContent side="right">{label}</TooltipContent>
                 </Tooltip>
             </li>

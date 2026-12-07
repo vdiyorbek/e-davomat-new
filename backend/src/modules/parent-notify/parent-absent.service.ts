@@ -9,6 +9,7 @@ import {
   CalendarResolverService,
 } from '../attendance-calendar/calendar-resolver.service';
 import { MembershipType } from '../school-memberships/school-membership.entity';
+import { ParentEntryHealthService } from './parent-entry-health.service';
 import { ParentNotifyService, tashkentParts } from './parent-notify.service';
 import { str } from './str';
 
@@ -43,6 +44,7 @@ export class ParentAbsentJob {
     private readonly redis: RedisService,
     private readonly parents: ParentNotifyService,
     private readonly calendar: CalendarResolverService,
+    private readonly entry: ParentEntryHealthService,
   ) {}
 
   @Cron('0 */5 6-17 * * *', { timeZone: 'Asia/Tashkent' })
@@ -79,6 +81,17 @@ export class ParentAbsentJob {
   ): Promise<number> {
     const t = tashkentParts(now);
     const nowMinutes = t.hour * 60 + t.minute;
+
+    // Himoya: kirish terminali ishonchsiz bo‘lsa «hodisa yo‘q» degani «kelmagan» emas. Hech narsa
+    // belgilanmaydi — keyingi tikda (5 daqiqadan keyin) qayta tekshiriladi.
+    const health = await this.entry.assess(schoolId, true, now.getTime());
+    if (!health.ok) {
+      if (await this.entry.firstWarningToday(schoolId, t.date))
+        this.logger.warn(
+          `Maktab #${schoolId}: «kelmadi» xabarlari to‘xtatildi — ${this.entry.describe(health)}`,
+        );
+      return 0;
+    }
 
     // Sinflar va ularning (bugungi) smena boshlanishi.
     const classes: Row[] = await this.dataSource.query(

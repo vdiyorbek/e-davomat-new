@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Ban, CheckCircle2, MoreHorizontal, Pencil, Plus, ShieldCheck, UserCog } from 'lucide-react';
+import { Ban, CheckCircle2, Download, FileUp, KeyRound, Loader2, MonitorSmartphone, MoreHorizontal, Pencil, Plus, SendHorizontal, UserCog, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 
 import { PageHeader } from '@/components/common/PageHeader';
@@ -12,8 +12,16 @@ import { EditUserForm } from '@/components/users/EditUserForm';
 import type { EditableUser } from '@/components/users/EditUserForm';
 import { UserAccessForm } from '@/components/users/UserAccessForm';
 import type { AccessUser } from '@/components/users/UserAccessForm';
+import { BulkResultDialog } from '@/components/users/BulkResultDialog';
+import type { BulkRow } from '@/components/users/BulkResultDialog';
+import { ImportUsersDialog } from '@/components/users/ImportUsersDialog';
+import { UserSessionsDialog } from '@/components/users/UserSessionsDialog';
+import type { SessionsUser } from '@/components/users/UserSessionsDialog';
+import { useConfirm } from '@/components/common/ConfirmDialog';
 import { UsersFilters } from '@/components/users/UsersFilters';
 import type { UsersFilterValues } from '@/components/users/UsersFilters';
+import { ResetPasswordDialog } from '@/components/users/ResetPasswordDialog';
+import type { ResetUser } from '@/components/users/ResetPasswordDialog';
 import { UserStatusDialog } from '@/components/users/UserStatusAction';
 import type { StatusUser } from '@/components/users/UserStatusAction';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
@@ -27,23 +35,54 @@ import {
     DropdownMenuSeparator,
     DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { useApiQuery } from '@/hooks/useApiQuery';
 import { useAuth } from '@/hooks/useAuth';
-import { authorizedGet } from '@/lib/auth-session';
+import { authorizedGet, authorizedPost } from '@/lib/auth-session';
+import { downloadBlob } from '@/lib/device';
+import { formatDateTime } from '@/lib/date';
 import type { UserRole } from '@/types/auth';
 
 interface UserItem {
     id: number;
     login: string;
     fullName: string;
+    phoneNumber?: string | null;
     firstName?: string | null;
     lastName?: string | null;
     middleName?: string | null;
     role: UserRole;
     isActive: boolean;
     school: { id: number; name: string } | null;
+    district: { id: number; name: string } | null;
+    region: { id: number; name: string } | null;
+    lastLoginAt: string | null;
+    /** 'telegram' — oxirgi kirish mini app orqali; null — parol bilan. */
+    lastLoginChannel: string | null;
+    telegram: { linked: boolean; username: string | null };
+    mustChangePassword: boolean;
 }
+
+type BulkAction = 'block' | 'activate' | 'reset-password';
+
+interface BulkResponse {
+    action: BulkAction;
+    total: number;
+    succeeded: number;
+    results: (BulkRow & { id: number })[];
+}
+
+interface UsersStats {
+    total: number;
+    blocked: number;
+    tempPassword: number;
+    never: number;
+    inactive30: number;
+    noTelegram: number;
+}
+
+const DAY_MS = 86_400_000;
 
 interface UsersResponse {
     data: UserItem[];
@@ -53,7 +92,7 @@ interface UsersResponse {
     totalPages: number;
 }
 
-const EMPTY_FILTERS: UsersFilterValues = { search: '', role: '', isActive: '', regionId: '', districtId: '', schoolId: '' };
+const EMPTY_FILTERS: UsersFilterValues = { search: '', role: '', isActive: '', regionId: '', districtId: '', schoolId: '', security: '', telegram: '' };
 
 function initials(user: UserItem) {
     const parts = (user.fullName || user.login).split(/\s+/).filter(Boolean);
@@ -67,6 +106,8 @@ export function UsersPage() {
     const isSuperAdmin = profile?.role === 'SUPER_ADMIN';
     const canManageAccess = ['SUPER_ADMIN', 'REGION_ADMIN', 'DISTRICT_ADMIN'].includes(profile?.role ?? '');
 
+    // Sahifa ochilgan payt: «necha kun kirmagan» hisobi uchun.
+    const [openedAt] = useState(() => Date.now());
     const [filters, setFilters] = useState<UsersFilterValues>(EMPTY_FILTERS);
     const [page, setPage] = useState(1);
     const [limit, setLimit] = useState(20);
@@ -75,10 +116,20 @@ export function UsersPage() {
     const [actionError, setActionError] = useState('');
 
     const [showCreate, setShowCreate] = useState(false);
-    const [editingUser, setEditingUser] = useState<EditableUser | null>(null);
-    const [accessUser, setAccessUser] = useState<AccessUser | null>(null);
+    // Bitta oyna: «Ma’lumotlar» va «Rol va hududiy vakolat» yorliqlari (ikkalasi ham GET /users/:id dan).
+    const [editingUser, setEditingUser] = useState<(EditableUser & AccessUser) | null>(null);
+    const [editTab, setEditTab] = useState<'info' | 'access'>('info');
     const [statusUser, setStatusUser] = useState<StatusUser | null>(null);
+    const [resetUser, setResetUser] = useState<ResetUser | null>(null);
     const [loadingId, setLoadingId] = useState<number | null>(null);
+    const [sessionsUser, setSessionsUser] = useState<SessionsUser | null>(null);
+    const [showImport, setShowImport] = useState(false);
+    const [exporting, setExporting] = useState(false);
+    // Ommaviy amallar: tanlanganlar (sahifalar orasida saqlanadi).
+    const [selected, setSelected] = useState<Map<number, UserItem>>(new Map());
+    const [bulkBusy, setBulkBusy] = useState(false);
+    const [bulkResult, setBulkResult] = useState<BulkResponse | null>(null);
+    const { confirm, dialog: confirmDialog } = useConfirm();
 
     // Har bir harf uchun serverga so‘rov yubormaslik.
     useEffect(() => {
@@ -88,10 +139,18 @@ export function UsersPage() {
 
     const params = new URLSearchParams({ page: String(page), limit: String(limit) });
     if (debouncedSearch) params.set('search', debouncedSearch);
-    for (const key of ['role', 'isActive', 'regionId', 'districtId', 'schoolId'] as const) {
+    for (const key of ['role', 'isActive', 'regionId', 'districtId', 'schoolId', 'security', 'telegram'] as const) {
         if (filters[key]) params.set(key, filters[key]);
     }
     const query = useApiQuery<UsersResponse>(`/users?${params.toString()}`);
+    const stats = useApiQuery<UsersStats>('/users/stats');
+
+    /** Son kartochkasi bosilganda tegishli filtr yoqiladi (qayta bosilsa — o‘chadi). */
+    function toggleStat(patch: Partial<UsersFilterValues>) {
+        const [key, value] = Object.entries(patch)[0] as [keyof UsersFilterValues, string];
+        setFilters({ ...EMPTY_FILTERS, ...(filters[key] === value ? {} : patch) });
+        setPage(1);
+    }
 
     async function load<T>(userId: number, onLoaded: (value: T) => void) {
         setActionError('');
@@ -105,7 +164,7 @@ export function UsersPage() {
         }
     }
 
-    function canEditAccess(user: UserItem) {
+    function canEditAccess(user: Pick<UserItem, 'id' | 'role' | 'isActive'>) {
         return (
             canManageAccess &&
             user.id !== profile?.id &&
@@ -119,12 +178,103 @@ export function UsersPage() {
         );
     }
 
+    async function exportExcel() {
+        setExporting(true);
+        setActionError('');
+        try {
+            const exportParams = new URLSearchParams(params);
+            exportParams.delete('page');
+            exportParams.delete('limit');
+            downloadBlob('foydalanuvchilar.xlsx', await authorizedGet<Blob>(`/users/export?${exportParams.toString()}`, undefined, 'blob', 300_000));
+        } catch (error: unknown) {
+            setActionError(error instanceof Error ? error.message : t('users.export.failed'));
+        } finally {
+            setExporting(false);
+        }
+    }
+
+    function toggleSelected(user: UserItem) {
+        setSelected((previous) => {
+            const next = new Map(previous);
+            if (next.has(user.id)) next.delete(user.id);
+            else next.set(user.id, user);
+            return next;
+        });
+    }
+
+    function togglePage(users: UserItem[], select: boolean) {
+        setSelected((previous) => {
+            const next = new Map(previous);
+            for (const user of users) {
+                if (!canChangeStatus(user)) continue;
+                if (select) next.set(user.id, user);
+                else next.delete(user.id);
+            }
+            return next;
+        });
+    }
+
+    async function runBulk(action: BulkAction) {
+        const count = selected.size;
+        const confirmed = await confirm({
+            title: t(`users.bulk.confirm.${action}.title`, { count }),
+            description: t(`users.bulk.confirm.${action}.text`),
+            confirmLabel: t(`users.bulk.confirm.${action}.button`),
+            destructive: action === 'block',
+        });
+        if (!confirmed) return;
+        setBulkBusy(true);
+        setActionError('');
+        try {
+            const response = await authorizedPost<BulkResponse>('/users/bulk', { action, ids: [...selected.keys()] }, 180_000);
+            setBulkResult(response);
+            setSelected(new Map());
+            query.retry();
+            stats.retry();
+        } catch (error: unknown) {
+            setActionError(error instanceof Error ? error.message : t('users.bulk.failed'));
+        } finally {
+            setBulkBusy(false);
+        }
+    }
+
     function canChangeStatus(user: UserItem) {
         return isSuperAdmin && user.id !== profile?.id && user.role !== 'SUPER_ADMIN';
     }
 
+    function lastLogin(user: UserItem) {
+        if (!user.lastLoginAt) return <span className="text-muted-foreground">{t('users.neverLoggedIn')}</span>;
+        const days = Math.floor((openedAt - new Date(user.lastLoginAt).getTime()) / DAY_MS);
+        return (
+            <span className="inline-flex flex-wrap items-center gap-1.5">
+                <span className="tabular-nums">{formatDateTime(user.lastLoginAt)}</span>
+                {user.lastLoginChannel === 'telegram' && (
+                    <SendHorizontal aria-label={t('users.telegram.viaTelegram')} className="size-3.5 text-primary" />
+                )}
+                {user.isActive && days >= 30 && <StatusBadge tone="warning">{t('users.stale', { days })}</StatusBadge>}
+            </span>
+        );
+    }
+
+    function telegramCell(user: UserItem) {
+        return user.telegram.linked ? (
+            <span className="inline-flex items-center gap-1.5 text-sm">
+                <SendHorizontal aria-hidden="true" className="size-3.5 text-success" />
+                {user.telegram.username ? `@${user.telegram.username}` : t('users.telegram.linked')}
+            </span>
+        ) : (
+            <span className="text-muted-foreground">—</span>
+        );
+    }
+
+    function place(user: UserItem) {
+        return [user.district?.name, user.region?.name].filter(Boolean).join(', ');
+    }
+
     function actionsMenu(user: UserItem) {
         const items = [isSuperAdmin, canEditAccess(user), canChangeStatus(user)];
+        const canEdit = isSuperAdmin || canEditAccess(user);
+        const canReset = canChangeStatus(user);
         if (!items.some(Boolean)) return null;
 
         return (
@@ -141,16 +291,29 @@ export function UsersPage() {
                     </Button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end" className="min-w-52">
-                    {isSuperAdmin && (
-                        <DropdownMenuItem onSelect={() => void load<EditableUser>(user.id, setEditingUser)}>
+                    {canEdit && (
+                        <DropdownMenuItem
+                            onSelect={() =>
+                                void load<EditableUser & AccessUser>(user.id, (loaded) => {
+                                    setEditTab(isSuperAdmin ? 'info' : 'access');
+                                    setEditingUser(loaded);
+                                })
+                            }
+                        >
                             <Pencil aria-hidden="true" />
                             {t('common.edit')}
                         </DropdownMenuItem>
                     )}
-                    {canEditAccess(user) && (
-                        <DropdownMenuItem onSelect={() => void load<AccessUser>(user.id, setAccessUser)}>
-                            <ShieldCheck aria-hidden="true" />
-                            {t('users.access.title')}
+                    {canReset && (
+                        <DropdownMenuItem onSelect={() => setResetUser({ id: user.id, login: user.login, fullName: user.fullName })}>
+                            <KeyRound aria-hidden="true" />
+                            {t('users.reset.menu')}
+                        </DropdownMenuItem>
+                    )}
+                    {isSuperAdmin && (
+                        <DropdownMenuItem onSelect={() => setSessionsUser({ id: user.id, login: user.login, fullName: user.fullName })}>
+                            <MonitorSmartphone aria-hidden="true" />
+                            {t('users.sessions.menu')}
                         </DropdownMenuItem>
                     )}
                     {canChangeStatus(user) && (
@@ -171,7 +334,12 @@ export function UsersPage() {
     }
 
     function statusBadge(user: UserItem) {
-        return <StatusBadge tone={user.isActive ? 'success' : 'danger'}>{user.isActive ? t('users.active') : t('users.blocked')}</StatusBadge>;
+        return (
+            <div className="flex flex-wrap gap-1">
+                <StatusBadge tone={user.isActive ? 'success' : 'danger'}>{user.isActive ? t('users.active') : t('users.blocked')}</StatusBadge>
+                {user.isActive && user.mustChangePassword && <StatusBadge tone="warning">{t('users.mustChange')}</StatusBadge>}
+            </div>
+        );
     }
 
     const data = query.data;
@@ -183,19 +351,66 @@ export function UsersPage() {
                 title={t('users.title')}
                 description={t('users.subtitle')}
                 actions={
-                    <Button
-                        type="button"
-                        className="w-full sm:w-auto"
-                        onClick={() => {
-                            setShowCreate(true);
-                            setNotice('');
-                        }}
-                    >
-                        <Plus aria-hidden="true" />
-                        {t('users.add')}
-                    </Button>
+                    <div className="flex w-full flex-wrap gap-2 sm:w-auto">
+                        <Button type="button" variant="outline" className="bg-card" disabled={exporting} onClick={() => void exportExcel()}>
+                            {exporting ? <Loader2 aria-hidden="true" className="animate-spin" /> : <Download aria-hidden="true" />}
+                            {t('users.export.button')}
+                        </Button>
+                        <Button type="button" variant="outline" className="bg-card" onClick={() => setShowImport(true)}>
+                            <FileUp aria-hidden="true" />
+                            {t('users.import.button')}
+                        </Button>
+                        <Button
+                            type="button"
+                            onClick={() => {
+                                setShowCreate(true);
+                                setNotice('');
+                            }}
+                        >
+                            <Plus aria-hidden="true" />
+                            {t('users.add')}
+                        </Button>
+                    </div>
                 }
             />
+
+            {stats.data && (
+                <div role="group" aria-label={t('users.stats.title')} className="flex flex-wrap gap-2">
+                    {(
+                        [
+                            { key: 'never', value: stats.data.never, patch: { security: 'never' } as const, warn: true },
+                            { key: 'inactive30', value: stats.data.inactive30, patch: { security: 'inactive30' } as const, warn: true },
+                            { key: 'tempPassword', value: stats.data.tempPassword, patch: { security: 'tempPassword' } as const, warn: true },
+                            { key: 'noTelegram', value: stats.data.noTelegram, patch: { telegram: 'notLinked' } as const, warn: false },
+                            { key: 'blocked', value: stats.data.blocked, patch: { isActive: 'false' } as const, warn: false },
+                        ] as const
+                    ).map((chip) => {
+                        const [field, fieldValue] = Object.entries(chip.patch)[0] as [keyof UsersFilterValues, string];
+                        const active = filters[field] === fieldValue;
+                        return (
+                            <button
+                                key={chip.key}
+                                type="button"
+                                aria-pressed={active}
+                                disabled={chip.value === 0 && !active}
+                                onClick={() => toggleStat(chip.patch)}
+                                className={`inline-flex items-center gap-2 rounded-full border px-3 py-1.5 text-sm transition-colors disabled:opacity-50 ${
+                                    active ? 'border-primary bg-primary/10 font-semibold' : 'bg-card hover:bg-muted/50'
+                                }`}
+                            >
+                                <span>{t(`users.stats.${chip.key}`)}</span>
+                                <span
+                                    className={`rounded-full px-1.5 text-xs font-bold tabular-nums ${
+                                        chip.warn && chip.value > 0 ? 'bg-warning/25 text-foreground' : 'bg-muted text-muted-foreground'
+                                    }`}
+                                >
+                                    {chip.value}
+                                </span>
+                            </button>
+                        );
+                    })}
+                </div>
+            )}
 
             <UsersFilters
                 value={filters}
@@ -224,6 +439,16 @@ export function UsersPage() {
                         {data.data.map((user) => (
                             <li key={user.id}>
                                 <Card size="sm" className="flex-row items-center gap-3 px-4">
+                                    {isSuperAdmin && (
+                                        <input
+                                            type="checkbox"
+                                            aria-label={t('users.bulk.select', { name: user.fullName || user.login })}
+                                            disabled={!canChangeStatus(user)}
+                                            checked={selected.has(user.id)}
+                                            onChange={() => toggleSelected(user)}
+                                            className="size-4 shrink-0 accent-[var(--primary)]"
+                                        />
+                                    )}
                                     <Avatar size="lg">
                                         <AvatarFallback className="bg-primary/10 text-xs font-bold text-primary">{initials(user)}</AvatarFallback>
                                     </Avatar>
@@ -232,7 +457,12 @@ export function UsersPage() {
                                         <p className="truncate text-xs text-muted-foreground">
                                             @{user.login} · {t(`roles.${user.role}`)}
                                         </p>
+                                        {user.phoneNumber && <p className="truncate text-xs text-muted-foreground tabular-nums">{user.phoneNumber}</p>}
                                         {user.school && <p className="truncate text-xs text-muted-foreground">{user.school.name}</p>}
+                                        <p className="text-xs">
+                                            {t('users.lastLogin')}: {lastLogin(user)}
+                                        </p>
+                                        {user.telegram.linked && <p className="text-xs">{telegramCell(user)}</p>}
                                         {statusBadge(user)}
                                     </div>
                                     {actionsMenu(user)}
@@ -242,13 +472,27 @@ export function UsersPage() {
                     </ul>
 
                     <Card className="hidden py-0 xl:flex">
-                        <Table className="min-w-[820px]">
+                        <Table className="min-w-[940px] 2xl:min-w-[1080px]">
                             <TableHeader className="bg-muted/50">
                                 <TableRow className="hover:bg-transparent">
-                                    <TableHead className="pl-5">{t('common.fullName')}</TableHead>
+                                    {isSuperAdmin && (
+                                        <TableHead className="w-10 pl-5">
+                                            <input
+                                                type="checkbox"
+                                                aria-label={t('users.bulk.selectPage')}
+                                                checked={data.data.some(canChangeStatus) && data.data.filter(canChangeStatus).every((user) => selected.has(user.id))}
+                                                onChange={(event) => togglePage(data.data, event.target.checked)}
+                                                className="size-4 accent-[var(--primary)]"
+                                            />
+                                        </TableHead>
+                                    )}
+                                    <TableHead className={isSuperAdmin ? '' : 'pl-5'}>{t('common.fullName')}</TableHead>
                                     <TableHead>{t('profile.login')}</TableHead>
+                                    <TableHead>{t('users.phone')}</TableHead>
                                     <TableHead>{t('users.role')}</TableHead>
                                     <TableHead>{t('common.school')}</TableHead>
+                                    <TableHead>{t('users.lastLogin')}</TableHead>
+                                    <TableHead className="hidden 2xl:table-cell">{t('users.telegram.title')}</TableHead>
                                     <TableHead>{t('common.status')}</TableHead>
                                     <TableHead className="w-16 pr-5 text-right">
                                         <span className="sr-only">{t('common.actions')}</span>
@@ -258,7 +502,19 @@ export function UsersPage() {
                             <TableBody>
                                 {data.data.map((user) => (
                                     <TableRow key={user.id}>
-                                        <TableCell className="pl-5">
+                                        {isSuperAdmin && (
+                                            <TableCell className="w-10 pl-5">
+                                                <input
+                                                    type="checkbox"
+                                                    aria-label={t('users.bulk.select', { name: user.fullName || user.login })}
+                                                    disabled={!canChangeStatus(user)}
+                                                    checked={selected.has(user.id)}
+                                                    onChange={() => toggleSelected(user)}
+                                                    className="size-4 accent-[var(--primary)]"
+                                                />
+                                            </TableCell>
+                                        )}
+                                        <TableCell className={isSuperAdmin ? '' : 'pl-5'}>
                                             <div className="flex items-center gap-3">
                                                 <Avatar>
                                                     <AvatarFallback className="bg-primary/10 text-[11px] font-bold text-primary">{initials(user)}</AvatarFallback>
@@ -267,8 +523,17 @@ export function UsersPage() {
                                             </div>
                                         </TableCell>
                                         <TableCell className="font-mono text-xs">{user.login}</TableCell>
+                                        <TableCell className="text-sm tabular-nums whitespace-nowrap">{user.phoneNumber ?? '—'}</TableCell>
                                         <TableCell>{t(`roles.${user.role}`)}</TableCell>
-                                        <TableCell className="max-w-60 whitespace-normal">{user.school?.name ?? '—'}</TableCell>
+                                        <TableCell className="max-w-60 whitespace-normal">
+                                            {user.school?.name ?? '—'}
+                                            {place(user) && <span className="block text-xs text-muted-foreground">{place(user)}</span>}
+                                        </TableCell>
+                                        <TableCell className="text-sm">
+                                            {lastLogin(user)}
+                                            {user.telegram.linked && <span className="mt-0.5 block text-xs 2xl:hidden">{telegramCell(user)}</span>}
+                                        </TableCell>
+                                        <TableCell className="hidden 2xl:table-cell">{telegramCell(user)}</TableCell>
                                         <TableCell>{statusBadge(user)}</TableCell>
                                         <TableCell className="pr-5 text-right">{actionsMenu(user)}</TableCell>
                                     </TableRow>
@@ -304,6 +569,51 @@ export function UsersPage() {
                 </>
             )}
 
+            {isSuperAdmin && selected.size > 0 && (
+                <div
+                    role="region"
+                    aria-label={t('users.bulk.bar')}
+                    className="sticky bottom-20 z-20 flex flex-wrap items-center gap-2 rounded-2xl border bg-card p-3 shadow-lg xl:bottom-4"
+                >
+                    <span className="mr-auto text-sm font-semibold">{t('users.bulk.selected', { count: selected.size })}</span>
+                    <Button type="button" size="sm" variant="outline" disabled={bulkBusy} onClick={() => void runBulk('reset-password')}>
+                        <KeyRound aria-hidden="true" />
+                        {t('users.reset.menu')}
+                    </Button>
+                    <Button type="button" size="sm" variant="outline" disabled={bulkBusy} onClick={() => void runBulk('activate')}>
+                        <CheckCircle2 aria-hidden="true" />
+                        {t('users.status.activate')}
+                    </Button>
+                    <Button type="button" size="sm" variant="destructive" disabled={bulkBusy} onClick={() => void runBulk('block')}>
+                        {bulkBusy ? <Loader2 aria-hidden="true" className="animate-spin" /> : <Ban aria-hidden="true" />}
+                        {t('users.status.block')}
+                    </Button>
+                    <Button type="button" size="icon-sm" variant="ghost" disabled={bulkBusy} aria-label={t('users.bulk.clear')} onClick={() => setSelected(new Map())}>
+                        <X aria-hidden="true" />
+                    </Button>
+                </div>
+            )}
+
+            {confirmDialog}
+            <UserSessionsDialog user={sessionsUser} onClose={() => setSessionsUser(null)} />
+            <ImportUsersDialog
+                open={showImport}
+                onOpenChange={setShowImport}
+                onImported={() => {
+                    query.retry();
+                    stats.retry();
+                }}
+            />
+            <BulkResultDialog
+                open={bulkResult !== null}
+                onClose={() => setBulkResult(null)}
+                title={t(`users.bulk.done.${bulkResult?.action ?? 'block'}`)}
+                summary={t('users.bulk.summary', { ok: bulkResult?.succeeded ?? 0, total: bulkResult?.total ?? 0 })}
+                rows={bulkResult?.results ?? []}
+                withPasswords={bulkResult?.action === 'reset-password'}
+                csvName="yangi-parollar.csv"
+            />
+
             <Dialog open={showCreate} onOpenChange={setShowCreate}>
                 <DialogContent className="sm:max-w-2xl">
                     <DialogHeader>
@@ -328,40 +638,47 @@ export function UsersPage() {
                         <DialogDescription>@{editingUser?.login}</DialogDescription>
                     </DialogHeader>
                     {editingUser && (
-                        <EditUserForm
-                            key={editingUser.id}
-                            user={editingUser}
-                            onCancel={() => setEditingUser(null)}
-                            onUpdated={() => {
-                                setEditingUser(null);
-                                setNotice(t('users.updated'));
-                                query.retry();
-                            }}
-                        />
+                        <Tabs value={editTab} onValueChange={(value) => setEditTab(value as 'info' | 'access')}>
+                            {isSuperAdmin && canEditAccess(editingUser) && (
+                                <TabsList>
+                                    <TabsTrigger value="info">{t('users.tabInfo')}</TabsTrigger>
+                                    <TabsTrigger value="access">{t('users.access.title')}</TabsTrigger>
+                                </TabsList>
+                            )}
+                            {isSuperAdmin && (
+                                <TabsContent value="info">
+                                    <EditUserForm
+                                        key={`info-${editingUser.id}`}
+                                        user={editingUser}
+                                        onCancel={() => setEditingUser(null)}
+                                        onUpdated={() => {
+                                            setEditingUser(null);
+                                            setNotice(t('users.updated'));
+                                            query.retry();
+                                        }}
+                                    />
+                                </TabsContent>
+                            )}
+                            {canEditAccess(editingUser) && (
+                                <TabsContent value="access">
+                                    <p className="mb-3 text-xs text-muted-foreground">{t('users.access.hint')}</p>
+                                    <UserAccessForm
+                                        key={`access-${editingUser.id}`}
+                                        user={editingUser}
+                                        onCancel={() => setEditingUser(null)}
+                                        onUpdated={() => {
+                                            setEditingUser(null);
+                                            setNotice(t('users.access.updated'));
+                                            query.retry();
+                                        }}
+                                    />
+                                </TabsContent>
+                            )}
+                        </Tabs>
                     )}
                 </DialogContent>
             </Dialog>
-
-            <Dialog open={accessUser !== null} onOpenChange={(open) => !open && setAccessUser(null)}>
-                <DialogContent className="sm:max-w-2xl">
-                    <DialogHeader>
-                        <DialogTitle>{t('users.access.title')}</DialogTitle>
-                        <DialogDescription>{t('users.access.hint')}</DialogDescription>
-                    </DialogHeader>
-                    {accessUser && (
-                        <UserAccessForm
-                            key={accessUser.id}
-                            user={accessUser}
-                            onCancel={() => setAccessUser(null)}
-                            onUpdated={() => {
-                                setAccessUser(null);
-                                setNotice(t('users.access.updated'));
-                                query.retry();
-                            }}
-                        />
-                    )}
-                </DialogContent>
-            </Dialog>
+            <ResetPasswordDialog user={resetUser} onClose={() => setResetUser(null)} />
             <UserStatusDialog
                 user={statusUser}
                 onClose={() => setStatusUser(null)}

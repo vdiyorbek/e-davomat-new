@@ -137,8 +137,12 @@ export class AttendanceExcuse {
   pdfSha256!: string;
 
   // Arizani kim yuklagan?
-  @Column({ type: 'int', unsigned: true })
-  uploadedByUserId!: number;
+  @Column({ type: 'int', unsigned: true, nullable: true })
+  uploadedByUserId!: number | null;
+
+  // Ota-ona (Telegram) yuborgan bo‘lsa — parent_telegram_links.id.
+  @Column({ type: 'int', unsigned: true, nullable: true })
+  submittedByLinkId!: number | null;
 
   @ManyToOne(() => User, {
     onDelete: 'RESTRICT',
@@ -147,7 +151,7 @@ export class AttendanceExcuse {
     name: 'uploadedByUserId',
     foreignKeyConstraintName: 'FK_excuses_uploaded_by',
   })
-  uploadedBy!: User;
+  uploadedBy!: User | null;
 
   // Ariza bekor qilinganda.
   @Column({

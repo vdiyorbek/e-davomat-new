@@ -3,14 +3,20 @@ import {
   Controller,
   Get,
   Header,
+  HttpCode,
   Param,
   ParseIntPipe,
   Patch,
+  Post,
   Query,
   Req,
   StreamableFile,
+  UploadedFile,
   UseGuards,
+  UseInterceptors,
 } from '@nestjs/common';
+import { FileInterceptor } from '@nestjs/platform-express';
+import { memoryStorage } from 'multer';
 
 import { Public } from '../auth/decorators/public.decorator';
 import { ParentApiService } from './parent-api.service';
@@ -33,6 +39,76 @@ export class ParentApiController {
   @Header('Cache-Control', 'private, no-store')
   me(@Req() request: ParentRequest) {
     return this.service.me(linkOf(request));
+  }
+
+  /** Farzandni o‘z ro‘yxatidan chiqarish (qaytarib bo‘lmaydi; qayta qo‘shish — administrator tasdig‘i bilan). */
+  @Post('children/:personId/remove')
+  @HttpCode(200)
+  removeChild(
+    @Req() request: ParentRequest,
+    @Param('personId', ParseIntPipe) personId: number,
+  ) {
+    return this.service.removeChild(linkOf(request), personId);
+  }
+
+  /** Farzandni rasm va tug‘ilgan sana orqali qidirish (1-qadam) va tasdiqlash (2-qadam). */
+  @Post('children/face-search')
+  @HttpCode(200)
+  @UseInterceptors(
+    FileInterceptor('file', {
+      storage: memoryStorage(),
+      limits: { fileSize: 8 * 1024 * 1024, files: 1, fields: 4, parts: 5 },
+    }),
+  )
+  faceSearch(
+    @Req() request: ParentRequest,
+    @Body() body: Record<string, unknown>,
+    @UploadedFile() file: Express.Multer.File | undefined,
+  ) {
+    return this.service.faceSearch(linkOf(request), body, file);
+  }
+
+  @Post('children/face-confirm')
+  @HttpCode(200)
+  faceConfirm(
+    @Req() request: ParentRequest,
+    @Body() body: { personId?: unknown; relation?: unknown },
+  ) {
+    return this.service.faceConfirm(linkOf(request), body);
+  }
+
+  @Get('feedback')
+  @Header('Cache-Control', 'private, no-store')
+  feedbackList(@Req() request: ParentRequest) {
+    return this.service.feedbackList(linkOf(request));
+  }
+
+  @Post('feedback')
+  @HttpCode(201)
+  feedbackCreate(
+    @Req() request: ParentRequest,
+    @Body() body: { kind?: unknown; message?: unknown },
+  ) {
+    return this.service.feedbackCreate(linkOf(request), body);
+  }
+
+  @Get('billing/payments')
+  @Header('Cache-Control', 'private, no-store')
+  payments(@Req() request: ParentRequest) {
+    return this.service.payments(linkOf(request));
+  }
+
+  @Post('billing/click')
+  @HttpCode(200)
+  clickLink(@Req() request: ParentRequest, @Body() body: { plan?: unknown }) {
+    return this.service.clickLink(linkOf(request), body?.plan);
+  }
+
+  /** Bugungi holat: barcha farzandlar (bosh ekran). */
+  @Get('today')
+  @Header('Cache-Control', 'private, no-store')
+  today(@Req() request: ParentRequest) {
+    return this.service.today(linkOf(request));
   }
 
   @Patch('me')
@@ -58,6 +134,34 @@ export class ParentApiController {
     @Query('month') month?: string,
   ) {
     return this.service.monthAttendance(linkOf(request), personId, month);
+  }
+
+  /** Farzand arizalari (holati bilan). */
+  @Get('children/:personId/excuses')
+  @Header('Cache-Control', 'private, no-store')
+  excuses(
+    @Req() request: ParentRequest,
+    @Param('personId', ParseIntPipe) personId: number,
+  ) {
+    return this.service.listExcuses(linkOf(request), personId);
+  }
+
+  /** «Darsga bormaslik» arizasini yuborish (rasm yoki PDF). Maktab administratori tasdiqlaydi. */
+  @Post('children/:personId/excuses')
+  @HttpCode(201)
+  @UseInterceptors(
+    FileInterceptor('file', {
+      storage: memoryStorage(),
+      limits: { fileSize: 5 * 1024 * 1024, files: 1, fields: 6, parts: 7 },
+    }),
+  )
+  submitExcuse(
+    @Req() request: ParentRequest,
+    @Param('personId', ParseIntPipe) personId: number,
+    @Body() body: Record<string, unknown>,
+    @UploadedFile() file: Express.Multer.File | undefined,
+  ) {
+    return this.service.submitExcuse(linkOf(request), personId, body, file);
   }
 
   @Get('children/:personId/photo')
@@ -95,14 +199,5 @@ export class ParentApiController {
       disposition: 'inline',
       length: buffer.length,
     });
-  }
-
-  @Get('children/:personId/excuses')
-  @Header('Cache-Control', 'private, no-store')
-  excuses(
-    @Req() request: ParentRequest,
-    @Param('personId', ParseIntPipe) personId: number,
-  ) {
-    return this.service.excuses(linkOf(request), personId);
   }
 }

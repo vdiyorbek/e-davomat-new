@@ -29,6 +29,7 @@ export function CreateUserForm({ onCreated, onCancel }: CreateUserFormProps) {
     const id = useId();
     const [names, setNames] = useState({ lastName: '', firstName: '', middleName: '' });
     const [login, setLogin] = useState('');
+    const [phone, setPhone] = useState('');
     const [password, setPassword] = useState('');
     const [confirmPassword, setConfirmPassword] = useState('');
     const [busy, setBusy] = useState(false);
@@ -42,6 +43,7 @@ export function CreateUserForm({ onCreated, onCancel }: CreateUserFormProps) {
 
         const normalizedLogin = login.trim().toLowerCase();
         if (!/^[a-z0-9._]{3,50}$/.test(normalizedLogin)) return setError(t('users.errors.login'));
+        if (phone.trim() && phone.replace(/\D/g, '').length < 9) return setError(t('users.errors.phone'));
         if (password.length < 12 || password.length > 128) return setError(t('users.errors.password'));
         if (password !== confirmPassword) return setError(t('users.errors.passwordMismatch'));
 
@@ -53,6 +55,7 @@ export function CreateUserForm({ onCreated, onCancel }: CreateUserFormProps) {
                 lastName: names.lastName.trim(),
                 middleName: names.middleName.trim() || undefined,
                 login: normalizedLogin,
+                phoneNumber: phone.trim() || undefined,
                 password,
             });
             setPassword('');
@@ -85,6 +88,19 @@ export function CreateUserForm({ onCreated, onCancel }: CreateUserFormProps) {
                     spellCheck={false}
                     maxLength={50}
                     required
+                    disabled={busy}
+                />
+            </Field>
+            <Field htmlFor={`${id}-phone`} label={t('users.phone')} hint={t('users.phoneHint')}>
+                <Input
+                    id={`${id}-phone`}
+                    type="tel"
+                    inputMode="tel"
+                    autoComplete="off"
+                    placeholder="+998 90 123 45 67"
+                    value={phone}
+                    onChange={(event) => setPhone(event.target.value)}
+                    maxLength={20}
                     disabled={busy}
                 />
             </Field>

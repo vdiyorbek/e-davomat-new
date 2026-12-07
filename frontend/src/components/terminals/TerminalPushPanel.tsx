@@ -114,6 +114,12 @@ export function TerminalPushPanel({ terminal, canManage, onChanged }: { terminal
                     <p className="text-sm font-medium text-warning">{t('terminals.push.onceWarning')}</p>
                     {issued.url && <CopyValue label={t('terminals.push.fullUrl')} value={issued.url} />}
                     <CopyValue label={t('terminals.push.path')} value={issued.path} />
+                    {(issued.faceAiUrl ?? issued.faceAiPath) && (
+                        <CopyValue
+                            label={t('terminals.push.faceAiUrl')}
+                            value={(issued.faceAiUrl ?? issued.faceAiPath) as string}
+                        />
+                    )}
                     {!issued.url && <p className="text-xs text-muted-foreground">{t('terminals.push.noPublicUrl')}</p>}
                     <ol className="list-decimal space-y-1 pl-5 text-xs text-muted-foreground">
                         <li>{t('terminals.push.steps.open')}</li>

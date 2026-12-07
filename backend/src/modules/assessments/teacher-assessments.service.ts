@@ -348,14 +348,17 @@ export class TeacherAssessmentsService {
 
   /** AI xarajatini cheklash: kuniga N ta, bir vaqtda bittadan. */
   private async checkLimits(user: AuthenticatedUser): Promise<void> {
+    // Server qayta ishga tushganda osilib qolgan generatsiya yangi test yaratishga to‘sqinlik qilmasin.
+    await this.markStale();
     const [row]: { today: string; running: string }[] =
       await this.dataSource.query(
         `SELECT
-         SUM(createdAt >= ?) AS today,
+         SUM(createdAt >= ? AND status <> ?) AS today,
          SUM(status = ?) AS running
        FROM assessments WHERE createdByUserId = ?`,
         [
           new Date(`${todayInTashkent()}T00:00:00+05:00`),
+          AssessmentStatus.FAILED,
           AssessmentStatus.GENERATING,
           user.id,
         ],

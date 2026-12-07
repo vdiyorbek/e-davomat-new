@@ -26,7 +26,10 @@ import { GetDailyAttendanceQueryDto } from './dto/get-daily-attendance-query.dto
 import { GetAttendanceSummaryQueryDto } from './dto/get-attendance-summary-query.dto';
 import { DailyAttendanceSummaryService } from './daily-attendance-summary.service';
 import { DailyAttendancePersonService } from './daily-attendance-person.service';
+import { DailyAttendancePeriodService } from './daily-attendance-period.service';
+import { GetAttendancePeriodQueryDto } from './dto/get-attendance-period-query.dto';
 import { GetPersonAttendanceQueryDto } from './dto/get-person-attendance-query.dto';
+import { Audit } from '../audit/audit.decorator';
 
 @Controller('daily-attendance')
 @Roles(UserRole.SUPER_ADMIN)
@@ -37,8 +40,10 @@ export class DailyAttendanceController {
     private readonly exportService: DailyAttendanceExportService,
     private readonly summaryService: DailyAttendanceSummaryService,
     private readonly personService: DailyAttendancePersonService,
+    private readonly periodService: DailyAttendancePeriodService,
   ) {}
 
+  @Audit('data.rebuild', 'data')
   @Post('rebuild')
   @HttpCode(200)
   rebuild(@Body() dto: RebuildDailyAttendanceDto) {
@@ -108,6 +113,55 @@ export class DailyAttendanceController {
     });
   }
 
+  @Get('students/period/export')
+  @Header('Cache-Control', 'private, no-store')
+  @Roles(
+    UserRole.SUPER_ADMIN,
+    UserRole.REGION_ADMIN,
+    UserRole.DISTRICT_ADMIN,
+    UserRole.SCHOOL_ADMIN,
+  )
+  async exportStudentsPeriod(
+    @Query() query: GetAttendancePeriodQueryDto,
+    @Req() request: AuthenticatedRequest,
+    @Res() response: Response,
+  ): Promise<void> {
+    if (!request.authUser) {
+      throw new UnauthorizedException();
+    }
+
+    await this.periodService.exportExcel(
+      query,
+      request.authUser,
+      response,
+      MembershipType.STUDENT,
+      'oquvchilar',
+    );
+  }
+
+  @Get('students/period')
+  @Header('Cache-Control', 'private, no-store')
+  @Roles(
+    UserRole.SUPER_ADMIN,
+    UserRole.REGION_ADMIN,
+    UserRole.DISTRICT_ADMIN,
+    UserRole.SCHOOL_ADMIN,
+  )
+  studentsPeriod(
+    @Query() query: GetAttendancePeriodQueryDto,
+    @Req() request: AuthenticatedRequest,
+  ) {
+    if (!request.authUser) {
+      throw new UnauthorizedException();
+    }
+
+    return this.periodService.summarize(
+      query,
+      request.authUser,
+      MembershipType.STUDENT,
+    );
+  }
+
   @Get('students')
   @Header('Cache-Control', 'private, no-store')
   @Roles(
@@ -152,6 +206,55 @@ export class DailyAttendanceController {
       membershipType: MembershipType.TEACHER,
       filenamePrefix: 'oqituvchilar-davomat',
     });
+  }
+
+  @Get('teachers/period/export')
+  @Header('Cache-Control', 'private, no-store')
+  @Roles(
+    UserRole.SUPER_ADMIN,
+    UserRole.REGION_ADMIN,
+    UserRole.DISTRICT_ADMIN,
+    UserRole.SCHOOL_ADMIN,
+  )
+  async exportTeachersPeriod(
+    @Query() query: GetAttendancePeriodQueryDto,
+    @Req() request: AuthenticatedRequest,
+    @Res() response: Response,
+  ): Promise<void> {
+    if (!request.authUser) {
+      throw new UnauthorizedException();
+    }
+
+    await this.periodService.exportExcel(
+      query,
+      request.authUser,
+      response,
+      MembershipType.TEACHER,
+      'oqituvchilar',
+    );
+  }
+
+  @Get('teachers/period')
+  @Header('Cache-Control', 'private, no-store')
+  @Roles(
+    UserRole.SUPER_ADMIN,
+    UserRole.REGION_ADMIN,
+    UserRole.DISTRICT_ADMIN,
+    UserRole.SCHOOL_ADMIN,
+  )
+  teachersPeriod(
+    @Query() query: GetAttendancePeriodQueryDto,
+    @Req() request: AuthenticatedRequest,
+  ) {
+    if (!request.authUser) {
+      throw new UnauthorizedException();
+    }
+
+    return this.periodService.summarize(
+      query,
+      request.authUser,
+      MembershipType.TEACHER,
+    );
   }
 
   @Get('teachers')

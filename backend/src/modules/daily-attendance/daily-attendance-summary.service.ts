@@ -157,7 +157,46 @@ export class DailyAttendanceSummaryService {
     private readonly calendarResolver: CalendarResolverService,
   ) {}
 
-  async summary(query: GetAttendanceSummaryQueryDto, user: AuthenticatedUser) {
+  /**
+   * Hisob og‘ir (butun respublika — 40 mingdan ortiq qator), shuning uchun natija 45 soniya eslab qolinadi,
+   * bir vaqtdagi bir xil so‘rovlar esa bitta hisobga birlashtiladi. Kalit foydalanuvchi vakolatini ham o‘z ichiga oladi.
+   * Bugungi kun uchun 45 soniyalik kechikish bosh sahifa yangilanish oralig‘idan (20 daqiqa) ancha kichik.
+   */
+  private readonly cache = new Map<
+    string,
+    { at: number; promise: Promise<unknown> }
+  >();
+
+  summary(query: GetAttendanceSummaryQueryDto, user: AuthenticatedUser) {
+    const key = JSON.stringify([
+      query,
+      user.id,
+      user.role,
+      user.regionId,
+      user.districtId,
+      user.schoolId,
+    ]);
+    const now = Date.now();
+    const hit = this.cache.get(key);
+    if (hit && now - hit.at < 45_000)
+      return hit.promise as ReturnType<typeof this.computeSummary>;
+    const promise = this.computeSummary(query, user);
+    this.cache.set(key, { at: now, promise });
+    // Xato natija eslab qolinmaydi.
+    promise.catch(() => {
+      if (this.cache.get(key)?.promise === promise) this.cache.delete(key);
+    });
+    if (this.cache.size > 200) {
+      for (const [k, v] of this.cache)
+        if (now - v.at >= 45_000) this.cache.delete(k);
+    }
+    return promise;
+  }
+
+  private async computeSummary(
+    query: GetAttendanceSummaryQueryDto,
+    user: AuthenticatedUser,
+  ) {
     const membershipType = query.membershipType ?? MembershipType.STUDENT;
     const isStudent = membershipType === MembershipType.STUDENT;
 

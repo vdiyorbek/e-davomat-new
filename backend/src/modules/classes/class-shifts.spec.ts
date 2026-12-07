@@ -47,3 +47,28 @@ describe('Sinf smenasini tayinlash', () => {
     expect(result.create).toMatchObject({ endDate: '2026-12-01' });
   });
 });
+
+describe('O‘tgan sanadan smena tayinlash', () => {
+  it('smenasiz sinfga o‘tgan sanadan ochiq interval yaratadi', () => {
+    expect(applyAssignment([], 1, 10, '2026-10-01').create).toEqual({
+      classId: 1,
+      shiftId: 10,
+      startDate: '2026-10-01',
+      endDate: null,
+    });
+  });
+
+  it('keyingi o‘zgarish bo‘lsa, yangi interval shu sanada tugaydi', () => {
+    const history = [
+      row(1, 10, '2026-09-01', '2026-11-10'),
+      row(2, 20, '2026-11-10', null),
+    ];
+    const result = applyAssignment(history, 1, 30, '2026-10-01');
+    expect(result.save[0]).toMatchObject({ id: 1, endDate: '2026-10-01' });
+    expect(result.create).toMatchObject({
+      shiftId: 30,
+      startDate: '2026-10-01',
+      endDate: '2026-11-10',
+    });
+  });
+});

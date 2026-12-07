@@ -27,6 +27,7 @@ import type {
 import { UserRole } from '../users/enums/user-role.enum';
 import { SubmitHomeroomExcuseDto } from './dto/submit-homeroom-excuse.dto';
 import { HomeroomService } from './homeroom.service';
+import { Audit } from '../audit/audit.decorator';
 
 function authUser(request: AuthenticatedRequest): AuthenticatedUser {
   if (!request.authUser) throw new UnauthorizedException();
@@ -118,6 +119,7 @@ export class HomeroomController {
     return this.homeroom.listExcuses(authUser(request), classId, value);
   }
 
+  @Audit('excuse.create_homeroom', 'class')
   @Post('classes/:classId/excuses')
   @UseInterceptors(
     FileInterceptor('file', {

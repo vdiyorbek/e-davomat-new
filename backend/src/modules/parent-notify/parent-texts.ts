@@ -48,6 +48,12 @@ export interface BotTexts {
   excuseApproved: string;
   excuseRejected: string;
   reason: string;
+  arrivedLate: string;
+  leftEarly: string;
+  pickChild: string;
+  tooFast: string;
+  prevMonth: string;
+  nextMonth: string;
 }
 
 export const TEXTS: Record<ParentLanguage, BotTexts> = {
@@ -60,8 +66,8 @@ export const TEXTS: Record<ParentLanguage, BotTexts> = {
     notFound:
       '😕 Bu raqam bo‘yicha farzand topilmadi.\n\n• Maktabda ota-ona telefoni to‘g‘ri kiritilganini tekshirtiring\n• Maktabingiz xabarnoma xizmatiga hali ulanmagan bo‘lishi mumkin',
     linked:
-      '🎉 <b>Ulandi!</b>\n\n👨‍👩‍👧 Farzandlaringiz:\n{{children}}\n\n🔔 Maktabga kelgani, chiqqani va kelmagani haqida shu yerga xabar yuboraman.\n📊 Davomat tarixi va arizalar pastdagi tugmada.',
-    openApp: '📊 Davomatni ochish',
+      '🎉 <b>Ulandi!</b>\n\n👨‍👩‍👧 Farzandlaringiz:\n{{children}}\n\n🔔 Maktabga kelgani, chiqqani va kelmagani haqida shu yerga xabar yuboraman.\n📊 Davomat tarixi pastdagi tugmada, rasmli kartochka — /davomat buyrug‘ida.',
+    openApp: '📊 Ota-onalar kabineti',
     settingsTitle:
       '⚙️ <b>Xabarnoma sozlamalari</b>\nBosib yoqing yoki o‘chiring:',
     arrival: '🏫 Maktabga keldi',
@@ -70,7 +76,7 @@ export const TEXTS: Record<ParentLanguage, BotTexts> = {
     excuse: '📄 Ariza natijasi',
     news: '📢 E’lonlar',
     langChanged: '✅ Til o‘zgartirildi.',
-    help: 'ℹ️ <b>Buyruqlar</b>\n/settings — xabarnomalar\n/lang — til\n/app — davomat ilovasi',
+    help: 'ℹ️ <b>Buyruqlar</b>\n/settings — xabarnomalar\n/lang — til\n/davomat — davomat kartochkasi\n/app — davomat ilovasi',
     needLink: '🔗 Avval telefon raqamingizni ulang: /start',
     arrived: '✅ <b>{{name}}</b> maktabga keldi\n🕗 Vaqt: <b>{{time}}</b>',
     left: '🏠 <b>{{name}}</b> maktabdan chiqdi\n🕑 Vaqt: <b>{{time}}</b>',
@@ -81,6 +87,14 @@ export const TEXTS: Record<ParentLanguage, BotTexts> = {
     excuseRejected:
       '📄 <b>Ariza rad etildi</b> ❌\n👤 {{name}}\n📅 {{from}} — {{to}}{{reason}}',
     reason: '\n💬 Sabab: {{text}}',
+    arrivedLate:
+      '⏰ <b>{{name}}</b> maktabga kechikib keldi\n🕗 Vaqt: <b>{{time}}</b>\n📚 Dars soat <b>{{start}}</b> da boshlangan ({{minutes}} daqiqa kechikdi)',
+    leftEarly:
+      '⚠️ <b>{{name}}</b> darsdan erta chiqdi\n🕑 Vaqt: <b>{{time}}</b>\n📚 Dars soat <b>{{end}}</b> da tugaydi',
+    pickChild: 'Qaysi farzandning davomati?',
+    tooFast: 'Biroz kuting…',
+    prevMonth: '◀ Oldingi oy',
+    nextMonth: 'Keyingi oy ▶',
   },
   'uz-Cyrl': {
     askContact:
@@ -91,8 +105,8 @@ export const TEXTS: Record<ParentLanguage, BotTexts> = {
     notFound:
       '😕 Бу рақам бўйича фарзанд топилмади.\n\n• Мактабда ота-она телефони тўғри киритилганини текширинг\n• Мактабингиз хабарнома хизматига ҳали уланмаган бўлиши мумкин',
     linked:
-      '🎉 <b>Уланди!</b>\n\n👨‍👩‍👧 Фарзандларингиз:\n{{children}}\n\n🔔 Мактабга келгани, чиққани ва келмагани ҳақида шу ерга хабар юбораман.\n📊 Давомат тарихи ва аризалар пастдаги тугмада.',
-    openApp: '📊 Давоматни очиш',
+      '🎉 <b>Уланди!</b>\n\n👨‍👩‍👧 Фарзандларингиз:\n{{children}}\n\n🔔 Мактабга келгани, чиққани ва келмагани ҳақида шу ерга хабар юбораман.\n📊 Давомат тарихи пастдаги тугмада, расмли карточка — /davomat буйруғида.',
+    openApp: '📊 Ота-оналар кабинети',
     settingsTitle: '⚙️ <b>Хабарнома созламалари</b>\nБосиб ёқинг ёки ўчиринг:',
     arrival: '🏫 Мактабга келди',
     leave: '🏠 Мактабдан чиқди',
@@ -100,7 +114,7 @@ export const TEXTS: Record<ParentLanguage, BotTexts> = {
     excuse: '📄 Ариза натижаси',
     news: '📢 Эълонлар',
     langChanged: '✅ Тил ўзгартирилди.',
-    help: 'ℹ️ <b>Буйруқлар</b>\n/settings — хабарномалар\n/lang — тил\n/app — давомат иловаси',
+    help: 'ℹ️ <b>Буйруқлар</b>\n/settings — хабарномалар\n/lang — тил\n/davomat — давомат карточкаси\n/app — давомат иловаси',
     needLink: '🔗 Аввал телефон рақамингизни уланг: /start',
     arrived: '✅ <b>{{name}}</b> мактабга келди\n🕗 Вақт: <b>{{time}}</b>',
     left: '🏠 <b>{{name}}</b> мактабдан чиқди\n🕑 Вақт: <b>{{time}}</b>',
@@ -111,6 +125,14 @@ export const TEXTS: Record<ParentLanguage, BotTexts> = {
     excuseRejected:
       '📄 <b>Ариза рад этилди</b> ❌\n👤 {{name}}\n📅 {{from}} — {{to}}{{reason}}',
     reason: '\n💬 Сабаб: {{text}}',
+    arrivedLate:
+      '⏰ <b>{{name}}</b> мактабга кечикиб келди\n🕗 Вақт: <b>{{time}}</b>\n📚 Дарс соат <b>{{start}}</b> да бошланган ({{minutes}} дақиқа кечикди)',
+    leftEarly:
+      '⚠️ <b>{{name}}</b> дарсдан эрта чиқди\n🕑 Вақт: <b>{{time}}</b>\n📚 Дарс соат <b>{{end}}</b> да тугайди',
+    pickChild: 'Қайси фарзанднинг давомати?',
+    tooFast: 'Бироз кутинг…',
+    prevMonth: '◀ Олдинги ой',
+    nextMonth: 'Кейинги ой ▶',
   },
   ru: {
     askContact:
@@ -121,8 +143,8 @@ export const TEXTS: Record<ParentLanguage, BotTexts> = {
     notFound:
       '😕 По этому номеру ребёнок не найден.\n\n• Проверьте, что телефон родителя правильно указан в школе\n• Возможно, ваша школа ещё не подключена к уведомлениям',
     linked:
-      '🎉 <b>Готово!</b>\n\n👨‍👩‍👧 Ваши дети:\n{{children}}\n\n🔔 Я буду сообщать сюда, когда ребёнок пришёл в школу, ушёл или не пришёл.\n📊 История посещаемости и заявки — по кнопке ниже.',
-    openApp: '📊 Открыть посещаемость',
+      '🎉 <b>Готово!</b>\n\n👨‍👩‍👧 Ваши дети:\n{{children}}\n\n🔔 Я буду сообщать сюда, когда ребёнок пришёл в школу, ушёл или не пришёл.\n📊 История посещаемости — по кнопке ниже, карточка с картинкой — по команде /davomat.',
+    openApp: '📊 Кабинет родителей',
     settingsTitle:
       '⚙️ <b>Настройки уведомлений</b>\nНажмите, чтобы включить или выключить:',
     arrival: '🏫 Пришёл в школу',
@@ -131,7 +153,7 @@ export const TEXTS: Record<ParentLanguage, BotTexts> = {
     excuse: '📄 Результат заявки',
     news: '📢 Объявления',
     langChanged: '✅ Язык изменён.',
-    help: 'ℹ️ <b>Команды</b>\n/settings — уведомления\n/lang — язык\n/app — приложение посещаемости',
+    help: 'ℹ️ <b>Команды</b>\n/settings — уведомления\n/lang — язык\n/davomat — карточка посещаемости\n/app — приложение посещаемости',
     needLink: '🔗 Сначала подключите номер телефона: /start',
     arrived: '✅ <b>{{name}}</b> пришёл(а) в школу\n🕗 Время: <b>{{time}}</b>',
     left: '🏠 <b>{{name}}</b> вышел(а) из школы\n🕑 Время: <b>{{time}}</b>',
@@ -142,6 +164,14 @@ export const TEXTS: Record<ParentLanguage, BotTexts> = {
     excuseRejected:
       '📄 <b>Заявка отклонена</b> ❌\n👤 {{name}}\n📅 {{from}} — {{to}}{{reason}}',
     reason: '\n💬 Причина: {{text}}',
+    arrivedLate:
+      '⏰ <b>{{name}}</b> пришёл(а) в школу с опозданием\n🕗 Время: <b>{{time}}</b>\n📚 Урок начался в <b>{{start}}</b> (опоздание {{minutes}} мин.)',
+    leftEarly:
+      '⚠️ <b>{{name}}</b> ушёл(а) с занятий раньше\n🕑 Время: <b>{{time}}</b>\n📚 Занятия заканчиваются в <b>{{end}}</b>',
+    pickChild: 'Чья посещаемость?',
+    tooFast: 'Подождите немного…',
+    prevMonth: '◀ Пред. месяц',
+    nextMonth: 'След. месяц ▶',
   },
   en: {
     askContact:
@@ -151,8 +181,8 @@ export const TEXTS: Record<ParentLanguage, BotTexts> = {
     notFound:
       '😕 No child found for this number.\n\n• Check that the parent’s phone is entered correctly at the school\n• Your school may not be connected to notifications yet',
     linked:
-      '🎉 <b>Connected!</b>\n\n👨‍👩‍👧 Your children:\n{{children}}\n\n🔔 I’ll message you here when your child arrives, leaves or is absent.\n📊 Attendance history and excuses are in the app below.',
-    openApp: '📊 Open attendance',
+      '🎉 <b>Connected!</b>\n\n👨‍👩‍👧 Your children:\n{{children}}\n\n🔔 I’ll message you here when your child arrives, leaves or is absent.\n📊 Attendance history is in the app below; a picture card is available with /davomat.',
+    openApp: '📊 Parents’ cabinet',
     settingsTitle: '⚙️ <b>Notification settings</b>\nTap to turn on or off:',
     arrival: '🏫 Arrived at school',
     leave: '🏠 Left school',
@@ -160,7 +190,7 @@ export const TEXTS: Record<ParentLanguage, BotTexts> = {
     excuse: '📄 Excuse result',
     news: '📢 Announcements',
     langChanged: '✅ Language changed.',
-    help: 'ℹ️ <b>Commands</b>\n/settings — notifications\n/lang — language\n/app — attendance app',
+    help: 'ℹ️ <b>Commands</b>\n/settings — notifications\n/lang — language\n/davomat — attendance card\n/app — attendance app',
     needLink: '🔗 Please link your phone number first: /start',
     arrived: '✅ <b>{{name}}</b> arrived at school\n🕗 Time: <b>{{time}}</b>',
     left: '🏠 <b>{{name}}</b> left school\n🕑 Time: <b>{{time}}</b>',
@@ -171,6 +201,14 @@ export const TEXTS: Record<ParentLanguage, BotTexts> = {
     excuseRejected:
       '📄 <b>Excuse rejected</b> ❌\n👤 {{name}}\n📅 {{from}} — {{to}}{{reason}}',
     reason: '\n💬 Reason: {{text}}',
+    arrivedLate:
+      '⏰ <b>{{name}}</b> arrived at school late\n🕗 Time: <b>{{time}}</b>\n📚 Class started at <b>{{start}}</b> ({{minutes}} min late)',
+    leftEarly:
+      '⚠️ <b>{{name}}</b> left school early\n🕑 Time: <b>{{time}}</b>\n📚 Classes end at <b>{{end}}</b>',
+    pickChild: 'Which child’s attendance?',
+    tooFast: 'Please wait a moment…',
+    prevMonth: '◀ Previous month',
+    nextMonth: 'Next month ▶',
   },
   kk: {
     askContact:
@@ -180,8 +218,8 @@ export const TEXTS: Record<ParentLanguage, BotTexts> = {
     notFound:
       '😕 Бұл нөмір бойынша бала табылмады.\n\n• Мектепте ата-ана телефоны дұрыс енгізілгенін тексеріңіз\n• Мектебіңіз хабарландыру қызметіне әлі қосылмаған болуы мүмкін',
     linked:
-      '🎉 <b>Қосылды!</b>\n\n👨‍👩‍👧 Балаларыңыз:\n{{children}}\n\n🔔 Бала мектепке келгенде, шыққанда немесе келмегенде осында хабар жіберемін.\n📊 Қатысу тарихы мен өтініштер төмендегі түймеде.',
-    openApp: '📊 Қатысуды ашу',
+      '🎉 <b>Қосылды!</b>\n\n👨‍👩‍👧 Балаларыңыз:\n{{children}}\n\n🔔 Бала мектепке келгенде, шыққанда немесе келмегенде осында хабар жіберемін.\n📊 Қатысу тарихы төмендегі түймеде, суретті карточка — /davomat пәрменімен.',
+    openApp: '📊 Ата-аналар кабинеті',
     settingsTitle:
       '⚙️ <b>Хабарландыру параметрлері</b>\nҚосу немесе өшіру үшін басыңыз:',
     arrival: '🏫 Мектепке келді',
@@ -190,7 +228,7 @@ export const TEXTS: Record<ParentLanguage, BotTexts> = {
     excuse: '📄 Өтініш нәтижесі',
     news: '📢 Хабарландырулар',
     langChanged: '✅ Тіл өзгертілді.',
-    help: 'ℹ️ <b>Командалар</b>\n/settings — хабарландырулар\n/lang — тіл\n/app — қатысу қосымшасы',
+    help: 'ℹ️ <b>Командалар</b>\n/settings — хабарландырулар\n/lang — тіл\n/davomat — қатысу карточкасы\n/app — қатысу қосымшасы',
     needLink: '🔗 Алдымен телефон нөміріңізді байланыстырыңыз: /start',
     arrived: '✅ <b>{{name}}</b> мектепке келді\n🕗 Уақыты: <b>{{time}}</b>',
     left: '🏠 <b>{{name}}</b> мектептен шықты\n🕑 Уақыты: <b>{{time}}</b>',
@@ -201,6 +239,14 @@ export const TEXTS: Record<ParentLanguage, BotTexts> = {
     excuseRejected:
       '📄 <b>Өтініш қабылданбады</b> ❌\n👤 {{name}}\n📅 {{from}} — {{to}}{{reason}}',
     reason: '\n💬 Себебі: {{text}}',
+    arrivedLate:
+      '⏰ <b>{{name}}</b> мектепке кешігіп келді\n🕗 Уақыты: <b>{{time}}</b>\n📚 Сабақ <b>{{start}}</b> басталған ({{minutes}} минут кешікті)',
+    leftEarly:
+      '⚠️ <b>{{name}}</b> сабақтан ерте шықты\n🕑 Уақыты: <b>{{time}}</b>\n📚 Сабақ <b>{{end}}</b> аяқталады',
+    pickChild: 'Қай баланың қатысуы?',
+    tooFast: 'Біраз күтіңіз…',
+    prevMonth: '◀ Алдыңғы ай',
+    nextMonth: 'Келесі ай ▶',
   },
   ky: {
     askContact:
@@ -210,8 +256,8 @@ export const TEXTS: Record<ParentLanguage, BotTexts> = {
     notFound:
       '😕 Бул номер боюнча бала табылган жок.\n\n• Мектепте ата-эненин телефону туура киргизилгенин текшериңиз\n• Мектебиңиз билдирме кызматына али туташа элек болушу мүмкүн',
     linked:
-      '🎉 <b>Туташты!</b>\n\n👨‍👩‍👧 Балдарыңыз:\n{{children}}\n\n🔔 Бала мектепке келгенде, чыкканда же келбегенде ушул жерге билдирем.\n📊 Катышуу тарыхы жана арыздар төмөнкү баскычта.',
-    openApp: '📊 Катышууну ачуу',
+      '🎉 <b>Туташты!</b>\n\n👨‍👩‍👧 Балдарыңыз:\n{{children}}\n\n🔔 Бала мектепке келгенде, чыкканда же келбегенде ушул жерге билдирем.\n📊 Катышуу тарыхы төмөнкү баскычта, сүрөттүү карточка — /davomat буйругу менен.',
+    openApp: '📊 Ата-энелер кабинети',
     settingsTitle:
       '⚙️ <b>Билдирме жөндөөлөрү</b>\nКүйгүзүү же өчүрүү үчүн басыңыз:',
     arrival: '🏫 Мектепке келди',
@@ -220,7 +266,7 @@ export const TEXTS: Record<ParentLanguage, BotTexts> = {
     excuse: '📄 Арыз жыйынтыгы',
     news: '📢 Жарыялар',
     langChanged: '✅ Тил өзгөртүлдү.',
-    help: 'ℹ️ <b>Буйруктар</b>\n/settings — билдирмелер\n/lang — тил\n/app — катышуу колдонмосу',
+    help: 'ℹ️ <b>Буйруктар</b>\n/settings — билдирмелер\n/lang — тил\n/davomat — катышуу карточкасы\n/app — катышуу колдонмосу',
     needLink: '🔗 Адегенде телефон номериңизди байланыштырыңыз: /start',
     arrived: '✅ <b>{{name}}</b> мектепке келди\n🕗 Убактысы: <b>{{time}}</b>',
     left: '🏠 <b>{{name}}</b> мектептен чыкты\n🕑 Убактысы: <b>{{time}}</b>',
@@ -231,6 +277,14 @@ export const TEXTS: Record<ParentLanguage, BotTexts> = {
     excuseRejected:
       '📄 <b>Арыз четке кагылды</b> ❌\n👤 {{name}}\n📅 {{from}} — {{to}}{{reason}}',
     reason: '\n💬 Себеби: {{text}}',
+    arrivedLate:
+      '⏰ <b>{{name}}</b> мектепке кечигип келди\n🕗 Убактысы: <b>{{time}}</b>\n📚 Сабак <b>{{start}}</b> башталган ({{minutes}} мүнөткө кечикти)',
+    leftEarly:
+      '⚠️ <b>{{name}}</b> сабактан эрте чыкты\n🕑 Убактысы: <b>{{time}}</b>\n📚 Сабак саат <b>{{end}}</b> бүтөт',
+    pickChild: 'Кайсы баланын катышуусу?',
+    tooFast: 'Бир аз күтө туруңуз…',
+    prevMonth: '◀ Мурунку ай',
+    nextMonth: 'Кийинки ай ▶',
   },
   tg: {
     askContact:
@@ -240,8 +294,8 @@ export const TEXTS: Record<ParentLanguage, BotTexts> = {
     notFound:
       '😕 Бо ин рақам фарзанд ёфт нашуд.\n\n• Санҷед, ки телефони падару модар дар мактаб дуруст сабт шудааст\n• Мумкин мактаби шумо ба хизмати огоҳӣ ҳанӯз пайваст нашудааст',
     linked:
-      '🎉 <b>Пайваст шуд!</b>\n\n👨‍👩‍👧 Фарзандони шумо:\n{{children}}\n\n🔔 Вақте ки фарзанд ба мактаб омад, баромад ё наомад, дар ин ҷо хабар медиҳам.\n📊 Таърихи ҳозиршавӣ ва аризаҳо дар тугмаи поён.',
-    openApp: '📊 Кушодани ҳозиршавӣ',
+      '🎉 <b>Пайваст шуд!</b>\n\n👨‍👩‍👧 Фарзандони шумо:\n{{children}}\n\n🔔 Вақте ки фарзанд ба мактаб омад, баромад ё наомад, дар ин ҷо хабар медиҳам.\n📊 Таърихи ҳозиршавӣ дар тугмаи поён, корти расмдор — бо фармони /davomat.',
+    openApp: '📊 Кабинети волидайн',
     settingsTitle:
       '⚙️ <b>Танзимоти огоҳӣ</b>\nБарои фаъол ё хомӯш кардан пахш кунед:',
     arrival: '🏫 Ба мактаб омад',
@@ -250,7 +304,7 @@ export const TEXTS: Record<ParentLanguage, BotTexts> = {
     excuse: '📄 Натиҷаи ариза',
     news: '📢 Эълонҳо',
     langChanged: '✅ Забон иваз шуд.',
-    help: 'ℹ️ <b>Фармонҳо</b>\n/settings — огоҳиҳо\n/lang — забон\n/app — барномаи ҳозиршавӣ',
+    help: 'ℹ️ <b>Фармонҳо</b>\n/settings — огоҳиҳо\n/lang — забон\n/davomat — корти ҳозиршавӣ\n/app — барномаи ҳозиршавӣ',
     needLink: '🔗 Аввал рақами телефони худро пайваст кунед: /start',
     arrived: '✅ <b>{{name}}</b> ба мактаб омад\n🕗 Вақт: <b>{{time}}</b>',
     left: '🏠 <b>{{name}}</b> аз мактаб баромад\n🕑 Вақт: <b>{{time}}</b>',
@@ -261,6 +315,14 @@ export const TEXTS: Record<ParentLanguage, BotTexts> = {
     excuseRejected:
       '📄 <b>Ариза рад шуд</b> ❌\n👤 {{name}}\n📅 {{from}} — {{to}}{{reason}}',
     reason: '\n💬 Сабаб: {{text}}',
+    arrivedLate:
+      '⏰ <b>{{name}}</b> ба мактаб дер омад\n🕗 Вақт: <b>{{time}}</b>\n📚 Дарс соати <b>{{start}}</b> оғоз шуда буд ({{minutes}} дақиқа дер кард)',
+    leftEarly:
+      '⚠️ <b>{{name}}</b> аз дарс барвақт баромад\n🕑 Вақт: <b>{{time}}</b>\n📚 Дарс соати <b>{{end}}</b> анҷом меёбад',
+    pickChild: 'Ҳозиршавии кадом фарзанд?',
+    tooFast: 'Андаке интизор шавед…',
+    prevMonth: '◀ Моҳи гузашта',
+    nextMonth: 'Моҳи оянда ▶',
   },
 };
 

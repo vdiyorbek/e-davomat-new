@@ -25,6 +25,7 @@ import {
   ListAnnouncementsQueryDto,
   NotifyGapsDto,
 } from './dto/create-announcement.dto';
+import { Audit } from '../audit/audit.decorator';
 
 function actorOf(request: AuthenticatedRequest): AuthenticatedUser {
   if (!request.authUser) throw new UnauthorizedException();
@@ -35,6 +36,7 @@ function actorOf(request: AuthenticatedRequest): AuthenticatedUser {
 export class AnnouncementsController {
   constructor(private readonly service: AnnouncementsService) {}
 
+  @Audit('announcement.create', 'announcement')
   @Post()
   @Roles(UserRole.SUPER_ADMIN, UserRole.REGION_ADMIN)
   create(

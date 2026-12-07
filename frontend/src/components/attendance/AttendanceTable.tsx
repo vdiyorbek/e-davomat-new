@@ -12,6 +12,7 @@ import type { DailyAttendance } from '@/types/daily-attendance';
 
 import { AttendanceDetailsDialog } from './AttendanceDetailsDialog';
 import { AttendanceExcuseDialog } from './AttendanceExcuseDialog';
+import { LateBadge } from './LateBadge';
 import { PersonAttendanceDialog } from './PersonAttendanceDialog';
 import { TimePhoto } from './TimePhoto';
 import { ATTENDANCE_STRIPE, ATTENDANCE_TONE } from './status';
@@ -108,6 +109,16 @@ export function AttendanceTable({ items, startIndex, onExcuseSaved, mode = 'stud
                                     </span>
                                     {reason && <span className="truncate text-xs text-muted-foreground">{reason}</span>}
                                 </div>
+                                {item.isLate && (
+                                    <p className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+                                        <LateBadge isLate={item.isLate} minutes={item.lateMinutes} />
+                                        {item.expectedStart && (
+                                            <span>
+                                                {t(students ? 'attendance.late.classStart' : 'attendance.late.lessonStart')}: <span className="tabular-nums">{item.expectedStart}</span>
+                                            </span>
+                                        )}
+                                    </p>
+                                )}
                                 <div className="flex flex-wrap gap-2">
                                     <AttendanceDetailsDialog item={item} mode={mode} />
                                     {canCreateExcuse(item) && <AttendanceExcuseDialog item={item} onSaved={onExcuseSaved} />}
@@ -127,7 +138,7 @@ export function AttendanceTable({ items, startIndex, onExcuseSaved, mode = 'stud
                             <TableHead>{t('common.fullName')}</TableHead>
                             <TableHead>{t('common.school')}</TableHead>
                             {students && <TableHead className="w-20">{t('common.class')}</TableHead>}
-                            <TableHead className="w-20">{t('attendance.in')}</TableHead>
+                            <TableHead className="w-32">{t('attendance.in')}</TableHead>
                             <TableHead className="w-20">{t('attendance.out')}</TableHead>
                             <TableHead className="w-40">{t('common.status')}</TableHead>
                             <TableHead className="pr-5 text-right">{t('common.actions')}</TableHead>
@@ -160,6 +171,11 @@ export function AttendanceTable({ items, startIndex, onExcuseSaved, mode = 'stud
                                     )}
                                     <TableCell className="font-semibold tabular-nums">
                                         <TimePhoto time={item.firstInTime} url={item.firstInUrl} status={item.firstInPhotoStatus} label={t('attendance.in')} name={nameOf(item)} date={item.date} />
+                                        {item.isLate && (
+                                            <span className="mt-1 block">
+                                                <LateBadge isLate={item.isLate} minutes={item.lateMinutes} />
+                                            </span>
+                                        )}
                                     </TableCell>
                                     <TableCell className="font-semibold tabular-nums">
                                         <TimePhoto time={item.lastOutTime} url={item.lastOutUrl} status={item.lastOutPhotoStatus} label={t('attendance.out')} name={nameOf(item)} date={item.date} />

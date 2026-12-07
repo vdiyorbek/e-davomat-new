@@ -26,12 +26,12 @@
       "description": "Speed and order of downloading photos from terminals by link."
     },
     "push": {
-      "title": "Push intake",
-      "description": "Limits for receiving events from terminals (push server)."
+      "title": "Receiving data from terminals (push)",
+      "description": "Limits for receiving pass records from terminals (push server)."
     },
     "lag": {
       "title": "Lagging terminal",
-      "description": "If push falls behind, the server pulls events and photos from the terminal itself."
+      "description": "If push falls behind, the server pulls pass records and photos from the terminal itself."
     },
     "live": {
       "title": "Real-time view",
@@ -42,8 +42,16 @@
       "description": "Used when a school or class has no weekly schedule. Holiday and vacation rules and any entered weekly schedule take priority. If you enter a quarter break as “students only”, teachers stay on working days."
     },
     "events": {
-      "title": "Cleaning up old events",
-      "description": "For past days only each person’s first entry and last exit are kept; the other events are deleted."
+      "title": "Cleaning up old pass records",
+      "description": "For past days only each person’s first entry and last exit are kept; the other pass records are deleted."
+    },
+    "telegram": {
+      "title": "Sign in with Telegram",
+      "description": "Staff sign-in to the cabinet through the Telegram Mini App."
+    },
+    "sync": {
+      "title": "Loading people into terminals",
+      "description": "Speed of sending people and face photos to the terminals."
     }
   },
   "items": {
@@ -77,26 +85,26 @@
     },
     "pushMaxBacklog": {
       "label": "Queue limit",
-      "hint": "If unprocessed events exceed this, the server temporarily stops accepting new ones."
+      "hint": "If unprocessed pass records exceed this, the server temporarily stops accepting new ones."
     },
     "pushLagReconcile": {
       "label": "Auto-pull from lagging terminal",
-      "hint": "If push falls behind, the server pulls today’s events from the terminal itself."
+      "hint": "If push falls behind, the server pulls today’s pass records from the terminal itself."
     },
     "pushLagMinutes": {
       "label": "Lag threshold",
-      "hint": "If an event arrives older than this, the terminal is considered lagging."
+      "hint": "If an pass record arrives older than this, the terminal is considered lagging."
     },
     "pushPhotoLookup": {
-      "label": "Look up photos for events without one",
+      "label": "Look up photos for pass records without one",
       "hint": "If push arrives without a photo, the server asks the terminal for the photo link."
     },
     "pushPhotoLookupDays": {
       "label": "Photo lookup window",
-      "hint": "Photos are looked up for events within this many days."
+      "hint": "Photos are looked up for pass records within this many days."
     },
     "liveMaxAgeMinutes": {
-      "label": "Max age of events in the live feed",
+      "label": "Max age of pass records in the live feed",
       "hint": "Older passes (from the backlog) do not enter the live feed; counters still update."
     },
     "calendarPrimaryMaxGrade": {
@@ -118,6 +126,46 @@
     "eventCompactKeepDays": {
       "label": "Full retention period",
       "hint": "Days older than this are cleaned. Recent days are never touched."
+    },
+    "telegramLoginSuperAdmin": {
+      "label": "Telegram sign-in for the super admin",
+      "hint": "When enabled, the super admin can also sign in via Telegram. For every other role (region, district, school admin, homeroom teacher, inspector, teacher, student) sign-in is always open. Off by default for the super admin for safety: if a phone is lost, the widest permissions are not at risk."
+    },
+    "parentSendConcurrency": {
+      "label": "Parent notifications: parallel sending",
+      "hint": "How many parents are messaged at the same time (1–20). Higher is faster, but Telegram’s overall limit is ~30 messages/second: around 8 is recommended. Lower it if you see many “Too Many Requests” errors. Takes effect within 15 seconds."
+    },
+    "parentLeaveHoldMinutes": {
+      "label": "“Left” message: wait (minutes)",
+      "hint": "The “left” message is sent this many minutes after the shift ends (1–120) and shows the last exit time of the day. Applies within 15 seconds."
+    },
+    "parentEarlyLeaveMinutes": {
+      "label": "Early-leave threshold (minutes)",
+      "hint": "Leaving this many minutes or more before the shift ends counts as early: the message does not wait for the shift end and is sent after the wait time following the exit (0–180)."
+    },
+    "personSyncConcurrency": {
+      "label": "How many terminals are loaded at the same time",
+      "hint": "People are sent to each terminal one by one (safe for the device); this number is how many terminals work in parallel. Higher is faster but loads the server more: 6–10 is recommended. Lower it if the server slows down. Takes effect within 20 seconds."
+    },
+    "faceLinkEnabled": {
+      "label": "Link a child by photo",
+      "hint": "When on, a parent whose child is not found by phone number can link by the child's photo and date of birth. Face recognition runs on the server itself (YuNet + ArcFace R50); photos never leave it. The model file `backend/assets/face-models/w600k_r50.onnx` is downloaded manually (README); its InsightFace license is non-commercial research only — a license is required before commercial use."
+    },
+    "faceLinkMinScore": {
+      "label": "Face similarity: minimum (%)",
+      "hint": "If the photo resembles the student's photo less than this percentage, no link is made (10–99). With ArcFace a correct child is usually 35–80%, a different child 0–20%. Higher is safer but rejects more. Default 35."
+    },
+    "faceLinkMinGap": {
+      "label": "Gap between candidates (%)",
+      "hint": "With several candidates, the best match must lead the second by at least this percentage (0–50). Default 6."
+    },
+    "faceLinkShowList": {
+      "label": "Show candidates to the parent when the result is uncertain",
+      "hint": "When on and the photo does not match clearly, the parent sees up to 3 most similar students (name, class, similarity percentage) and chooses. Note: this reveals other children's data; every pick is recorded in the attempts log as “Parent picked”."
+    },
+    "faceLinkListMin": {
+      "label": "Minimum similarity to appear in the list (%)",
+      "hint": "Candidates below this similarity are not shown (5–90). Default 20."
     }
   },
   "history": {
@@ -132,8 +180,8 @@
     "standard": "default"
   },
   "compaction": {
-    "title": "Cleaning up old events",
-    "description": "attendance_events only: for past days each person keeps their very first entry and very last exit. The daily attendance table (daily_attendance) is not touched. Photo files of deleted events are removed too.",
+    "title": "Cleaning up old pass records",
+    "description": "Only the pass-records table: for past days each person keeps their first entry and last exit. The daily attendance table is untouched. Photos of deleted records are deleted too.",
     "preview": "Dry run",
     "runNow": "Run now",
     "state": "Status",
@@ -144,10 +192,10 @@
     "cutoff": "Cleanup boundary",
     "cutoffValue": "Days before {{date}} ({{days}} days kept)",
     "cursor": "Cleaned up to",
-    "previewResult": "On {{date}}, {{schools}} random schools: of {{events}} events, {{removable}} ({{percent}}%) would be deleted. Nothing was deleted.",
-    "previewEmpty": "No events found in the sampled schools on {{date}}.",
+    "previewResult": "On {{date}}, {{schools}} random schools: of {{events}} pass records, {{removable}} ({{percent}}%) would be deleted. Nothing was deleted.",
+    "previewEmpty": "No pass records found in the sampled schools on {{date}}.",
     "confirmTitle": "Start the cleanup now?",
-    "confirmText": "For days older than {{days}} days each person keeps only the first entry and last exit; the other events and their photos are deleted. This cannot be undone.",
+    "confirmText": "For days older than {{days}} days each person keeps only the first entry and last exit; the other pass records and their photos are deleted. This cannot be undone.",
     "failed": "Could not complete.",
     "historyTitle": "Run history",
     "historyEmpty": "Not run yet.",
@@ -168,30 +216,74 @@
   },
   "telegram": {
     "title": "Telegram bot connection",
-    "description": "Settings of the bot that sends parent notifications. The token and webhook secret are stored encrypted in the database and are never shown again. If a value is empty here, the server’s .env value is used.",
-    "token": "Bot token",
+    "description": "Settings of the bot that sends parent notifications. The key and webhook secret are stored encrypted in the database and are never shown again. If a value is empty here, the server’s .env value is used.",
+    "token": "Bot key (token)",
     "secret": "Webhook secret",
     "publicUrl": "Public address (https)",
     "set": "Configured",
     "notSet": "Not configured",
-    "newToken": "New token (from @BotFather)",
-    "hint": "Enter the token only to replace it; leave it empty to keep the current one. The secret is generated automatically. After changing the token, secret or address, press “Set webhook”.",
+    "newToken": "New key (from @BotFather)",
+    "hint": "Enter the key only to replace it; leave it empty to keep the current one. The secret is generated automatically. After changing the key, secret or address, press “Set webhook”.",
     "save": "Save",
     "regenerate": "Regenerate secret",
-    "webhook": "Set webhook",
-    "clear": "Remove token from database",
-    "clearTitle": "Remove the token?",
-    "clearText": "The token is removed from the database. If the server .env has a token it will be used, otherwise messages stop being sent.",
-    "cleared": "Token removed.",
+    "webhook": "Set up connection (webhook)",
+    "clear": "Remove key from database",
+    "clearTitle": "Remove the key?",
+    "clearText": "The key is removed from the database. If the server .env has a key it will be used, otherwise messages stop being sent.",
+    "cleared": "Key removed.",
     "refresh": "Refresh",
     "saved": "Saved.",
     "savedBot": "Saved. Bot: @{{name}}",
-    "webhookDone": "Webhook set.",
+    "webhookDone": "Telegram connection (webhook) set.",
     "needsWebhook": "Settings changed: press “Set webhook”, otherwise Telegram keeps using the old ones.",
     "failed": "Could not complete.",
     "source": {
       "db": "Database",
       "env": "Server .env"
     }
-  }
+  },
+  "tabs": {
+    "general": "General",
+    "terminals": "Terminals",
+    "data": "Data",
+    "telegram": "Telegram",
+    "history": "History",
+    "tabsLabel": "Settings sections",
+    "billing": "Billing",
+    "ai": "AI"
+  },
+  "ai": {
+    "title": "AI (Gemini) connection",
+    "description": "The AI that writes tests (summative assessments) for teachers. The key is stored encrypted in the database and is never shown again. If empty here, the server’s .env value is used.",
+    "key": "Gemini API key",
+    "model": "Model",
+    "set": "Configured",
+    "notSet": "Not configured",
+    "newKey": "New API key (from Google AI Studio)",
+    "modelHint": "Leave empty to use the default model: {{model}}.",
+    "hint": "Enter a key only to update it; leaving it empty keeps the current one. The key is checked with Gemini before saving. Changes take effect within a minute.",
+    "save": "Save",
+    "clear": "Remove key from database",
+    "clearTitle": "Remove the key?",
+    "clearText": "The key in the database will be removed. If the server’s .env has a key, it will be used; otherwise test generation will stop.",
+    "cleared": "Key removed.",
+    "refresh": "Refresh",
+    "saved": "Saved.",
+    "savedUnverified": "Saved, but the key could not be verified with Gemini (network). Try generating a test.",
+    "failed": "Could not complete.",
+    "source": {
+      "db": "From database",
+      "env": "From server (.env)",
+      "default": "Default"
+    }
+  },
+  "nav": {
+    "main": "General",
+    "integrations": "Integrations",
+    "log": "Log"
+  },
+  "searchPlaceholder": "Search settings…",
+  "searchClear": "Clear",
+  "searchResults": "Settings found: {{count}}",
+  "searchEmpty": "Nothing found."
 }

@@ -82,6 +82,18 @@ export function syncDelayedSql(alias: string): string {
     AND ${alias}.eventsSyncedUntil < :syncDelayedBefore)`;
 }
 
+/**
+ * «Muammoli» terminal: faol, arxivda emas va (ulanmagan/holati noma'lum, yoki sinxronlash kechikkan,
+ * yoki push terminaldan hali birorta ham xabar kelmagan).
+ */
+export function problemSql(alias: string): string {
+  return `(${alias}.archivedAt IS NULL
+    AND ${alias}.isActive = 1
+    AND (${healthStatusSql(alias)} IN ('OFFLINE', 'UNKNOWN')
+      OR ${syncDelayedSql(alias)}
+      OR (${alias}.eventSource = 'PUSH' AND ${alias}.pushLastReceivedAt IS NULL)))`;
+}
+
 /** Yuqoridagi SQL ifodalar uchun parametrlar (vaqt JS’da hisoblanadi). */
 export function healthSqlParams(now = Date.now()) {
   return {

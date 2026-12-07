@@ -1,24 +1,36 @@
 {
   "title": "Ota-onalarga xabar (Telegram)",
-  "description": "Telegram bot orqali ota-onalarga «keldi/ketdi/kelmadi» va ariza natijasi xabarlari. Hozircha faqat tanlangan sinov maktablarida ishlaydi.",
+  "description": "Ota-onalarga Telegram bot orqali xabar: «keldi / chiqdi / kelmadi», ariza natijasi, shuningdek Bosh administratorning e’lonlari.",
   "refresh": "Yangilash",
   "failed": "Bajarib bo‘lmadi.",
   "save": "Saqlash",
   "bot": {
-    "title": "Telegram bot",
-    "token": "Bot tokeni",
+    "title": "Telegram bot holati",
+    "token": "Bot kaliti (token)",
     "configured": "Sozlangan",
     "notConfigured": "Sozlanmagan",
     "username": "Bot",
-    "webhook": "Webhook",
+    "webhook": "Telegram ulanishi (webhook)",
     "webhookOn": "Ulangan",
+    "webhookErrorOld": "eski xato, hozir ishlayotgan bo‘lishi mumkin",
+    "recheck": "Bloklanganlarni qayta tekshirish",
+    "recheckProgress": "Tekshirilmoqda: {{done}}/{{total}} · tiklandi: {{restored}}",
+    "recheckDone": "Tayyor: tiklandi {{restored}}, haqiqatan bloklagan {{blocked}}, xato {{failed}}",
     "webhookOff": "O‘rnatilmagan",
     "parents": "Ulangan ota-onalar",
     "parentsValue": "{{total}} ta (bloklagan: {{blocked}})",
-    "envHint": "Token va manzilni «Tizim sozlamalari» sahifasidagi «Telegram bot ulanishi» kartasida kiriting.",
-    "publicUrlHint": "Token va manzilni «Tizim sozlamalari» sahifasidagi «Telegram bot ulanishi» kartasida kiriting.",
-    "setup": "Webhook o‘rnatish",
-    "today": "Bugun: yuborildi {{sent}}, navbatda {{pending}}, xato/o‘tkazib yuborilgan {{failed}}"
+    "envHint": "Kalit, manzil va webhook «Tizim sozlamalari → Telegram» bo‘limida boshqariladi.",
+    "publicUrlHint": "Kalit, manzil va webhook «Tizim sozlamalari → Telegram» bo‘limida boshqariladi.",
+    "today": "Bugun: yuborildi {{sent}}, navbatda {{pending}}, xato/o‘tkazib yuborilgan {{failed}}",
+    "settings": "Bot sozlamalari",
+    "sweep": {
+      "title": "Eski klaviaturalarni tozalash",
+      "hint": "Ota-onalar chatidagi eski pastki tugmalarni yo‘qotadi. Hech kimga ko‘rinadigan xabar qolmaydi.",
+      "start": "Tozalashni boshlash",
+      "running": "Tozalanmoqda…",
+      "progress": "Ishlov berildi: {{done}} / {{total}} · xato: {{failed}}",
+      "finished": "Tugadi"
+    }
   },
   "schools": {
     "title": "Ulangan maktablar",
@@ -29,6 +41,7 @@
     "school": "Maktab",
     "students": "O‘quvchilar",
     "linked": "Ulangan ota-onalar",
+    "paid": "To‘lov qilganlar",
     "absentTime": "Kelmadi vaqti",
     "grace": "Kutish (daq)",
     "enabled": "Yoqilgan",
@@ -37,10 +50,23 @@
     "photosConfirmText": "«{{name}}» o‘quvchilarining kirish/chiqish paytida terminal olgan rasmlari ota-onalarga Mini App’da ko‘rsatiladi. Rasmlar bolaning maktab eshigidagi surati, shuning uchun bunga maktab rahbariyati va ota-onalar roziligi bo‘lishi kerak. Davom etamizmi?",
     "enableAll": "Barcha maktablar uchun yoqish",
     "enableAllTitle": "Barcha maktablarda yoqamizmi?",
-    "enableAllText": "Ota-onalarga «kelmadi» va kirish/chiqish xabarlari tizimdagi barcha maktablar uchun yoqiladi. Mavjud maktablarning sozlamalari o‘zgarmaydi, terminal rasmi o‘chiq qoladi. Davom etamizmi?"
+    "enableAllText": "Ota-onalarga «kelmadi» va kirish/chiqish xabarlari tizimdagi barcha maktablar uchun yoqiladi. Mavjud maktablarning sozlamalari o‘zgarmaydi, terminal rasmi o‘chiq qoladi. Davom etamizmi?",
+    "entry": {
+      "STALE": "Kirish terminali javob bermayapti — «kelmadi» to‘xtatilgan",
+      "LAGGING": "Terminal eski hodisalarni yetkazmoqda — «kelmadi» kutmoqda",
+      "RECOVERING": "Terminal endigina tiklandi — «kelmadi» 30 daqiqa kutmoqda",
+      "NO_ENTRY_TERMINAL": "Faol kirish terminali yo‘q — «kelmadi» yuborilmaydi"
+    },
+    "statEnabled": "Yoqilgan maktablar",
+    "searchPlaceholder": "Maktab yoki tuman bo‘yicha qidirish",
+    "filter": {
+      "all": "Hammasi",
+      "enabled": "Yoqilgan",
+      "disabled": "O‘chiq"
+    }
   },
   "messages": {
-    "title": "Oxirgi xabarlar",
+    "title": "Xabarlar jurnali",
     "empty": "Hali xabar yo‘q.",
     "time": "Vaqti",
     "student": "O‘quvchi",
@@ -50,13 +76,80 @@
       "ARRIVED": "Keldi",
       "LEFT": "Ketdi",
       "ABSENT": "Kelmadi",
-      "EXCUSE": "Ariza natijasi"
+      "EXCUSE": "Ariza natijasi",
+      "BROADCAST": "E’lon"
     },
     "statuses": {
       "SENT": "Yuborildi",
       "PENDING": "Navbatda",
       "FAILED": "Xato",
       "SKIPPED": "O‘tkazib yuborildi"
+    },
+    "description": "Ota-onalarga yuborilgan avtomatik xabarlar: qachon, kimga va qanday ko‘rinishda borgani. Qatorni bosing — to‘liq ma’lumot ochiladi.",
+    "all": "Hammasi",
+    "allKinds": "Barcha turlar",
+    "allSchools": "Barcha maktablar",
+    "from": "Dan",
+    "to": "Gacha",
+    "search": "Qidiruv",
+    "searchPlaceholder": "Telefon yoki Telegram ID (3+ raqam) yoki familiya",
+    "parent": "Ota-ona",
+    "view": "Ko‘rish",
+    "refresh": "Yangilash",
+    "created": "Navbatga qo‘yildi",
+    "scheduled": "Yuborish rejalashtirilgan",
+    "scheduledHint": "Tungi tinchlik vaqti (21:00–07:00) yoki kechiktirilgan",
+    "delivered": "Yuborildi",
+    "after": "{{time}} dan keyin",
+    "preview": "Xabar ko‘rinishi",
+    "sentText": "Ota-onaga aynan shunday borgan",
+    "previewUnsent": "Yuborilmagan: shunday ko‘rinishda boradi (taxminiy)",
+    "withPhoto": "Farzand rasmi bilan",
+    "noText": "Matn saqlanmagan",
+    "timeline": "Vaqt chizig‘i",
+    "recipient": "Ota-ona (telefon)",
+    "language": "Til",
+    "attempts": "Urinishlar",
+    "bot": "Bot holati",
+    "blocked": "Bot bloklangan",
+    "active": "Faol",
+    "dur": {
+      "s": "{{s}} soniya",
+      "ms": "{{m}} daq {{s}} soniya",
+      "hm": "{{h}} soat {{m}} daq"
+    },
+    "telegramId": "Telegram ID",
+    "exports": {
+      "button": "Excelga yuklash",
+      "history": "Yuklash tarixi",
+      "started": "Excel tayyorlanmoqda ({{count}} ta xabar). Tayyor bo‘lgach, «Yuklash tarixi»dan yuklab olasiz.",
+      "reused": "Bu filtr bo‘yicha eksport allaqachon tayyorlanmoqda yoki yaqinda tayyor bo‘lgan.",
+      "failed": "Bajarib bo‘lmadi.",
+      "empty": "Hali yuklash bo‘lmagan",
+      "emptyHint": "«Excelga yuklash» tugmasi joriy filtr bo‘yicha faylni orqa fonda tayyorlaydi.",
+      "allTime": "Butun davr",
+      "noFilters": "Filtrsiz",
+      "rows": "{{count}} ta xabar"
+    },
+    "reasons": {
+      "limit": "Ota-onaning oylik bepul limiti tugagan va obunasi yo‘q, shuning uchun xabar yuborilmadi.",
+      "newer": "Keyinroq yangi o‘tish yozuvi bo‘lgani uchun bu xabar eskirgan (takroriy skan yoki qaytib kirdi). Oxirgi o‘tish bo‘yicha xabar yuboriladi.",
+      "blocked": "Ota-ona botni bloklagan yoki chatni o‘chirgan.",
+      "canceled": "Xabar bekor qilingan.",
+      "photo": "Xabar yuborildi, lekin rasm biriktirilmadi (rasm fayli o‘qilmadi yoki Telegram rad etdi).",
+      "duplicate": "Shu o‘quvchining kunlik «ketdi» xabari allaqachon yuborilgan yoki yuboriladi — takrori ota-onaga bormaydi."
+    },
+    "noStudentPhoto": "O‘quvchining rasmi tizimda yo‘q — xabar rasmsiz boradi",
+    "sentWithoutPhoto": "Bu xabar rasmsiz yuborilgan",
+    "photoEvent": "Turniket olgan rasm",
+    "photoProfile": "O‘quvchining profil rasmi",
+    "reasonsShort": {
+      "limit": "Bepul limit tugagan, obuna yo‘q",
+      "newer": "Keyin yangi o‘tish bo‘ldi (qaytib kirdi)",
+      "blocked": "Ota-ona botni bloklagan",
+      "canceled": "Bekor qilingan",
+      "photo": "Rasm biriktirilmadi",
+      "duplicate": "Takroriy «ketdi» (oxirgisi yuboriladi)"
     }
   },
   "broadcast": {
@@ -93,7 +186,7 @@
     "confirmTitle": "Xabar yuborilsinmi?",
     "confirmText": "«{{type}}» xabari {{count}} ta ota-onaga yuboriladi. Yuborilgach, faqat hali yuborilmaganlarini bekor qilish mumkin. Davom etamizmi?",
     "queued": "Xabar navbatga qo‘yildi: {{count}} ta ota-ona.",
-    "history": "Oxirgi xabarlar",
+    "history": "Yuborilgan e’lonlar",
     "historyEmpty": "Hali xabar yuborilmagan.",
     "progress": "Yuborildi",
     "statusLabel": "Holat",
@@ -105,6 +198,560 @@
     "failedCount": "{{count}} ta xato",
     "cancel": "Bekor qilish",
     "cancelTitle": "Yuborish to‘xtatilsinmi?",
-    "cancelText": "Hali yuborilmagan {{count}} ta xabar bekor qilinadi. Allaqachon yuborilganlar qaytarilmaydi."
+    "cancelText": "Hali yuborilmagan {{count}} ta xabar bekor qilinadi. Allaqachon yuborilganlar qaytarilmaydi.",
+    "seeLog": "Yuborilganlarni «Jurnal» bo‘limida kuzating.",
+    "attach": "Fayl biriktirish",
+    "attachHint": "Rasm (JPG, PNG, WEBP — 10 MB gacha), video (MP4 — 50 MB gacha) yoki PDF (20 MB gacha). Bitta xabarga bitta fayl.",
+    "attachRemove": "Faylni olib tashlash",
+    "attachType": "Faqat JPG, PNG, WEBP, MP4 yoki PDF yuklash mumkin",
+    "attachSize": "Fayl hajmi {{max}} MB dan oshmasligi kerak",
+    "attachCaption": "Matn 1024 belgidan uzun bo‘lsa, fayl alohida, matn undan keyin yuboriladi.",
+    "kinds": {
+      "photo": "Rasm",
+      "video": "Video",
+      "document": "PDF"
+    },
+    "more": "Ko‘proq ko‘rsatish",
+    "button": "Tugma (ixtiyoriy)",
+    "buttonHint": "Xabar ostiga tugma qo‘shiladi.",
+    "buttonKinds": {
+      "NONE": "Tugmasiz",
+      "CABINET": "Ota-onalar kabineti",
+      "URL": "Havola (https)"
+    },
+    "buttonLabel": "Tugma matni",
+    "buttonUrl": "Havola",
+    "buttonUrlHint": "Faqat https:// bilan boshlanadigan havola.",
+    "buttonUrlInvalid": "Havola https:// bilan boshlanishi kerak.",
+    "protect": "Forward va nusxa olishni taqiqlash",
+    "protectHint": "Ota-ona bu xabarni boshqa joyga forward qila olmaydi va nusxasini ko‘chira olmaydi. Ekran suratini olishni to‘xtatib bo‘lmaydi."
+  },
+  "tabs": {
+    "send": "Xabar yuborish",
+    "schools": "Maktablar",
+    "bot": "Telegram bot",
+    "log": "Jurnal",
+    "billing": "To‘lov",
+    "diagnose": "Diagnostika",
+    "feedback": "Murojaatlar",
+    "parents": "Ota-onalar"
+  },
+  "billing": {
+    "title": "Obuna va to‘lov",
+    "description": "Ota-onalar «keldi / chiqdi / kelmadi» xabarlarini oyiga bir necha tagacha bepul oladi, undan keyin obuna kerak. To‘lov faqat Telegram Mini App ichida, Click orqali (Click ilovasiga o‘tish yoki QR kod) amalga oshadi. Ariza natijasi va e’lonlar har doim bepul.",
+    "statusOn": "Yoqilgan",
+    "statusOff": "O‘chiq (hamma xabar bepul)",
+    "testMode": "Sinov rejimi",
+    "enabled": "To‘lov tizimini yoqish",
+    "onHint": "Limitdan keyin xabarlar faqat obuna to‘lagan ota-onaga boradi.",
+    "offHint": "O‘chiq: barcha xabarlar cheklovsiz va bepul yuboriladi.",
+    "enableTitle": "To‘lov tizimi yoqilsinmi?",
+    "enableText": "Yoqilgach, har ota-ona oyiga {{limit}} ta bepul xabar oladi, keyin xabarlar to‘xtaydi va obuna so‘raladi (1 oy — {{month}} so‘m, 1 yil — {{year}} so‘m). Davom etamizmi?",
+    "enable": "Yoqish",
+    "monthPrice": "1 oylik narx (so‘m)",
+    "yearPrice": "1 yillik narx (so‘m)",
+    "freeLimit": "Oylik bepul limit",
+    "freeLimitHint": "Keldi + chiqdi + kelmadi xabarlari jami.",
+    "contact": "Yordam kontakti",
+    "contactHint": "Botdagi /support javobida ko‘rinadi (Click talabi). Masalan: @orlan_support, +998…",
+    "token": "To‘lov kaliti (Click token)",
+    "tokenHint": "@BotFather → botingiz → Payments → CLICK Uzbekistan → Connect. Kalit serverda shifrlanadi va qayta ko‘rsatilmaydi.",
+    "tokenSet": "Kalit o‘rnatilgan ({{hint}}, {{mode}}). Almashtirish uchun yangisini kiriting.",
+    "removeToken": "Kalitni o‘chirish",
+    "saved": "Saqlandi.",
+    "payments": "To‘lovlar",
+    "currency": "so‘m",
+    "noPayments": "Hali to‘lov yo‘q.",
+    "plan": "Tarif",
+    "amount": "Summa (so‘m)",
+    "plans": {
+      "MONTH": "1 oy",
+      "YEAR": "1 yil",
+      "GRANT": "Qo‘lda berilgan"
+    },
+    "paymentStatus": {
+      "PAID": "To‘langan",
+      "FAILED": "Xato"
+    },
+    "stats": {
+      "subscribers": "Faol obunalar",
+      "paymentsMonth": "Shu oy to‘lovlar",
+      "revenueMonth": "Shu oy tushum",
+      "revenueTotal": "Jami tushum"
+    },
+    "click": {
+      "set": "Sozlangan",
+      "notSet": "Sozlanmagan",
+      "hint": "Click SHOP API kalitlari: ota-onalar Click ilovasiga o‘tib yoki QR kod orqali to‘lay oladi. Quyidagi ikki manzilni Click kabinetida Prepare va Complete sifatida kiriting.",
+      "secretHint": "Click kabinetidagi maxfiy kalit (secret_key). Serverda shifrlangan saqlanadi.",
+      "secretSet": "Saqlangan ({{hint}}). O‘zgartirish uchun yangisini kiriting.",
+      "prepareUrl": "Prepare manzili",
+      "completeUrl": "Complete manzili",
+      "remove": "Click sozlamasini o‘chirish"
+    },
+    "about": {
+      "title": "Dastur haqida (Mini App)",
+      "hint": "Ota-onalar Mini App’da «Dastur haqida» sahifasida ko‘radi: dastur qaysi tashkilotga tegishli ekani. Bo‘sh maydonlar ko‘rsatilmaydi.",
+      "company": "Tashkilot nomi (MCHJ)",
+      "inn": "STIR",
+      "address": "Manzil",
+      "phone": "Telefon",
+      "email": "E-pochta",
+      "site": "Sayt",
+      "text": "Qisqa tavsif",
+      "textHint": "Bo‘sh qoldirsangiz, standart tavsif ko‘rsatiladi."
+    }
+  },
+  "billingDash": {
+    "views": {
+      "overview": "Panel",
+      "schools": "Maktablar",
+      "parents": "Ota-onalar",
+      "payments": "To‘lovlar"
+    },
+    "disabled": "To‘lov tizimi hozir o‘chiq: hamma xabar bepul yuboriladi. Yoqish — «Sozlamalar» bo‘limida.",
+    "failedAlert": "So‘nggi 7 kunda {{count}} ta to‘lov xato bilan tugadi. Click kalitini va sozlamalarni tekshiring.",
+    "revenueMonth": "Shu oy tushum",
+    "noPrev": "O‘tgan oyda to‘lov bo‘lmagan",
+    "vsPrev": "O‘tgan oyga nisbatan {{percent}}%",
+    "revenueToday": "Bugungi tushum",
+    "average": "O‘rtacha chek: {{value}}",
+    "paying": "To‘lagan ota-onalar",
+    "granted": "Qo‘lda berilgan obuna: {{count}}",
+    "conversion": "Konversiya",
+    "conversionHint": "Ulangan ota-onalarning necha foizi to‘lagan",
+    "connected": "Ulangan ota-onalar",
+    "blocked": "Botni bloklaganlar: {{count}}",
+    "limitHit": "Limitga yetganlar",
+    "limitHitHint": "Obunasiz, bepul limiti tugagan — to‘lovga eng tayyorlari",
+    "expiring": "7 kunda tugaydi",
+    "expiringHint": "Obunani uzaytirishga eslatish vaqti",
+    "total": "Jami tushum",
+    "plans": "Shu oy: 1 oylik {{month}}, 1 yillik {{year}}",
+    "dailyTitle": "Kunlik tushum (oxirgi 30 kun)",
+    "monthlyTitle": "Oylik tushum (6 oy)",
+    "payments": "{{count}} ta to‘lov",
+    "messagesTitle": "Shu oy xabarlar (keldi / chiqdi / kelmadi)",
+    "sent": "Yuborilgan",
+    "blockedByLimit": "Bepul limit tugagani uchun yuborilmagan",
+    "messagesHint": "Bepul limit — oyiga {{limit}} ta xabar. Yuborilmagan xabarlar ota-onani to‘lovga undaydi, lekin ularga farzandi haqida xabar bormaydi.",
+    "searchSchool": "Maktab",
+    "searchSchoolPlaceholder": "Maktab nomi",
+    "noSchools": "Maktab topilmadi.",
+    "connectedShare": "Ulangan ota-onalar",
+    "paidParents": "To‘lagan",
+    "schoolsHint": "Ota-ona bir nechta maktabda farzandi bo‘lsa, har bir maktabda sanaladi. Qatorni bossangiz, shu maktab ota-onalari ochiladi.",
+    "filter": "Holat",
+    "filters": {
+      "ALL": "Hammasi",
+      "PAID": "To‘laganlar",
+      "FREE": "Bepul tarifdagilar",
+      "LIMIT": "Limitga yetganlar",
+      "EXPIRING": "7 kunda tugaydi",
+      "EXPIRED": "Muddati o‘tgan"
+    },
+    "searchParent": "Qidirish",
+    "searchParentPlaceholder": "Telefon oxiri (3+ raqam) yoki farzand familiyasi",
+    "noParents": "Ota-ona topilmadi.",
+    "parent": "Ota-ona",
+    "children": "Farzandlar",
+    "lastPayment": "Oxirgi to‘lov",
+    "totalPaid": "Jami to‘lagan (so‘m)",
+    "paidBadge": "Obunali",
+    "limitBadge": "Limit tugagan",
+    "freeBadge": "Bepul",
+    "until": "{{date}} gacha",
+    "grant": "Bepul obuna",
+    "grantTitle": "Bepul obuna berilsinmi?",
+    "grantText": "{{phone}} raqamli ota-onaga {{days}} kunlik bepul obuna beriladi. Bu tushumga kirmaydi, lekin kim bergani yoziladi.",
+    "days": "{{count}} kun",
+    "privacy": "Ota-ona telefonlari qisman yashirilgan. To‘liq raqam kerak bo‘lsa, o‘quvchi kartochkasidan qidiring.",
+    "settingsLink": "To‘lov sozlamalari",
+    "providersTitle": "To‘lov usullari (shu oy)",
+    "openPayments": "Barcha to‘lovlar",
+    "noPaymentsMonth": "Shu oy hali to‘lov yo‘q.",
+    "funnelTitle": "To‘lov voronkasi (30 kun)",
+    "funnelHint": "Ota-onalar to‘lovni boshlagan va yakunlaganlar nisbati. «Tashlab ketilgan» — 1 soatdan beri tugallanmagan.",
+    "funnel": {
+      "started": "Boshlangan",
+      "paid": "To‘langan",
+      "abandoned": "Tashlab ketilgan",
+      "failed": "Bekor / xato"
+    }
+  },
+  "diagnose": {
+    "title": "Xabar yuborish diagnostikasi",
+    "description": "Ota-onalarga xabar yetib bormasa, zanjirni bosqichma-bosqich tekshiring: bot → maktab → ota-ona → terminal → xabar. Muammo bo‘lsa, nima qilish kerakligi ko‘rsatiladi.",
+    "bySchool": "Maktab bo‘yicha",
+    "byStudent": "O‘quvchi bo‘yicha (PINFL)",
+    "pnflPlaceholder": "14 raqamli PINFL",
+    "run": "Tekshirish",
+    "pnflInvalid": "PINFL 14 ta raqamdan iborat bo‘lishi kerak.",
+    "failed": "Tekshirib bo‘lmadi.",
+    "summary": {
+      "ok": "Yaxshi: {{count}}",
+      "warn": "Diqqat: {{count}}",
+      "fail": "Muammo: {{count}}"
+    },
+    "parents": "Ota-onalar",
+    "relation": {
+      "FATHER": "Ota",
+      "MOTHER": "Ona"
+    },
+    "blocked": "Botni bloklagan",
+    "linked": "Botga ulangan",
+    "notLinked": "Botga ulanmagan",
+    "prefs": {
+      "arrival": "Keldi",
+      "leave": "Ketdi",
+      "absent": "Kelmadi",
+      "excuse": "Ariza"
+    },
+    "prefOn": "yoqilgan",
+    "prefOff": "o‘chirilgan",
+    "recentMessages": "Oxirgi xabarlar",
+    "noMessages": "Bu o‘quvchi uchun hali xabar yaratilmagan.",
+    "todayEvents": "Bugungi o‘tishlar",
+    "checks": {
+      "botToken": {
+        "title": "Bot kaliti (token)",
+        "ok": "Sozlangan.",
+        "fail": "Sozlanmagan.",
+        "fix": "Tizim sozlamalari → Telegram: bot tokenini kiriting."
+      },
+      "publicUrl": {
+        "title": "Ommaviy manzil (https)",
+        "ok": "{{url}}",
+        "fail": "https:// bilan boshlanuvchi manzil kiritilmagan.",
+        "fix": "Tizim sozlamalari → Telegram: sayt manzilini kiriting (masalan, https://davomat.orlan.uz)."
+      },
+      "webhook": {
+        "title": "Webhook (Telegram → server)",
+        "ok": "@{{bot}} ulangan. Kutayotgan yangilanishlar: {{pending}}.",
+        "warn": "Webhookda muammo: {{error}} (kutayotgan: {{pending}}).",
+        "fail": "Webhook o‘rnatilmagan yoki boshqa manzilga qaratilgan ({{url}}).",
+        "fix": "Tizim sozlamalari → Telegram → «Ulanishni o‘rnatish (webhook)» tugmasini bosing."
+      },
+      "watcher": {
+        "title": "O‘tish yozuvlarini kuzatish",
+        "ok": "Orqada qolgan yozuv: {{lag}}.",
+        "warn": "Orqada qolgan yozuv: {{lag}} — xabarlar kechikishi mumkin.",
+        "fail": "Juda ko‘p yozuv orqada qolgan: {{lag}}.",
+        "fix": "Server jarayoni (edavomat-api) va Redis ishlayotganini tekshiring."
+      },
+      "schoolEnabled": {
+        "title": "Maktabda xabar yuborish",
+        "ok": "Yoqilgan.",
+        "fail": "O‘chirilgan yoki qo‘shilmagan.",
+        "fix": "Maktablar bo‘limida maktabni qo‘shing va yoqing."
+      },
+      "students": {
+        "title": "Faol o‘quvchilar",
+        "ok": "{{students}} ta.",
+        "fail": "Faol o‘quvchi yo‘q.",
+        "fix": "Maktabga o‘quvchilar biriktirilganini tekshiring."
+      },
+      "guardianPhones": {
+        "title": "Ota-ona telefon raqamlari",
+        "ok": "{{withPhone}} / {{students}} o‘quvchida kiritilgan.",
+        "warn": "{{missing}} ta o‘quvchida ota-ona telefoni yo‘q ({{withPhone}} / {{students}}).",
+        "fail": "Birorta o‘quvchida ota-ona telefoni kiritilmagan.",
+        "fix": "O‘quvchi ma’lumotlarida ota yoki ona telefonini kiriting (yoki Excel orqali yuklang)."
+      },
+      "parentsLinked": {
+        "title": "Botga ulangan ota-onalar",
+        "ok": "{{reachable}} / {{students}} o‘quvchining ota-onasi ulangan.",
+        "warn": "Atigi {{reachable}} / {{students}} o‘quvchining ota-onasi ulangan.",
+        "fail": "Birorta ota-ona botga ulanmagan.",
+        "fix": "Ota-onalar botda «Start» bosib, telefon raqamini ulashishi kerak. Ularga bot havolasini tarqating."
+      },
+      "parentsBlocked": {
+        "title": "Botni bloklagan ota-onalar",
+        "warn": "{{blocked}} ta o‘quvchining ota-onasi botni bloklagan.",
+        "fix": "Ota-ona Telegramda botni qayta ochib «Start» bosishi kerak."
+      },
+      "entryTerminals": {
+        "title": "Kirish terminallari",
+        "ok": "{{terminals}} ta kirish terminali ishlayapti.",
+        "fail": "Kirish terminali ishonchsiz.",
+        "fail_NO_ENTRY_TERMINAL": "Maktabda faol KIRISH terminali yo‘q.",
+        "fail_STALE": "{{unreliable}} / {{terminals}} terminaldan 15 daqiqadan beri signal kelmayapti.",
+        "fail_LAGGING": "Terminal yozuvlari kechikib kelmoqda.",
+        "fail_RECOVERING": "Terminal yaqinda tiklandi — 30 daqiqa kutiladi.",
+        "fix": "Terminallar sahifasida holatni tekshiring. Terminal ishonchsiz bo‘lsa, «Kelmadi» xabarlari yuborilmaydi."
+      },
+      "eventsToday": {
+        "title": "Bugungi kirishlar",
+        "ok": "{{count}} ta, oxirgisi: {{last}}.",
+        "warn": "Bugun hali kirish yozuvi kelmagan.",
+        "fix": "Dars hali boshlanmagan yoki terminal ma’lumot yubormayotgan bo‘lishi mumkin."
+      },
+      "classShifts": {
+        "title": "Sinflarga smena",
+        "ok": "Hamma sinfda smena bor ({{withShift}} / {{total}}).",
+        "warn": "{{missing}} ta sinfda smena yo‘q ({{withShift}} / {{total}}).",
+        "fail": "Birorta sinfda smena belgilanmagan.",
+        "info": "Sinflar topilmadi.",
+        "fix": "Sinflar sahifasida smena belgilang: «Kechikdi» va «Erta chiqdi» xabarlari shunga bog‘liq."
+      },
+      "messagesToday": {
+        "title": "Bugungi xabarlar",
+        "ok": "Yuborildi: {{sent}}, kutmoqda: {{pending}}.",
+        "warn": "Yuborildi: {{sent}}, xato: {{failed}}. {{topError}}",
+        "fail": "Ko‘p xabar yuborilmadi (xato: {{failed}}). {{topError}}",
+        "fix": "Xato matniga qarang: odatda ota-ona botni bloklagan yoki bot tokeni noto‘g‘ri."
+      },
+      "studentActive": {
+        "title": "O‘quvchi faol",
+        "ok": "{{school}}, {{className}}.",
+        "fail": "Bugun hech bir maktabda faol o‘quvchi emas.",
+        "fix": "O‘quvchining maktabga biriktirilishi va sanalarini tekshiring."
+      },
+      "studentPhones": {
+        "title": "Ota-ona telefoni",
+        "ok": "{{count}} ta raqam kiritilgan.",
+        "fail": "Ota-ona telefoni kiritilmagan.",
+        "fix": "O‘quvchi ma’lumotlarida ota yoki ona telefonini kiriting."
+      },
+      "parentLinked": {
+        "title": "Ota-ona botda",
+        "ok": "Ulangan: {{linked}} / {{total}}.",
+        "fail": "Hech biri botga ulanmagan yoki bloklagan (ulangan: {{linked}}, bloklagan: {{blocked}} / {{total}}).",
+        "info": "Telefon raqami yo‘q.",
+        "fix": "Ota-ona botda «Start» bosib, shu telefon raqamini ulashishi kerak."
+      },
+      "eventToday": {
+        "title": "Bugungi o‘tish",
+        "ok": "{{count}} ta yozuv bor.",
+        "warn": "Bugun terminalda bu o‘quvchining yozuvi yo‘q.",
+        "fix": "O‘quvchi bugun kelmagan yoki terminal ma’lumot yubormagan bo‘lishi mumkin."
+      }
+    }
+  },
+  "journal": {
+    "title": "Jurnal va holat",
+    "period": "Davr",
+    "periods": {
+      "today": "Bugun",
+      "yesterday": "Kecha",
+      "week": "7 kun"
+    },
+    "show": "Ko‘rish",
+    "clear": "Tozalash",
+    "reasonFilter": "Sabab bo‘yicha",
+    "empty": "Bu davrda xabar yo‘q.",
+    "latency": "Yetkazish tezligi: o‘rtacha {{avg}}, eng uzog‘i {{max}}.",
+    "kinds": "Xabar turlari bo‘yicha",
+    "broadcasts": "E’lonlar tarixi",
+    "health": {
+      "ok": "Hammasi joyida",
+      "warn": "E’tibor talab qilinadi",
+      "danger": "Muammo bor",
+      "okHint": "Tanlangan davrda xabarlar muammosiz yuborilmoqda.",
+      "issuesHint": "Quyidagi {{count}} ta holatni tekshiring."
+    },
+    "issues": {
+      "overdue": "{{count}} ta xabar {{minutes}} daqiqadan beri yuborilishini kutmoqda — yuboruvchi sekin ishlayotgan yoki to‘xtagan bo‘lishi mumkin.",
+      "failed": "{{count}} ta xabar xato bilan tugagan, ota-onaga yetib bormagan.",
+      "slow": "Xabarlar o‘rtacha {{time}} kechikib yetib bormoqda.",
+      "blocked": "{{count}} ta ota-ona botni bloklagan — ularga xabar bormaydi («Telegram bot» bo‘limidan qayta tekshirish mumkin)."
+    },
+    "kpi": {
+      "sentHint": "{{percent}}% yetib bordi",
+      "none": "Hali ma’lumot yo‘q",
+      "pendingHint": "{{due}} tasi hozir yuborilishi kerak",
+      "skippedHint": "Qoidaga ko‘ra yuborilmadi",
+      "failedHint": "Urinishlardan keyin ham yuborilmadi",
+      "parents": "Xabar olgan ota-onalar",
+      "parentsHint": "Har biri bir marta sanaladi"
+    },
+    "hours": {
+      "title": "Soatlar bo‘yicha",
+      "hint": "Xabarlar qaysi soatda yuborilgani (Toshkent vaqti). Ustun ustiga olib boring."
+    },
+    "reasons": {
+      "title": "Nima uchun yuborilmadi",
+      "hint": "Sababni bosing — shu sabab bilan yuborilmagan xabarlar pastdagi jurnalda ochiladi.",
+      "none": "Yuborilmagan xabar yo‘q."
+    }
+  },
+  "payments": {
+    "paymentNo": "To‘lov #{{id}}",
+    "started": "To‘lov boshlandi",
+    "paidAt": "To‘landi",
+    "parent": "Ota-ona",
+    "telegramId": "Telegram ID",
+    "period": "Obuna davri",
+    "clickTransId": "Click tranzaksiya raqami",
+    "chargeId": "Provayder to‘lov ID",
+    "children": "Farzandlar",
+    "more": "yana {{count}} ta",
+    "allOfParent": "Shu ota-onaning barcha to‘lovlari",
+    "parentFilter": "Faqat tanlangan ota-onaning to‘lovlari",
+    "providerLabel": "Usul",
+    "all": "Hammasi",
+    "searchPlaceholder": "Telefon, Telegram ID, Click raqami yoki familiya",
+    "provider": {
+      "CLICK": "Click",
+      "TELEGRAM": "Telegram",
+      "MANUAL": "Qo‘lda berilgan"
+    },
+    "status": {
+      "PAID": "To‘langan",
+      "PENDING": "Kutilmoqda",
+      "FAILED": "Bekor / xato"
+    },
+    "hint": {
+      "PENDING": "Ota-ona to‘lovni boshlagan, lekin hali yakunlanmagan.",
+      "FAILED": "To‘lov Click yoki Telegram tomonidan bekor qilingan yoki o‘tmagan."
+    },
+    "tiles": {
+      "PAID": "To‘langan summa",
+      "PENDING": "Kutilayotgan to‘lovlar",
+      "FAILED": "Bekor / xato",
+      "total": "Jami yozuv",
+      "paidHint": "{{count}} ta to‘lov · o‘rtacha {{avg}}",
+      "pendingHint": "Boshlangan, tugallanmagan",
+      "failedHint": "Bosib ko‘rish uchun",
+      "totalHint": "Tanlangan filtr bo‘yicha"
+    }
+  },
+  "face": {
+    "title": "Rasm orqali ulash urinishlari",
+    "hint": "Ota-ona farzandini rasm va tug‘ilgan sana bilan qo‘shganda natija shu yerda ko‘rinadi (algoritm: YuNet + ArcFace R50, kosinus o‘xshashligi). Chegarani «Tizim sozlamalari → Telegram» da to‘g‘rilang: to‘g‘ri bolalar odatda 35–80%, begonalar 0–20%.",
+    "empty": "Hali urinish yo‘q.",
+    "birth": "Tug‘ilgan sana",
+    "candidates": "{{count}} ta nomzod",
+    "score": "O‘xshashlik",
+    "second": "2-chi: {{value}}%",
+    "outcome": {
+      "MATCHED": "Ulandi",
+      "NOT_MATCHED": "Mos kelmadi",
+      "NO_FACE": "Yuz topilmadi",
+      "MANY_FACES": "Bir nechta yuz",
+      "SMALL_FACE": "Yuz kichik",
+      "NO_CANDIDATES": "Nomzod yo‘q",
+      "ERROR": "Xato",
+      "PICKED": "Ota-ona tanladi"
+    }
+  },
+  "feedback": {
+    "title": "Takliflar va murojaatlar",
+    "hint": "Ota-onalar Mini App'dagi Sozlamalar → «Takliflar va murojaatlar» orqali yuboradi. Faqat bosh administrator ko‘radi. Javob yozsangiz, ota-onaga Telegram xabari boradi va Mini App'da ko‘rinadi.",
+    "unread": "{{count}} ta o‘qilmagan",
+    "onlyUnread": "Faqat o‘qilmagan",
+    "kind": "Turi",
+    "searchPlaceholder": "Telefon, Telegram ID yoki matn",
+    "empty": "Murojaat yo‘q.",
+    "new": "Yangi",
+    "context": "Maktab · sinf",
+    "yourReply": "Javobingiz",
+    "replyLabel": "Javob",
+    "replyHint": "Ota-onaga Telegram orqali yuboriladi va Mini App'da ko‘rinadi (1000 belgigacha).",
+    "replyPlaceholder": "Javobingizni yozing…",
+    "sendReply": "Javobni yuborish",
+    "saveStatus": "Holatni saqlash",
+    "blocked": "Ota-ona botni bloklagan: Telegram xabari yetib bormasligi mumkin, javob Mini App'da ko‘rinadi.",
+    "kinds": {
+      "SUGGESTION": "💡 Taklif",
+      "BUG": "🐞 Xato haqida",
+      "QUESTION": "❓ Savol",
+      "THANKS": "😊 Minnatdorchilik",
+      "OTHER": "Boshqa"
+    },
+    "statuses": {
+      "NEW": "Yangi",
+      "IN_PROGRESS": "Ko‘rib chiqilmoqda",
+      "RESOLVED": "Hal qilindi",
+      "REJECTED": "Rad etildi"
+    }
+  },
+  "parents": {
+    "title": "Ota-onalar va farzandlar",
+    "hint": "Telegram botga ulangan ota-onani toping, unga biriktirilgan farzandlarni ko‘ring va o‘zgartiring. Hamma amal tarixga yoziladi.",
+    "searchPlaceholder": "Telefon, Telegram ID yoki farzand ismi",
+    "search": "Qidirish",
+    "onlyFace": "Rasm orqali ulanganlar",
+    "empty": "Ota-ona topilmadi.",
+    "noChildren": "Farzand biriktirilmagan",
+    "blocked": "Botni bloklagan",
+    "faceBadge": "Rasm orqali: {{count}}",
+    "openParent": "Ota-onani ochish",
+    "attach": "Farzand qo‘shish",
+    "attachTitle": "Farzandni ota-onaga qo‘shish",
+    "attachText": "O‘quvchini PNFL yoki ism bo‘yicha toping va ota yoki ona sifatida biriktiring.",
+    "studentSearch": "PNFL yoki familiya/ism (kamida 3 belgi)",
+    "noStudents": "O‘quvchi topilmadi.",
+    "detach": "Ajratish",
+    "detachTitle": "{{name}} — ajratish",
+    "detachText": "Farzand bu ota-onaning ro‘yxatidan chiqadi va unga xabar bormaydi.",
+    "modeHide": "Yashirish (tavsiya etiladi)",
+    "modeHideHint": "Faqat shu ota-onadan yashiriladi. Maktab ma’lumoti o‘zgarmaydi, keyin qaytarish mumkin.",
+    "modeRemove": "Raqamni o‘chirish",
+    "modeRemoveHint": "Ota/ona raqami o‘quvchi yozuvidan o‘chiriladi — boshqa vositalarda ham ko‘rinmaydi.",
+    "forceText": "Bu raqamni maktab kiritgan. O‘chirish maktab ma’lumotini o‘zgartirishini tushunaman.",
+    "hideConfirm": "Yashirish",
+    "removeConfirm": "O‘chirish",
+    "unhide": "Qaytarish",
+    "hidden": "Yashirilgan",
+    "unlink": "Hisobni uzish",
+    "unlinkTitle": "Telegram hisobini uzish",
+    "unlinkText": "Ota-ona botga qayta /start bosib, raqamini ulashishi kerak bo‘ladi. To‘lov va xabar tarixi saqlanadi.",
+    "note": "Izoh (ixtiyoriy)",
+    "notePlaceholder": "Nima uchun o‘zgartirilmoqda?",
+    "notify": "Ota-onaga Telegramda xabar yuborish",
+    "history": "O‘zgarishlar tarixi",
+    "noHistory": "Hozircha yozuv yo‘q.",
+    "relation": {
+      "FATHER": "Otasi",
+      "MOTHER": "Onasi"
+    },
+    "source": {
+      "SCHOOL": "Maktab kiritgan",
+      "FACE": "Rasm orqali",
+      "FACE_PICK": "Rasm orqali (ota-ona tanlagan)",
+      "ADMIN": "Administrator",
+      "PARENT": "Ota-ona o‘zi"
+    },
+    "action": {
+      "ATTACH": "Biriktirildi",
+      "DETACH": "Ajratildi",
+      "HIDE": "Yashirildi",
+      "UNHIDE": "Qaytarildi",
+      "UNLINK": "Hisob uzildi"
+    },
+    "pickHint": "Chap tomondan ota-onani tanlang.",
+    "faceBadgeLong": "Rasm orqali ulangan: {{count}} ta farzand",
+    "blockedLong": "Bot bloklangan — xabar yuborilmaydi",
+    "childrenCount": "{{count}} ta farzand",
+    "showMore": "Yana {{count}} ta",
+    "showLess": "Yashirish",
+    "samePhone": "Bu telefon bilan {{count}} ta Telegram ulangan",
+    "foundParents": "{{count}} ta ota-ona topildi"
+  },
+  "groups": {
+    "messages": "Xabarlar",
+    "parents": "Ota-onalar",
+    "system": "Tizim"
+  },
+  "links": {
+    "title": "Tasdiqlash kutilmoqda",
+    "hint": "Ota-ona farzandini rasm orqali qo‘shdi, lekin ota-ona raqami maktabdagi raqamga mos kelmadi. Tasdiqlasangiz, raqam almashtiriladi va ota-onaga xabar boradi.",
+    "empty": "Tasdiqlash kutayotgan so‘rov yo‘q.",
+    "approve": "Tasdiqlash",
+    "reject": "Rad etish",
+    "current": "Hozirgi raqam",
+    "incoming": "Yangi raqam",
+    "noCurrent": "bo‘sh",
+    "approveTitle": "So‘rovni tasdiqlash",
+    "approveText": "Ota-onaning yangi raqami yozuvga yoziladi, eski raqam tarixda qoladi.",
+    "rejectTitle": "So‘rovni rad etish",
+    "rejectText": "Hech narsa o‘zgarmaydi. Ota-onaga rad etilgani haqida xabar boradi.",
+    "conflictTitle": "Ota-ona yozuvida boshqa raqam bor",
+    "conflictText": "Bu o‘quvchining {{relation}} yozuvida boshqa raqam bor: {{current}}. Almashtirilsinmi? Eski raqam tarixda saqlanadi.",
+    "replace": "Almashtirish",
+    "page": "So‘rovlar sahifasi",
+    "pending": "Kutilmoqda",
+    "done": "Ko‘rib chiqilgan"
   }
 }

@@ -3,7 +3,7 @@ import axios from 'axios';
 import { XMLParser, XMLValidator } from 'fast-xml-parser';
 import { randomUUID } from 'node:crypto';
 import { Terminal } from './terminal.entity';
-import { createDigestAuthorization } from './helpers/digest-auth';
+import { digestRequest } from './helpers/digest-auth';
 
 export interface HikvisionDeviceInfo {
   model: string;
@@ -78,25 +78,13 @@ export class HikvisionService {
           validateStatus: () => true,
         });
 
-      let response = await request();
-
-      if (response.status === 401) {
-        const challenge: unknown = response.headers['www-authenticate'];
-
-        if (typeof challenge !== 'string') {
-          throw new Error('Terminal Digest ma’lumotini qaytarmadi');
-        }
-
-        const authorization = createDigestAuthorization(
-          challenge,
-          terminal.username,
-          password,
-          'GET',
-          path,
-        );
-
-        response = await request(authorization);
-      }
+      const response = await digestRequest(
+        terminal,
+        password,
+        'GET',
+        path,
+        request,
+      );
 
       if (response.status === 401 || response.status === 403) {
         throw new Error(
@@ -204,25 +192,13 @@ export class HikvisionService {
 
     const requestStartedAt = Date.now();
 
-    let response = await request();
-
-    if (response.status === 401) {
-      const challenge = response.headers['www-authenticate'];
-
-      if (typeof challenge !== 'string') {
-        throw new Error('Terminal Digest autentifikatsiyasini qaytarmadi');
-      }
-
-      const authorization = createDigestAuthorization(
-        challenge,
-        terminal.username,
-        password,
-        'GET',
-        path,
-      );
-
-      response = await request(authorization);
-    }
+    const response = await digestRequest(
+      terminal,
+      password,
+      'GET',
+      path,
+      request,
+    );
 
     if (response.status !== 200) {
       throw new Error(
@@ -339,23 +315,13 @@ export class HikvisionService {
         validateStatus: () => true,
       });
 
-    let response = await request();
-
-    if (response.status === 401) {
-      const challenge = response.headers['www-authenticate'];
-      if (typeof challenge !== 'string') {
-        throw new Error('Terminal Digest autentifikatsiyasini qaytarmadi');
-      }
-      response = await request(
-        createDigestAuthorization(
-          challenge,
-          terminal.username,
-          password,
-          'GET',
-          path,
-        ),
-      );
-    }
+    const response = await digestRequest(
+      terminal,
+      password,
+      'GET',
+      path,
+      request,
+    );
 
     if ([403, 404, 405, 501].includes(response.status)) {
       return { supported: false, channels: null };
@@ -460,25 +426,7 @@ export class HikvisionService {
       });
     };
 
-    let response = await send();
-
-    if (response.status === 401) {
-      const challenge = response.headers['www-authenticate'];
-
-      if (typeof challenge !== 'string') {
-        throw new Error('Terminal Digest ma’lumotini qaytarmadi');
-      }
-
-      const authorization = createDigestAuthorization(
-        challenge,
-        terminal.username,
-        password,
-        'PUT',
-        path,
-      );
-
-      response = await send(authorization);
-    }
+    const response = await digestRequest(terminal, password, 'PUT', path, send);
 
     if (response.status !== 200) {
       throw new Error(`Vaqt sinxronlanmadi: HTTP ${response.status}`);
@@ -563,25 +511,13 @@ export class HikvisionService {
         validateStatus: () => true,
       });
 
-    let response = await request();
-
-    if (response.status === 401) {
-      const challenge: unknown = response.headers['www-authenticate'];
-
-      if (typeof challenge !== 'string') {
-        throw new Error('Terminal Digest ma’lumotini qaytarmadi');
-      }
-
-      const authorization = createDigestAuthorization(
-        challenge,
-        terminal.username,
-        password,
-        'GET',
-        path,
-      );
-
-      response = await request(authorization);
-    }
+    const response = await digestRequest(
+      terminal,
+      password,
+      'GET',
+      path,
+      request,
+    );
 
     if (response.status !== 200) {
       throw new Error(
@@ -661,25 +597,13 @@ export class HikvisionService {
         validateStatus: () => true,
       });
 
-    let response = await request();
-
-    if (response.status === 401) {
-      const challenge: unknown = response.headers['www-authenticate'];
-
-      if (typeof challenge !== 'string') {
-        throw new Error('Terminal Digest ma’lumotini qaytarmadi');
-      }
-
-      const authorization = createDigestAuthorization(
-        challenge,
-        terminal.username,
-        password,
-        'POST',
-        path,
-      );
-
-      response = await request(authorization);
-    }
+    const response = await digestRequest(
+      terminal,
+      password,
+      'POST',
+      path,
+      request,
+    );
 
     if (response.status !== 200) {
       throw new Error(`Foydalanuvchilarni olishda HTTP ${response.status}`);
@@ -795,6 +719,16 @@ export class HikvisionService {
       } catch (error: unknown) {
         // Tarmoq xatolari yuqoriga uzatiladi. Faqat terminal so‘rovni
         // rad etgan (HTTP 4xx/5xx) bo‘lsa — filtr qo‘llab-quvvatlanmaydi.
+        // 401/403 — bu filtr emas, login-parol/huquq muammosi: filtrni «ishlamaydi» deb belgilamaymiz.
+        const authRejected =
+          error instanceof Error && /HTTP (401|403)\b/.test(error.message);
+
+        if (authRejected) {
+          throw new Error(
+            'Terminal login-parolni rad etdi yoki hisobga ISAPI ruxsati berilmagan',
+          );
+        }
+
         const rejected =
           error instanceof Error &&
           error.message.startsWith('Foydalanuvchilarni olishda HTTP');
@@ -963,25 +897,13 @@ export class HikvisionService {
         validateStatus: () => true,
       });
 
-    let response = await request();
-
-    if (response.status === 401) {
-      const challenge: unknown = response.headers['www-authenticate'];
-
-      if (typeof challenge !== 'string') {
-        throw new Error('Terminal Digest ma’lumotini qaytarmadi');
-      }
-
-      const authorization = createDigestAuthorization(
-        challenge,
-        terminal.username,
-        password,
-        'GET',
-        path,
-      );
-
-      response = await request(authorization);
-    }
+    const response = await digestRequest(
+      terminal,
+      password,
+      'GET',
+      path,
+      request,
+    );
 
     if (response.status !== 200) {
       throw new Error(`Sig‘imni aniqlashda HTTP ${response.status}`);
@@ -1065,25 +987,13 @@ export class HikvisionService {
         validateStatus: () => true,
       });
 
-    let response = await request();
-
-    if (response.status === 401) {
-      const challenge: unknown = response.headers['www-authenticate'];
-
-      if (typeof challenge !== 'string') {
-        throw new Error('Terminal Digest ma’lumotini qaytarmadi');
-      }
-
-      const authorization = createDigestAuthorization(
-        challenge,
-        terminal.username,
-        password,
-        'GET',
-        path,
-      );
-
-      response = await request(authorization);
-    }
+    const response = await digestRequest(
+      terminal,
+      password,
+      'GET',
+      path,
+      request,
+    );
 
     if (response.status !== 200) {
       throw new Error(`Yuz yozuvlarini sanashda HTTP ${response.status}`);
@@ -1208,25 +1118,13 @@ export class HikvisionService {
         validateStatus: () => true,
       });
 
-    let response = await request();
-
-    if (response.status === 401) {
-      const challenge: unknown = response.headers['www-authenticate'];
-
-      if (typeof challenge !== 'string') {
-        throw new Error('Terminal Digest autentifikatsiyasini qaytarmadi');
-      }
-
-      response = await request(
-        createDigestAuthorization(
-          challenge,
-          terminal.username,
-          password,
-          method,
-          path,
-        ),
-      );
-    }
+    const response = await digestRequest(
+      terminal,
+      password,
+      method,
+      path,
+      request,
+    );
 
     return { status: response.status, data: response.data };
   }
@@ -1381,25 +1279,13 @@ export class HikvisionService {
           validateStatus: () => true,
         });
 
-      let response = await request();
-
-      if (response.status === 401) {
-        const challenge: unknown = response.headers['www-authenticate'];
-
-        if (typeof challenge !== 'string') {
-          throw new Error('Terminal Digest autentifikatsiyasini qaytarmadi');
-        }
-
-        const authorization = createDigestAuthorization(
-          challenge,
-          terminal.username,
-          password,
-          'POST',
-          path,
-        );
-
-        response = await request(authorization);
-      }
+      const response = await digestRequest(
+        terminal,
+        password,
+        'POST',
+        path,
+        request,
+      );
 
       if (response.status !== 200 && response.status !== 201) {
         throw new Error(`Shaxsni yaratishda HTTP ${response.status}`);
@@ -1514,25 +1400,13 @@ export class HikvisionService {
           validateStatus: () => true,
         });
 
-      let response = await request();
-
-      if (response.status === 401) {
-        const challenge: unknown = response.headers['www-authenticate'];
-
-        if (typeof challenge !== 'string') {
-          throw new Error('Terminal Digest challenge qaytarmadi');
-        }
-
-        const authorization = createDigestAuthorization(
-          challenge,
-          terminal.username,
-          password,
-          'POST',
-          path,
-        );
-
-        response = await request(authorization);
-      }
+      const response = await digestRequest(
+        terminal,
+        password,
+        'POST',
+        path,
+        request,
+      );
 
       if (response.status !== 200 && response.status !== 201) {
         throw new Error(`Yuz rasmini yuklashda HTTP ${response.status}`);
@@ -1589,25 +1463,13 @@ export class HikvisionService {
         validateStatus: () => true,
       });
 
-    let response = await request();
-
-    if (response.status === 401) {
-      const challenge: unknown = response.headers['www-authenticate'];
-
-      if (typeof challenge !== 'string') {
-        throw new Error('Terminal Digest autentifikatsiyasini qaytarmadi');
-      }
-
-      const authorization = createDigestAuthorization(
-        challenge,
-        terminal.username,
-        password,
-        'GET',
-        path,
-      );
-
-      response = await request(authorization);
-    }
+    const response = await digestRequest(
+      terminal,
+      password,
+      'GET',
+      path,
+      request,
+    );
 
     if (response.status !== 200) {
       return {
@@ -1729,25 +1591,13 @@ export class HikvisionService {
         validateStatus: () => true,
       });
 
-    let response = await request();
-
-    if (response.status === 401) {
-      const challenge: unknown = response.headers['www-authenticate'];
-
-      if (typeof challenge !== 'string') {
-        throw new Error('Terminal Digest challenge qaytarmadi');
-      }
-
-      const authorization = createDigestAuthorization(
-        challenge,
-        terminal.username,
-        password,
-        'POST',
-        path,
-      );
-
-      response = await request(authorization);
-    }
+    const response = await digestRequest(
+      terminal,
+      password,
+      'POST',
+      path,
+      request,
+    );
 
     if (response.status !== 200) {
       throw new Error(`FDSearch HTTP ${response.status}`);

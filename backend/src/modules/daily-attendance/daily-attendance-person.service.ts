@@ -26,6 +26,13 @@ import {
 import { assumeWorkDay } from './assumed-work-day';
 import { DailyAttendance } from './daily-attendance.entity';
 import { GetPersonAttendanceQueryDto } from './dto/get-person-attendance-query.dto';
+import {
+  loadClassStarts,
+  loadLateThresholds,
+  loadTeacherFirstLessons,
+  minutesAfterStart,
+  shortTime,
+} from './lateness';
 
 /** Batafsil oynada bir so‘rovda ko‘rsatiladigan eng uzun davr. */
 const MAX_RANGE_DAYS = 31;
@@ -266,6 +273,35 @@ export class DailyAttendancePersonService {
       no_record: 0,
     };
 
+    // Kechikish: har bir kun uchun o‘sha kungi smena / birinchi dars boshlanishi.
+    const lateThresholds = await loadLateThresholds(
+      this.dataSource,
+      visibleSchoolIds,
+    );
+    const expectedStarts = new Map<string, string>();
+    for (const date of dates) {
+      const row = rowsByDate.get(date);
+      if (!row?.firstInTime) continue;
+      const membership = membershipOn(date, row.schoolId);
+      if (!membership) continue;
+      const start = isStudent
+        ? membership.classId != null
+          ? (
+              await loadClassStarts(this.dataSource, [membership.classId], date)
+            ).get(membership.classId)
+          : undefined
+        : (
+            await loadTeacherFirstLessons(
+              this.dataSource,
+              [membership.id],
+              date,
+            )
+          ).get(membership.id);
+      if (start) expectedStarts.set(date, start);
+    }
+    let lateDays = 0;
+    let lateMinutesTotal = 0;
+
     const days = [...dates].reverse().map((date) => {
       const row = rowsByDate.get(date) ?? null;
       const membership = membershipOn(date, row?.schoolId);
@@ -303,6 +339,20 @@ export class DailyAttendancePersonService {
 
       stats[status] += 1;
 
+      const expectedStart = expectedStarts.get(date) ?? null;
+      const lateMinutes = minutesAfterStart(
+        row?.firstInTime ?? null,
+        expectedStart,
+      );
+      const isLate =
+        lateMinutes === null
+          ? null
+          : lateMinutes > (lateThresholds.get(row?.schoolId ?? 0) ?? 5);
+      if (isLate) {
+        lateDays += 1;
+        lateMinutesTotal += lateMinutes ?? 0;
+      }
+
       const photoReady = (event: DailyAttendance['firstInEvent']) =>
         event?.photoStatus === EventPhotoStatus.DOWNLOADED &&
         Boolean(event.photoPath);
@@ -311,6 +361,9 @@ export class DailyAttendancePersonService {
         date,
         dailyId: row?.id ?? null,
         status,
+        expectedStart: shortTime(expectedStart),
+        lateMinutes,
+        isLate,
         firstInTime: row?.firstInTime ?? null,
         lastOutTime: row?.lastOutTime ?? null,
         firstInUrl:
@@ -378,6 +431,7 @@ export class DailyAttendancePersonService {
           : null,
       },
       stats,
+      late: { days: lateDays, totalMinutes: lateMinutesTotal },
       days,
     };
   }

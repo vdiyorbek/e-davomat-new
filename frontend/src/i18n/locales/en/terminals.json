@@ -40,12 +40,12 @@
   },
   "model": "Model",
   "serial": "Serial number",
-  "firmware": "Firmware",
+  "firmware": "Software version",
   "unknown": "Unknown",
   "never": "Not yet performed",
   "lastCheck": "Last check",
   "syncStart": "Sync start",
-  "syncedUntil": "Events checked up to",
+  "syncedUntil": "Pass records checked up to",
   "lastSync": "Last successful sync",
   "syncState": {
     "notStarted": "Automatic sync has not started.",
@@ -60,8 +60,8 @@
     "time": "Checked at: {{time}}"
   },
   "sync": {
-    "fromDate": "Fetch events starting from",
-    "hint": "Events are fetched from 00:00 Tashkent time on the selected day, then sync continues automatically.",
+    "fromDate": "Fetch pass records starting from",
+    "hint": "Pass records are fetched from 00:00 Tashkent time on the selected day, then sync continues automatically.",
     "inactive": "The terminal must be active to start sync.",
     "start": "Start sync",
     "errors": {
@@ -77,7 +77,7 @@
     "name": "Terminal name",
     "namePlaceholder": "Main entrance terminal",
     "host": "IP address",
-    "hostHint": "IP address only, without http:// or port.",
+    "hostHint": "Only the terminal's IP address (for example, 10.10.11.5), without http:// and port.",
     "protocol": "Protocol",
     "port": "Port",
     "username": "Terminal login",
@@ -116,7 +116,9 @@
     "online": "Online",
     "offline": "Offline",
     "delayed": "Sync delayed",
-    "notChecked": "Not checked / inactive: {{count}}"
+    "notChecked": "Not checked / inactive: {{count}}",
+    "problem": "Needs attention",
+    "problemHint": "Offline, unknown, delayed or sending no data"
   },
   "filters": {
     "search": "Search terminals",
@@ -146,9 +148,12 @@
     "notFoundTitle": "No terminals found",
     "notFound": "Try changing the search or filters.",
     "loadFailed": "Could not load data.",
-    "monitoringError": "Event monitoring failed to load: {{error}}",
+    "monitoringError": "Pass record monitoring failed to load: {{error}}",
     "selectAll": "Select terminals on this page",
-    "select": "Select terminal {{name}}"
+    "select": "Select terminal {{name}}",
+    "sortSchool": "By school",
+    "sortNewest": "Newest first",
+    "sortLabel": "Sort"
   },
   "columns": {
     "terminal": "Terminal",
@@ -156,7 +161,7 @@
     "address": "Address",
     "status": "Status",
     "sync": "Sync",
-    "events": "Today's events",
+    "events": "Today's pass records",
     "actions": "Actions"
   },
   "connection": {
@@ -179,10 +184,10 @@
     "pending": "Pending",
     "healthy": "Healthy",
     "delayed": "Delayed",
-    "pushNoToken": "Push: no token",
-    "pushWaiting": "Push: waiting",
-    "pushActive": "Push: active",
-    "pushIdle": "Push: idle"
+    "pushNoToken": "Push: no key",
+    "pushWaiting": "Push: waiting (nothing yet)",
+    "pushActive": "Push: active (data arriving)",
+    "pushIdle": "Push: quiet (nothing recently)"
   },
   "delay": {
     "label": "Delay",
@@ -192,7 +197,7 @@
     "days": "{{count}} d"
   },
   "events": {
-    "today": "Today's events",
+    "today": "Today's pass records",
     "repeated": "Repeated: {{value}} ({{percent}}%)",
     "repeatedShort": "Repeated",
     "todayShort": "Today"
@@ -238,13 +243,13 @@
     "login": "Login",
     "lastSeen": "Last successful connection",
     "syncStarted": "Sync started",
-    "eventsUntil": "Events fetched up to",
+    "eventsUntil": "Pass records fetched up to",
     "lastSync": "Last successful sync",
     "lastError": "Last error",
     "staleCheck": "The last connection check is outdated or has not run yet.",
     "archivedNote": "The terminal is archived. Sync and device requests will work after it is restored.",
     "actionsTitle": "Device actions",
-    "actionsHint": "Check the connection or start event sync."
+    "actionsHint": "Check the connection or start pass record sync."
   },
   "persons": {
     "title": "People at the school",
@@ -260,7 +265,7 @@
     "matched": "Matched",
     "missing": "Missing on terminal",
     "extra": "Extra records",
-    "note": "People in the school are compared with people on the terminal by PNFL. The actual state of face photos is checked separately."
+    "note": "People in the school are compared with people on the terminal by PINFL. The actual state of face photos is checked separately."
   },
   "queue": {
     "title": "Sync queue",
@@ -271,7 +276,7 @@
     "active": "Running",
     "delayed": "Delayed",
     "failed": "Failed jobs",
-    "syncedUntil": "Events synced up to",
+    "syncedUntil": "Pass records synced up to",
     "lastSync": "Last successful sync",
     "jobError": "Job error: {{error}}",
     "note": "Refreshes every 15 seconds. Queue counts cover all terminals.",
@@ -293,7 +298,7 @@
     "startedAt": "Started",
     "result": "Result",
     "duration": "Duration",
-    "cursor": "Cursor",
+    "cursor": "Read position",
     "error": "Error",
     "success": "Success",
     "failed": "Failed",
@@ -319,16 +324,16 @@
     "failed": "Failed",
     "missing": "Missing",
     "progress": "Photos downloaded",
-    "totalEvents": "Total: {{count}} events",
+    "totalEvents": "Total: {{count}} pass records",
     "retryMissing": "Recheck missing photos",
     "preparing": "Preparing…",
     "retryMissingDone": "{{count}} photos queued for recheck.",
     "retryFailed": "Recheck failed.",
-    "retrySingleDone": "Event #{{id}} queued for re-download.",
+    "retrySingleDone": "Pass record #{{id}} queued for re-download.",
     "issuesTitle": "Photos not downloaded",
-    "issuesLoading": "Loading events…",
-    "issuesEmpty": "No events with failed or missing photos.",
-    "eventId": "Event ID",
+    "issuesLoading": "Loading pass records…",
+    "issuesEmpty": "No pass records with failed or missing photos.",
+    "eventId": "Pass record ID",
     "date": "Date",
     "status": "Status",
     "attempts": "Attempts",
@@ -337,13 +342,13 @@
     "noReason": "No reason recorded",
     "sending": "Sending…",
     "retry": "Retry",
-    "shownLast": "Showing the last {{count}} events.",
+    "shownLast": "Showing the last {{count}} pass records.",
     "note": "Rechecking does not download photos immediately — they are added to the next photo sync queue.",
     "statuses": {
       "FAILED": "Failed",
       "MISSING": "Missing"
     },
-    "totalEvents_one": "Total: {{count}} event",
+    "totalEvents_one": "Total: {{count}} pass record",
     "retryMissingDone_one": "{{count}} photo queued for recheck."
   },
   "bulk": {
@@ -357,7 +362,7 @@
     },
     "limitHint": "Select at most {{max}} terminals for this action.",
     "syncTime": {
-      "label": "Fetch events starting from which date?",
+      "label": "Fetch pass records starting from which date?",
       "hint": "Time: 00:00 (Tashkent). Applies only to active terminals whose sync has not started.",
       "submit": "Set time",
       "invalidDate": "Enter a valid date.",
@@ -376,7 +381,8 @@
       "inactive": "Inactive",
       "error": "Check failed",
       "failed": "Could not check terminal memory.",
-      "persons_one": "{{count}} person"
+      "persons_one": "{{count}} person",
+      "noDelete": "Deleting from the device is not available yet."
     },
     "clear": {
       "title": "Clear memory of {{count}} selected terminals",
@@ -391,7 +397,8 @@
       "skip": {
         "NOT_FOUND": "Terminal not found",
         "INACTIVE": "Inactive — skipped",
-        "SYNC_IN_PROGRESS": "{{count}} people uploading — skipped"
+        "SYNC_IN_PROGRESS": "{{count}} people uploading — skipped",
+        "UNSUPPORTED": "FaceAI camera — memory clearing is not supported"
       }
     },
     "activate": {
@@ -538,52 +545,53 @@
   },
   "total_one": "Total: {{count}} terminal",
   "eventSource": {
-    "label": "How events are received",
-    "PUSH": "HTTP Push",
-    "POLLING": "Polling",
+    "label": "How data is received",
+    "PUSH": "Terminal sends by itself (push)",
+    "POLLING": "Server asks for it (polling)",
     "recommended": "recommended",
     "all": "All methods",
     "hints": {
       "PUSH": "The terminal sends every pass instantly. Low server load, no delay.",
-      "POLLING": "The server asks the terminal for events every few seconds. For models without Push support."
+      "POLLING": "The server asks the terminal for pass records every few seconds. For models without Push support."
     },
-    "switchToPolling": "The push token will be revoked and the server will start polling the terminal. Turn off HTTP Listening on the terminal.",
-    "switchToPush": "Polling stops. After saving, create a token in the terminal details and enter it on the terminal."
+    "switchToPolling": "The push key will be revoked and the server will start polling the terminal. Turn off HTTP Listening on the terminal.",
+    "switchToPush": "Polling stops. After saving, create a key in the terminal details and enter it on the terminal."
   },
   "push": {
-    "title": "HTTP Push",
-    "enabled": "Token is active — the terminal sends events with this token.",
-    "noToken": "No token yet. Create one and enter the address in the terminal settings.",
+    "title": "Terminal sends by itself (HTTP push)",
+    "enabled": "Key is active — the terminal sends pass records with this key.",
+    "noToken": "No key yet. Create one and enter the address in the terminal settings.",
     "lastReceived": "Last request",
-    "lastEvent": "Last event",
-    "generate": "Create token",
-    "regenerate": "New token",
-    "disable": "Revoke token",
-    "confirmRegenerate": "The old token stops working immediately — update the address on the terminal. Continue?",
-    "confirmDisable": "Events from this terminal will no longer be accepted. Continue?",
+    "lastEvent": "Last pass record",
+    "generate": "Create key",
+    "regenerate": "New key",
+    "disable": "Revoke key",
+    "confirmRegenerate": "The old key stops working immediately — update the address on the terminal. Continue?",
+    "confirmDisable": "Pass records from this terminal will no longer be accepted. Continue?",
     "failed": "Could not complete the action.",
     "onceWarning": "This address is shown only now. Copy it and enter it on the terminal.",
     "fullUrl": "Full address",
     "path": "URL (terminal “URL” field)",
+    "faceAiUrl": "Address for FaceAI face camera (HTTP URL)",
     "noPublicUrl": "PUSH_PUBLIC_URL isn't set on the server — only the URL path is shown.",
     "copy": "Copy {{label}}",
     "steps": {
-      "open": "Terminal web panel: Configuration → Network → Advanced Settings → HTTP Listening (or Event → Alarm Server).",
+      "open": "Terminal web panel: Configuration → Network → Advanced Settings → HTTP Listening (or Pass record → Alarm Server).",
       "address": "Destination IP: {{host}}, Port: {{port}}, Protocol: HTTP.",
       "addressGeneric": "Destination IP and Port — the push server address (PUSH_PORT), Protocol: HTTP.",
       "url": "Enter the URL path above in the URL field and save.",
-      "picture": "If there's “Upload picture”, turn it on — the face photo arrives with the event.",
+      "picture": "If there's “Upload picture”, turn it on — the face photo arrives with the pass record.",
       "test": "Pass the terminal once — “Last request” updates."
     }
   },
   "backfill": {
-    "title": "Re-fetch events from the terminal",
-    "description": "Pulls days from the terminal’s memory that dropped out of the push queue or were removed from the database. Duplicates are not written again; daily attendance and the dashboard refresh automatically. Photos of old events may no longer exist on the terminal.",
+    "title": "Re-fetch pass records from the terminal",
+    "description": "Pulls days from the terminal’s memory that dropped out of the push queue or were removed from the database. Duplicates are not written again; daily attendance and the dashboard refresh automatically. Photos of old pass records may no longer exist on the terminal.",
     "from": "Start date",
     "to": "End date",
-    "start": "Fetch events",
+    "start": "Fetch pass records",
     "running": "Fetching…",
-    "confirm": "Events from {{from}} to {{to}} will be re-fetched from the terminal. Continue?",
+    "confirm": "Pass records from {{from}} to {{to}} will be re-fetched from the terminal. Continue?",
     "failed": "Could not start.",
     "progress": "Fetching day: {{date}}. It keeps running even if you close this page.",
     "state": {
@@ -601,7 +609,7 @@
   "timeSync": {
     "button": "Sync time",
     "confirmTitle": "Sync the terminals' time?",
-    "confirmDescription": "The clocks of all active terminals will be set to the server time (Tashkent, UTC+5). This may take a few minutes.",
+    "confirmDescription": "The clocks of all active terminals will be set to the server time (Tashkent, UTC+5). FaceAI cameras that are more than 10 minutes off are left unchanged: synchronise them manually from the camera window. This may take a few minutes.",
     "confirm": "Sync",
     "failed": "Could not sync the time.",
     "resultTitle": "Time sync result",
@@ -616,14 +624,14 @@
   "audit": {
     "button": "Compare settings",
     "title": "Compare terminal settings",
-    "description": "Model, firmware and picture settings of every active terminal. Read-only: nothing is written to the terminals. With a wrong password it does not retry, so the terminal is not locked.",
+    "description": "Model, software version and picture settings of every active terminal. Read-only: nothing is written to the terminals. With a wrong password it does not retry, so the terminal is not locked.",
     "running": "Reading terminals… (may take a few minutes)",
     "failed": "Could not read the settings.",
-    "groups": "By model and firmware",
-    "groupsHint": "“Picture in push” is the share of today's events whose picture arrived with the event. A difference between groups points to the cause.",
-    "modelFirmware": "Model · firmware",
+    "groups": "By model and software version",
+    "groupsHint": "“Picture in push” is the share of today's pass records whose picture arrived with the pass record. A difference between groups points to the cause.",
+    "modelFirmware": "Model · software version",
     "terminals": "Terminals",
-    "events": "Events (today)",
+    "events": "Pass records (today)",
     "pushPicture": "Picture in push",
     "details": "Each terminal",
     "terminal": "Terminal",
@@ -641,16 +649,16 @@
       "hint": "Use the “Full check” button below to test the connection."
     },
     "pushNoToken": {
-      "title": "No push token issued",
-      "hint": "Events will not arrive. Create a “New token” and enter it on the terminal."
+      "title": "No push key issued",
+      "hint": "Pass records will not arrive. Create a “New key” and enter it on the terminal."
     },
     "pushWaiting": {
       "title": "No push received from the terminal yet",
-      "hint": "A token is issued but no request has arrived. Check the HTTP notification setting on the terminal."
+      "hint": "A key is issued but no request has arrived. Check the HTTP notification setting on the terminal."
     },
     "pushActive": {
       "title": "Working",
-      "hint": "Events are arriving (last request {{ago}} ago)."
+      "hint": "Pass records are arriving (last request {{ago}} ago)."
     },
     "pushIdle": {
       "title": "Connected, but no data arriving",
@@ -735,9 +743,347 @@
     "teacher": "Teacher",
     "invalid": "Invalid employeeNo values ({{count}}) are included in the extra list.",
     "colName": "Full name",
-    "colPnfl": "PNFL",
+    "colPnfl": "PINFL",
     "colType": "Type",
     "colEmployeeNo": "employeeNo",
     "colTerminalName": "Name on terminal"
+  },
+  "view": {
+    "label": "View",
+    "auto": "Auto",
+    "cards": "Cards",
+    "table": "Table",
+    "autoHint": "Based on width: table when wide, cards when narrow",
+    "cardsHint": "Card view",
+    "tableHint": "Table view (scrolls sideways on narrow screens)"
+  },
+  "brand": {
+    "label": "Device type",
+    "HIKVISION": "Hikvision terminal",
+    "FACEAI": "FaceAI face camera",
+    "faceaiHint": "The camera needs no login/password. Port is usually 8200, connected over its VPN IP."
+  },
+  "faceai": {
+    "title": "FaceAI face camera",
+    "hint": "Active students and teachers of the school who have a photo are uploaded to the camera with their PINFL (faceId). When the camera recognises someone, attendance is recorded by that PINFL.",
+    "check": "Check connection",
+    "upload": "Upload school people to camera",
+    "uploading": "Uploading…",
+    "reachable": "Camera is working. People on the camera: {{count}}",
+    "unreachable": "Could not connect to the camera: {{error}}",
+    "progress": "Processed: {{processed}} / {{total}} · uploaded: {{added}} · errors: {{failed}} · no photo: {{noPhoto}}",
+    "failed": "Operation failed"
+  },
+  "faceDialog": {
+    "tabs": {
+      "overview": "Overview",
+      "persons": "People",
+      "events": "Events"
+    },
+    "active": "Active",
+    "inactive": "Inactive",
+    "camera": {
+      "title": "Camera",
+      "check": "Check",
+      "state": "Status",
+      "online": "Online",
+      "offline": "Camera is not responding",
+      "personsOnCamera": "People on camera",
+      "mac": "MAC address",
+      "lastSignal": "Last signal from camera",
+      "lastSignalHint": "Push or heartbeat request",
+      "offlineSignal": "Last signal from the camera: {{time}}",
+      "offlineNoSignal": "No signal (push/heartbeat) has been received from the camera yet."
+    },
+    "setup": {
+      "title": "Connect the camera to the server",
+      "hint": "The camera sends passes to this address by itself (HTTP Send). The address is issued together with the key.",
+      "checkToken": "Key created",
+      "checkPush": "First push received from the camera",
+      "url": "Address for the camera's HTTP URL field",
+      "step1": "Connect to the camera in the FaceAI System app.",
+      "step2": "Open Remote Settings (F5) → Face Snapshot.",
+      "step3": "HTTP Send: turn on Enable, paste the address above into HTTP URL, Format — JSON. Save.",
+      "step4": "Walk in front of the camera. The record appears in the Events tab (with “Snap after leave” on, after the person leaves the frame).",
+      "auto": {
+        "title": "Write to the camera automatically",
+        "hint": "The push address and heartbeat (every {{seconds}} s) are written to the camera from here, so there is no manual typing. Then check in FaceAI System that HTTP Send is enabled.",
+        "write": "Write to camera",
+        "writing": "Writing…",
+        "failed": "Could not write to the camera.",
+        "tokenMismatch": "The key in this address is no longer current. Generate a new key and use the new address.",
+        "noPublicUrl": "The server's public address (PUSH_PUBLIC_URL) is not configured: the address is incomplete, so it cannot be written to the camera automatically. Enter it manually."
+      }
+    },
+    "persons": {
+      "school": "Active people at the school",
+      "withPhoto": "With photo",
+      "withPhotoHint": "Only these are uploaded to the camera",
+      "onCamera": "People on camera",
+      "recent": "Recent jobs for this terminal",
+      "noBatches": "No upload jobs yet."
+    },
+    "events": {
+      "today": "Passes today",
+      "emptyTitle": "No events yet",
+      "emptyHint": "When someone uploaded to the camera walks past it, the record shows up here.",
+      "unknown": "Unknown person"
+    },
+    "diagnose": {
+      "title": "Diagnostics",
+      "hint": "The server sends the camera read-only requests (nothing changes, no people are deleted) and shows which port and which requests the camera answers.",
+      "run": "Run diagnostics",
+      "running": "Checking…",
+      "wait": "Requests are sent one by one, please wait up to 40 seconds.",
+      "copy": "Copy result",
+      "meta": "{{host}}:{{port}} · {{time}} · {{seconds}} s",
+      "portsTitle": "API port (GET /device/info/mac)",
+      "configured": "configured",
+      "itemsTitle": "Requests on port {{port}}",
+      "snapshotTitle": "Camera frame (Real-time view page)",
+      "verdict": {
+        "none": "The camera API did not answer on any checked port of {{host}}. Check that the camera is on, the VPN/route and the port number (the camera API port is usually 8200).",
+        "otherPort": "The camera API answers on port {{apiPort}}, but the terminal is set to port {{port}}. Change the port in the terminal settings to {{apiPort}}.",
+        "ok": "The camera API answers on port {{port}}.",
+        "snapshotOk": "The Real-time page gets camera frames from port {{port}}.",
+        "snapshotNone": "No frame came from any port: the Real-time page will not show this camera’s picture (the events list does not depend on it)."
+      },
+      "state": {
+        "ok": "Answered",
+        "rejected": "Rejected (result={{result}})",
+        "notJson": "Not JSON",
+        "silent": "No reply",
+        "notImage": "Not an image"
+      },
+      "items": {
+        "mac": "MAC (GET, no body)",
+        "macPost": "MAC (POST)",
+        "countEmpty": "Person count (empty body)",
+        "countBody": "Person count (with body)",
+        "faceCount": "Face count",
+        "persons": "Person list (3)",
+        "time": "Camera time",
+        "records": "Pass records (2)",
+        "setup": "Camera settings"
+      }
+    },
+    "cleanup": {
+      "title": "Check and clean up people on the camera",
+      "hint": "People on the camera are compared with the school’s active list. You can remove people who left or transferred; people on the school list are not touched.",
+      "scan": "Check camera",
+      "scanning": "Reading camera…",
+      "scanWait": "The list is read page by page, please wait up to 1 minute.",
+      "blocked": "Deleting is not possible while an upload job for this terminal is running. Stop it or wait until it finishes.",
+      "failed": "The action failed",
+      "more": "…and {{count}} more",
+      "scannedAt": "Checked: {{time}} · Active people in the school: {{school}}",
+      "incomplete": "The camera list was not read completely ({{listed}} / {{total}}): numbers are approximate. Check again.",
+      "stats": {
+        "onCamera": "On camera",
+        "matched": "On school list",
+        "stale": "Not on list",
+        "unknown": "Other records"
+      },
+      "staleTitle": "People not on the school list",
+      "staleHint": "Uploaded by the system, but no longer active in the school (left or transferred).",
+      "unknownTitle": "Records not uploaded by the system",
+      "unknownHint": "The identifier does not look like a PNFL: these may be records added on the camera itself or old test records.",
+      "deleteStale": "Delete those not on the list ({{count}})",
+      "deleteUnknown": "Delete other records ({{count}})",
+      "deleting": "Deleting…",
+      "confirm": {
+        "button": "Delete",
+        "STALE": {
+          "title": "{{count}} people will be deleted from the camera",
+          "description": "They are not on the school’s active list. People on the school list are not touched. You can upload them again later if needed."
+        },
+        "UNKNOWN": {
+          "title": "{{count}} other records will be deleted from the camera",
+          "description": "These records were not uploaded by the system — you may have added them on the camera itself (for example a guard or a guest). They cannot be restored. Continue?"
+        }
+      },
+      "all": {
+        "title": "Delete everyone",
+        "hint": "All {{count}} people on the camera will be deleted, including those on the school list. You will then need to upload them again via “Bulk actions”.",
+        "word": "DELETE",
+        "label": "Type {{word}} to confirm",
+        "open": "Delete everyone…",
+        "submit": "Delete {{count}}"
+      },
+      "one": {
+        "label": "Delete one person by PNFL",
+        "submit": "Delete",
+        "confirmTitle": "{{pnfl}} will be deleted from the camera",
+        "confirmDescription": "The camera will no longer recognise this person. You can upload them again later if needed."
+      },
+      "result": {
+        "summary": "Deleted from the camera: {{removed}} (requested: {{requested}}). People on the camera: {{before}} → {{after}}.",
+        "notFound": "No such person was found on the camera (the count did not change).",
+        "failures": "Not deleted: {{count}}."
+      }
+    },
+    "backfill": {
+      "title": "Restore events from the camera",
+      "hint": "Passes from the time the server was down or push did not arrive are taken from the camera’s memory. “Check” only reads: nothing changes. Data on the camera is never deleted.",
+      "from": "Start date",
+      "to": "End date",
+      "offset": "Camera clock (UTC offset)",
+      "offsetHint": "The time zone set on the camera (usually Tashkent — UTC+05:00). If it is wrong, the system detects it by comparing with events in the database and writes nothing. At most {{count}} days at a time.",
+      "tashkent": "Tashkent",
+      "preview": "Check",
+      "previewing": "Checking…",
+      "apply": "Add the missing ones ({{count}})",
+      "applying": "Adding…",
+      "wait": "Records are being read from the camera page by page: this can take a few dozen seconds.",
+      "stale": "The date or time zone changed — the result is out of date. Check again.",
+      "failed": "Could not restore events",
+      "errors": {
+        "order": "The start date must not be after the end date.",
+        "tooLong": "You can choose at most {{count}} days at a time."
+      },
+      "calibration": {
+        "verified": "Time zone confirmed: {{count}} camera records matched events in the database exactly ({{current}}).",
+        "mismatch": "The time zone looks wrong: records match events in the database at {{suggested}} ({{count}} of them) but not at {{current}}. Nothing will be written.",
+        "unverified": "The time zone could not be verified: the database has no matching events from this camera. Compare the “oldest/newest record” times below with the real time.",
+        "weakHint": "Note: {{count}} records matched at {{suggested}} — not enough evidence, but you can try that too.",
+        "useSuggested": "Check again with {{suggested}}"
+      },
+      "stats": {
+        "fetched": "Read from camera",
+        "have": "Already in database",
+        "missing": "Not in database",
+        "skipped": "Skipped"
+      },
+      "empty": "No records found on the camera in this range.",
+      "edges": {
+        "oldest": "Oldest record",
+        "newest": "Newest record",
+        "interpreted": "read as {{time}} (Tashkent)",
+        "now": "Now (Tashkent): {{time}}"
+      },
+      "days": {
+        "status": {
+          "complete": "Complete",
+          "partial": "Partial",
+          "pending": "Not read"
+        },
+        "records": "On camera: {{count}}",
+        "have": "In database: {{count}}",
+        "missing": "Missing: {{count}}"
+      },
+      "incomplete": "There was not enough time to read every day. Continue from {{date}} (what was added before will not be duplicated).",
+      "continue": "Continue from {{date}}",
+      "skippedTitle": "Skipped records",
+      "skipped": {
+        "notRecognized": "did not match the face database (recg_type: {{types}})",
+        "notPnfl": "ID is not in the system format (a stranger, or added on the camera by hand)",
+        "badTime": "time could not be read",
+        "future": "time is in the future",
+        "outOfRange": "outside the requested days",
+        "duplicates": "repeat within the same second"
+      },
+      "future": "{{count}} records fall in the future: the UTC offset or the camera clock is wrong. Nothing will be written.",
+      "result": {
+        "summary": "Added: {{inserted}}. Days with attendance recalculated: {{days}}.",
+        "failed": "Missing from the database after writing: {{count}}.",
+        "rebuildErrors": "Days where attendance could not be recalculated: {{days}}."
+      },
+      "confirm": {
+        "title": "Add {{count}} events?",
+        "description": "Events missing from the database will be added from the camera records, and attendance for the affected days will be recalculated. Data on the camera does not change.",
+        "unverified": "The time zone was not verified against events in the database. Are you sure the “oldest/newest record” times above match the real time? Events added with the wrong time will corrupt attendance.",
+        "button": "Add"
+      }
+    },
+    "clock": {
+      "title": "Camera clock",
+      "hint": "Event times come from the camera's clock: a wrong clock breaks attendance.",
+      "refresh": "Refresh",
+      "sync": "Set to server time",
+      "camera": "Camera time",
+      "server": "Server time",
+      "drift": "Difference",
+      "inSync": "In sync",
+      "ahead": "{{value}} ahead",
+      "behind": "{{value}} behind",
+      "roundTrip": "Request delay: {{ms}} ms",
+      "units": {
+        "seconds": "{{count}} s",
+        "minutes": "{{count}} min",
+        "hours": "{{count}} h",
+        "days": "{{count}} d"
+      },
+      "failed": "Could not read the camera clock.",
+      "syncFailed": "Could not synchronise the clock.",
+      "eventsRejected": "The camera clock is more than 5 minutes ahead: its events are rejected as “future time”. Synchronise the clock.",
+      "offsetLike": "The difference is exactly {{hours}} h. This is usually a time zone or time format mismatch: if the clock on the camera screen is correct, do not synchronise.",
+      "confirmTitle": "Set the camera clock?",
+      "confirmLarge": "The camera clock differs from the server ({{drift}}). The difference is large.",
+      "confirmOffset": "The difference is exactly {{hours}} h — it may be a time zone or format mismatch. If the clock on the camera screen is correct, do not synchronise.",
+      "confirmButton": "Set anyway",
+      "result": {
+        "inSync": "The clock is accurate: no change needed.",
+        "synced": "Clock synchronised with the server (was {{before}}).",
+        "checkScreen": "Check the time on the camera screen.",
+        "unverified": "The command was accepted, but the clock does not match (now {{after}}). Check the time on the camera screen.",
+        "unverifiedNoRead": "The command was sent, but the clock could not be read back. Check the time on the camera screen."
+      }
+    },
+    "settings": {
+      "title": "Camera settings",
+      "hint": "Recognition parameters are read from the camera. Recommended settings can be written with one button; the relay (door) is never changed.",
+      "refresh": "Refresh",
+      "failed": "Could not read the camera settings.",
+      "livedetect": "Liveness check",
+      "threshold": "Recognition threshold",
+      "thresholdHint": "21–100; higher is stricter",
+      "mask": "Mask check",
+      "hat": "Hat check",
+      "on": "On",
+      "off": "Off",
+      "roles": {
+        "title": "Response by role",
+        "voice": "Voice",
+        "relay": "Relay",
+        "stranger": "Stranger",
+        "whitelist": "Whitelist",
+        "blacklist": "Blacklist",
+        "vip": "VIP"
+      },
+      "relayNote": "The relay is enabled for some roles. It drives the door/turnstile, so the system never changes it.",
+      "recommended": "Recommended settings",
+      "uploadType": "Push photo — the face captured by the camera",
+      "uploadTypeHint": "The event carries the real face snapshot taken by the camera (as evidence). If disabled, the reference photo from the database is sent instead.",
+      "interval": "Re-recognition interval",
+      "intervalUnit": "seconds",
+      "intervalHint": "While someone stands in front of the camera, repeated events are not created. Recommended: 10 seconds. The camera does not report its current value.",
+      "intervalInvalid": "Enter a whole number from {{min}} to {{max}}.",
+      "voice": "Voice messages",
+      "voiceKeep": "Leave unchanged",
+      "voiceOff": "Turn all off",
+      "voiceOn": "Turn all on",
+      "voiceHint": "Only voice changes, the relay (door) stays as is. After writing, the value is read back from the camera to confirm it.",
+      "apply": "Apply to camera",
+      "applying": "Writing…",
+      "applyFailed": "Could not apply the settings.",
+      "confirmTitle": "Write the settings to the camera?",
+      "confirmDescription": "The following will be written to the camera: {{items}}. The relay (door) is not changed.",
+      "items": {
+        "uploadType": "push photo — face captured by the camera",
+        "interval": "re-recognition interval — {{seconds}} s",
+        "voiceOff": "voice messages are turned off",
+        "voiceOn": "voice messages are turned on"
+      },
+      "resultTitle": "Result",
+      "ok": "Done",
+      "fail": "Failed",
+      "steps": {
+        "uploadType": "Push photo",
+        "interval": "Re-recognition interval",
+        "voice": "Voice messages",
+        "pushUrl": "Push address",
+        "heartbeat": "Heartbeat"
+      }
+    }
   }
 }

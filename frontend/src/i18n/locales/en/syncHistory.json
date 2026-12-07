@@ -1,11 +1,11 @@
 {
   "title": "Terminal history",
-  "description": "Attendance event fetching and pushing people to terminals.",
+  "description": "Attendance pass record fetching and pushing people to terminals.",
   "tabs": {
-    "events": "Attendance events",
+    "events": "Attendance pass records",
     "persons": "People sync",
     "clears": "Memory clearing",
-    "push": "Push & pull"
+    "push": "Sent by terminals and asked by server"
   },
   "filters": {
     "status": "Status",
@@ -28,8 +28,8 @@
     "seconds": "{{value}} s"
   },
   "events": {
-    "title": "Event fetch history",
-    "hint": "Results of fetching events from turnstiles. Runs with new events or errors are stored, plus one check-in record per terminal every 15 minutes.",
+    "title": "Pass record fetch history",
+    "hint": "Results of fetching pass records from turnstiles. Runs with new pass records or errors are stored, plus one check-in record per terminal every 15 minutes.",
     "emptyTitle": "No records found",
     "empty": "No records match the selected filters.",
     "columns": {
@@ -38,22 +38,22 @@
       "finishedAt": "Finished",
       "status": "Status",
       "duration": "Duration",
-      "cursorBefore": "Previous cursor",
-      "cursorAfter": "New cursor",
+      "cursorBefore": "Previous read position",
+      "cursorAfter": "New read position",
       "error": "Error",
-      "events": "Events"
+      "events": "Pass records"
     },
     "statuses": {
       "SUCCESS": "Success",
       "FAILED": "Failed"
     },
-    "cursor": "Cursor: {{from}} → {{to}}",
+    "cursor": "Read position: {{from}} → {{to}}",
     "onPage": "On this page",
     "success": "Successful",
     "failed": "Failed",
     "avgDuration": "Average duration",
     "newOfFetched": "{{inserted}} new / {{fetched}}",
-    "newEvents": "New events"
+    "newEvents": "New pass records"
   },
   "batches": {
     "title": "People sync tasks",
@@ -64,6 +64,7 @@
     "columns": {
       "task": "Task",
       "createdAt": "Submitted",
+      "requestedBy": "Sent by",
       "type": "People",
       "terminals": "Terminals",
       "status": "Status",
@@ -81,13 +82,22 @@
       "RUNNING": "Running",
       "COMPLETED": "Completed",
       "PARTIAL": "Partially completed",
-      "FAILED": "Failed"
+      "FAILED": "Failed",
+      "CANCELLED": "Stopped"
     },
     "terminalsCount": "{{count}} terminals",
     "terminalsCount_one": "{{count}} terminal",
     "details": "Details",
     "progress": "{{done}} / {{total}}",
-    "problems": "Failed and uncertain"
+    "problems": "Failed and uncertain",
+    "cancel": {
+      "button": "Stop",
+      "stopping": "Stopping…",
+      "title": "Stop job #{{id}}?",
+      "description": "People not yet started will be cancelled. The one running now will finish. People already uploaded to the terminal are not removed.",
+      "confirm": "Stop",
+      "failed": "Could not stop the job"
+    }
   },
   "batch": {
     "back": "Task list",
@@ -109,7 +119,10 @@
     "emptyItems": "This task has no records.",
     "eta": "About {{value}} left",
     "etaMinutes": "{{count}} min",
-    "etaHours": "{{hours}} h {{minutes}} min"
+    "etaHours": "{{hours}} h {{minutes}} min",
+    "errors": {
+      "CAMERA_WRONG_PORT": "Wrong terminal port: another service answered instead of the camera API. For FaceAI the port is usually 8200"
+    }
   },
   "items": {
     "PENDING": "Pending",
@@ -118,7 +131,8 @@
     "SUCCESS": "Success",
     "SKIPPED": "Skipped",
     "FAILED": "Failed",
-    "UNCERTAIN": "Needs review"
+    "UNCERTAIN": "Needs review",
+    "CANCELLED": "Stopped"
   },
   "clears": {
     "title": "Memory clearing history",
@@ -163,7 +177,7 @@
     }
   },
   "push": {
-    "description": "Push (events sent by the terminal) and the server pulling from the terminal itself (automatic or manual) — hourly summary. Polling runs are on the “Attendance events” tab.",
+    "description": "How data arrives from terminals: the terminal sends it by itself (push), or the server asks the terminal for it (automatically or manually) — totals by hour. Terminals the server asks every few seconds are on the “Attendance pass records” tab.",
     "realtime": "Real time",
     "lagM": "{{m}} min behind",
     "lagHm": "{{h}} h {{m}} min behind",
@@ -172,9 +186,9 @@
       "realtime": "Real time",
       "lagging": "Lagging",
       "idle": "Silent",
-      "today": "Events today",
+      "today": "Pass records today",
       "todayNew": "new: {{count}}",
-      "laggingHint": "sending old events",
+      "laggingHint": "sending old pass records",
       "idleHint": "no request for 10+ min"
     },
     "status": {
@@ -185,7 +199,7 @@
     },
     "attention": {
       "title": "Terminals needing attention",
-      "hint": "Lagging terminals are sending old events in order; “silent” ones have sent no request for 10 minutes.",
+      "hint": "Lagging terminals are sending old pass records in order; “silent” ones have sent no request for 10 minutes.",
       "behind": "{{value}}",
       "lastRequest": "last request: {{value}}",
       "tabs": {
@@ -195,13 +209,13 @@
         "ABORTED": "Aborts"
       },
       "hints": {
-        "LAGGING": "The terminal was just switched to push or lost connectivity: it is sending old events in order. It will catch up over time.",
-        "NEVER": "Push is enabled but no request has ever arrived: check the address, port, token or network.",
+        "LAGGING": "The terminal was just switched to push or lost connectivity: it is sending old pass records in order. It will catch up over time.",
+        "NEVER": "Push is enabled but no request has ever arrived: check the address, port, key or network.",
         "IDLE": "No request for over 10 minutes. If nobody is passing by, this is not an error.",
-        "ABORTED": "Terminals that dropped the connection today. Events are not lost, but frequent aborts point to a network (VPN/Wi-Fi) problem."
+        "ABORTED": "Terminals that dropped the connection today. Pass records are not lost, but frequent aborts point to a network (VPN/Wi-Fi) problem."
       },
-      "sending": "now sending events from {{date}}",
-      "neverHint": "Check the push address, port and token",
+      "sending": "now sending pass records from {{date}}",
+      "neverHint": "Check the push address, port and key",
       "empty": "No terminals need attention in this section."
     },
     "filters": {
@@ -224,11 +238,11 @@
       "inserted": "New",
       "duplicates": "Duplicates",
       "photos": "Photo: yes / no",
-      "lag": "Max lag"
+      "lag": "Longest delay"
     },
     "aborted": {
       "title": "Aborted requests (today)",
-      "hint": "The terminal closed the connection before sending the whole request body: {{total}} in total across {{terminals}} terminals. Events are not lost (the terminal resends), but many aborts point to a network (VPN/Wi-Fi) problem.",
+      "hint": "The terminal closed the connection before sending the whole request body: {{total}} in total across {{terminals}} terminals. Pass records are not lost (the terminal resends), but many aborts point to a network (VPN/Wi-Fi) problem.",
       "count": "{{count}} aborts"
     },
     "lagD": "{{d}} d {{h}} h behind",
@@ -241,25 +255,25 @@
         },
         "inserted": {
           "term": "Newly saved",
-          "text": "Events that were not in the database before and were saved for the first time."
+          "text": "Pass records that were not in the database before and were saved for the first time."
         },
         "duplicates": {
           "term": "Repeats",
-          "text": "Events already in the database: the terminal sent them again. Harmless."
+          "text": "Pass records already in the database: the terminal sent them again. Harmless."
         },
         "lag": {
           "term": "Behind",
-          "text": "How old the event the terminal is sending right now is. A large value means it is sending old data in order."
+          "text": "How old the pass record the terminal is sending right now is. A large value means it is sending old data in order."
         },
         "pull": {
           "term": "By pull",
-          "text": "Events the server asked the terminal for because push did not deliver them."
+          "text": "Pass records the server asked the terminal for because push did not deliver them."
         }
       }
     },
     "day": {
       "title": "Activity by day",
-      "hint": "Newly saved events per hour (Tashkent time).",
+      "hint": "Newly saved pass records per hour (Tashkent time).",
       "prev": "Previous day",
       "next": "Next day",
       "today": "Today",
@@ -276,7 +290,7 @@
       "legendPush": "Push",
       "legendPull": "Pull",
       "peak": "Peak: {{hour}} — {{count}}",
-      "chartLabel": "New events per hour on {{date}}",
+      "chartLabel": "New pass records per hour on {{date}}",
       "tipPush": "Push: new {{new}}, received {{received}}",
       "tipPull": "Pull: {{count}}",
       "tipTerminals": "Terminals: {{count}}"
@@ -292,7 +306,7 @@
         "lag": "By lag",
         "name": "By name"
       },
-      "lag": "Oldest event",
+      "lag": "Oldest pass record",
       "emptyTitle": "No data",
       "empty": "No push or pull activity found for the selected day."
     },

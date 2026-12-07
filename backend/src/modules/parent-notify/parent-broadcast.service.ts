@@ -3,8 +3,18 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
+import { randomUUID } from 'node:crypto';
+import { mkdir, unlink, writeFile } from 'node:fs/promises';
+import { join } from 'node:path';
 import { DataSource } from 'typeorm';
 
+import {
+  BROADCAST_UPLOAD_DIR,
+  validateAttachment,
+  type BroadcastAttachment,
+} from './parent-broadcast-attachment';
+
+import { parseButton, type BroadcastButton } from './parent-broadcast-button';
 import {
   BROADCAST_TYPES,
   isBroadcastType,
@@ -86,7 +96,7 @@ export function audienceQuery(audience: BroadcastAudience): {
   const from = `FROM person_guardians g
       JOIN persons p ON p.id = g.personId AND p.deletedAt IS NULL
       JOIN school_memberships m ON m.personId = g.personId AND m.type = 'STUDENT'
-           AND m.startDate <= CURDATE() AND (m.endDate IS NULL OR m.endDate > CURDATE())
+           AND m.startDate <= DATE(DATE_ADD(UTC_TIMESTAMP(), INTERVAL 5 HOUR)) AND (m.endDate IS NULL OR m.endDate > DATE(DATE_ADD(UTC_TIMESTAMP(), INTERVAL 5 HOUR)))
       JOIN schools s ON s.id = m.schoolId
       JOIN districts d ON d.id = s.districtId
      WHERE g.phoneKey IS NOT NULL${conditions.map((c) => ` AND ${c}`).join('')}`;
@@ -155,10 +165,32 @@ export class ParentBroadcastService {
     };
   }
 
+  /** Multipart so‘rovda texts/audience JSON matn bo‘lib keladi. */
+  private parseField(value: unknown): unknown {
+    if (typeof value !== 'string') return value;
+    try {
+      return JSON.parse(value) as unknown;
+    } catch {
+      throw new BadRequestException('So‘rov maydonlari noto‘g‘ri');
+    }
+  }
+
   async create(
     userId: number,
-    body: { type?: unknown; texts?: unknown; audience?: unknown },
+    rawBody: {
+      type?: unknown;
+      texts?: unknown;
+      audience?: unknown;
+      button?: unknown;
+      protectContent?: unknown;
+    },
+    file?: { buffer: Buffer; originalname: string },
   ) {
+    const body = {
+      type: rawBody.type,
+      texts: this.parseField(rawBody.texts),
+      audience: this.parseField(rawBody.audience),
+    };
     if (!isBroadcastType(body.type))
       throw new BadRequestException(
         `Xabar turi noto‘g‘ri (${BROADCAST_TYPES.join(', ')})`,
@@ -166,19 +198,82 @@ export class ParentBroadcastService {
     const type = body.type;
     const texts = cleanTexts(body.texts);
     const audience = parseAudience(body.audience);
+    const button = parseButton(rawBody.button);
+    // Sukut bo‘yicha forward va nusxa olish taqiqlangan; faqat aniq «false» bo‘lsa ruxsat beriladi.
+    const protectContent = !(
+      rawBody.protectContent === false || rawBody.protectContent === 'false'
+    );
     const urgent = type === 'URGENT';
     const { from, params } = audienceQuery(audience);
+
+    let attachment: BroadcastAttachment | null = null;
+    let attachmentPath: string | null = null;
+    if (file) {
+      const detected = validateAttachment(file.buffer);
+      const dir = join(process.cwd(), ...BROADCAST_UPLOAD_DIR);
+      await mkdir(dir, { recursive: true });
+      const stored = `${randomUUID()}.${detected.ext}`;
+      attachmentPath = join(dir, stored);
+      await writeFile(attachmentPath, file.buffer, { flag: 'wx', mode: 0o600 });
+      attachment = {
+        kind: detected.kind,
+        file: stored,
+        name:
+          file.originalname.split(/[\\/]/).pop()?.slice(0, 120) ||
+          `file.${detected.ext}`,
+        mime: detected.mime,
+        size: file.buffer.length,
+      };
+    }
     // Shoshilinch xabar darhol; qolganlari tungi (21:00–07:00) tinchlik vaqtini hisobga oladi.
     const sendAfter = urgent ? new Date() : this.parents.sendAfter();
 
-    const id = await this.dataSource.transaction(async (manager) => {
+    let id: number;
+    try {
+      id = await this.insertBroadcast(
+        userId,
+        type,
+        texts,
+        audience,
+        attachment,
+        button,
+        protectContent,
+        urgent,
+        sendAfter,
+        from,
+        params,
+      );
+    } catch (error) {
+      if (attachmentPath) await unlink(attachmentPath).catch(() => undefined);
+      throw error;
+    }
+    return (await this.list(1, id))[0];
+  }
+
+  private async insertBroadcast(
+    userId: number,
+    type: string,
+    texts: BroadcastTexts,
+    audience: BroadcastAudience,
+    attachment: BroadcastAttachment | null,
+    button: BroadcastButton | null,
+    protectContent: boolean,
+    urgent: boolean,
+    sendAfter: Date,
+    from: string,
+    params: unknown[],
+  ): Promise<number> {
+    return this.dataSource.transaction(async (manager) => {
       const result = await manager.query<{ insertId: number }>(
-        `INSERT INTO parent_broadcasts (type, texts, audience, urgent, createdByUserId)
-         VALUES (?, ?, ?, ?, ?)`,
+        `INSERT INTO parent_broadcasts (type, texts, audience, attachment, button, protectContent, urgent, createdByUserId)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
         [
           type,
           JSON.stringify(texts),
           JSON.stringify(audience),
+          attachment ? JSON.stringify(attachment) : null,
+          button ? JSON.stringify(button) : null,
+          protectContent ? 1 : 0,
           urgent ? 1 : 0,
           userId,
         ],
@@ -203,7 +298,6 @@ export class ParentBroadcastService {
         );
       return broadcastId;
     });
-    return (await this.list(1, id))[0];
   }
 
   async cancel(id: number) {
@@ -213,7 +307,7 @@ export class ParentBroadcastService {
     );
     if (!row) throw new NotFoundException('Xabar topilmadi');
     await this.dataSource.query(
-      'UPDATE parent_broadcasts SET canceledAt = COALESCE(canceledAt, NOW(3)) WHERE id = ?',
+      'UPDATE parent_broadcasts SET canceledAt = COALESCE(canceledAt, UTC_TIMESTAMP(3)) WHERE id = ?',
       [id],
     );
     await this.dataSource.query(
@@ -258,7 +352,7 @@ export class ParentBroadcastService {
   /** Oxirgi xabarlar va ularning holati (yuborildi/kutmoqda/xato). */
   async list(limit = 20, onlyId?: number) {
     const rows: Row[] = await this.dataSource.query(
-      `SELECT id, type, texts, audience, urgent, canceledAt, createdAt
+      `SELECT id, type, texts, audience, attachment, button, protectContent, urgent, canceledAt, createdAt
          FROM parent_broadcasts ${onlyId ? 'WHERE id = ?' : ''}
         ORDER BY id DESC LIMIT ${Math.min(Math.max(limit, 1), 50)}`,
       onlyId ? [onlyId] : [],
@@ -284,9 +378,19 @@ export class ParentBroadcastService {
       const texts = json<BroadcastTexts>(row.texts);
       const audience = json<BroadcastAudience>(row.audience);
       const pending = stat.PENDING ?? 0;
+      const attachment = row.attachment
+        ? json<BroadcastAttachment>(row.attachment)
+        : null;
       result.push({
+        attachment: attachment && {
+          kind: attachment.kind,
+          name: attachment.name,
+          size: attachment.size,
+        },
         id,
         type: str(row.type),
+        button: row.button ? json<BroadcastButton>(row.button) : null,
+        protectContent: Number(row.protectContent) === 1,
         title: texts.uz?.title ?? null,
         preview: (texts.uz?.body ?? '').slice(0, 160),
         languages: Object.keys(texts),

@@ -19,6 +19,7 @@ export enum PersonSyncBatchStatus {
   COMPLETED = 'COMPLETED',
   PARTIAL = 'PARTIAL',
   FAILED = 'FAILED',
+  CANCELLED = 'CANCELLED',
 }
 
 @Entity('person_sync_batches')

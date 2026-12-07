@@ -25,6 +25,14 @@ export class GetDailyAttendanceQueryDto {
   @IsDateString({ strict: true })
   date!: string;
 
+  /**
+   * Faqat Excel eksporti uchun: davr oxiri (`date` — davr boshi). Ro‘yxat (sahifalash) bitta kun bilan ishlaydi.
+   */
+  @IsOptional()
+  @Matches(/^20\d{2}-\d{2}-\d{2}$/)
+  @IsDateString({ strict: true })
+  dateTo?: string;
+
   @Type(() => Number)
   @IsInt()
   @Min(1)

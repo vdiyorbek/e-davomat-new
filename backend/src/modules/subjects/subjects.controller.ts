@@ -15,6 +15,7 @@ import { UserRole } from '../users/enums/user-role.enum';
 import { SubjectsService } from './subjects.service';
 import { CreateSubjectDto } from './dto/create-subject.dto';
 import { UpdateSubjectDto } from './dto/update-subject.dto';
+import { Audit } from '../audit/audit.decorator';
 
 @Controller('subjects')
 @Roles(
@@ -37,18 +38,21 @@ export class SubjectsController {
     return this.subjectsService.findOne(id);
   }
 
+  @Audit('subject.create', 'subject')
   @Post()
   @Roles(UserRole.SUPER_ADMIN)
   create(@Body() dto: CreateSubjectDto) {
     return this.subjectsService.create(dto);
   }
 
+  @Audit('subject.update', 'subject')
   @Patch(':id')
   @Roles(UserRole.SUPER_ADMIN)
   update(@Param('id', ParseIntPipe) id: number, @Body() dto: UpdateSubjectDto) {
     return this.subjectsService.update(id, dto);
   }
 
+  @Audit('subject.delete', 'subject')
   @Delete(':id')
   @Roles(UserRole.SUPER_ADMIN)
   archive(@Param('id', ParseIntPipe) id: number) {

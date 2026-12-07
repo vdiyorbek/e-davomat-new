@@ -50,9 +50,9 @@
   "lastName": "Familiya",
   "firstName": "Ism",
   "middleName": "Otasining ismi",
-  "pnfl": "PNFL",
+  "pnfl": "JShShIR (PINFL)",
   "pnflHint": "14 ta raqam",
-  "pnflInvalid": "PNFL 14 ta raqamdan iborat bo‘lishi kerak.",
+  "pnflInvalid": "JShShIR 14 ta raqamdan iborat bo‘lishi kerak.",
   "school": "Maktab",
   "schools": "Maktablar",
   "class": "Sinf",
@@ -91,11 +91,11 @@
     "TEACHER": "O‘qituvchi"
   },
   "session": {
-    "checking": "Sessiya tekshirilmoqda…",
-    "checkFailed": "Sessiyani tekshirib bo‘lmadi",
-    "expired": "Sessiya tugadi. Qayta tizimga kiring.",
+    "checking": "Kirish tekshirilmoqda…",
+    "checkFailed": "Kirishni tekshirib bo‘lmadi",
+    "expired": "Kirish muddati tugadi. Qayta tizimga kiring.",
     "signInFirst": "Avval tizimga kiring.",
-    "changed": "Sessiya o‘zgardi."
+    "changed": "Hisob almashtirildi."
   },
   "network": {
     "unreachable": "Server bilan bog‘lanib bo‘lmadi yoki javob vaqti tugadi.",

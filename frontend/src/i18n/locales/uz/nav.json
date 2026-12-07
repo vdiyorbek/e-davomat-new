@@ -56,7 +56,8 @@
     "homeroom": "Sinf rahbari",
     "systemHealth": "Tizim holati",
     "announcements": "Xabarlar",
-    "parentNotify": "Ota-onalarga xabar"
+    "parentNotify": "Ota-onalarga xabar",
+    "auditLog": "Harakatlar jurnali"
   },
   "short": {
     "profile": "Profil",

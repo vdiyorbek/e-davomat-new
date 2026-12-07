@@ -12,7 +12,7 @@
     "current": "Joriy parol",
     "new": "Yangi parol",
     "confirm": "Yangi parolni tasdiqlash",
-    "hint": "Kamida 12 belgi. Loginni yoki PNFL va tug‘ilgan sanani ishlatmang.",
+    "hint": "Kamida 12 belgi. Loginni yoki JShShIR va tug‘ilgan sanani ishlatmang.",
     "submit": "Parolni almashtirish",
     "saving": "Saqlanmoqda…",
     "success": "Parol muvaffaqiyatli almashtirildi.",
@@ -24,5 +24,27 @@
       "same": "Yangi parol joriy paroldan farq qilishi kerak.",
       "failed": "Parolni almashtirib bo‘lmadi."
     }
+  },
+  "telegram": {
+    "title": "Telegram orqali kirish",
+    "description": "Telegram hisobingizni ulab, kabinetni telefondagi Telegram ichida oching.",
+    "intro": "Hisobni ulagach, botdagi «Boshqaruv paneli» tugmasi orqali parolsiz kirasiz. Ulash uchun bir martalik kod olinadi.",
+    "link": "Telegramni ulash",
+    "notConfigured": "Telegram bot hali sozlanmagan. Administratorga murojaat qiling.",
+    "step": "Telegramda botni oching va «Start» tugmasini bosing — hisob avtomatik ulanadi.",
+    "openBot": "@{{bot}} ni ochish",
+    "copy": "Buyruqni nusxalash",
+    "orSend": "Yoki botga shu buyruqni yuboring:",
+    "expires": "Kod {{time}} ichida amal qiladi",
+    "linked": "Telegram ulangan",
+    "linkedAt": "Ulangan: {{date}}",
+    "lastLogin": "oxirgi kirish: {{date}}",
+    "howTo": "Botdagi «Boshqaruv paneli» tugmasi yoki chat menyusi orqali kiring. Har safar yangidan kirish bajariladi.",
+    "unlink": "Ulanishni uzish",
+    "unlinkTitle": "Telegram ulanishini uzasizmi?",
+    "unlinkText": "Telegram orqali ochilgan barcha sessiyalar tugatiladi. Qayta ulash uchun yangi kod kerak bo‘ladi.",
+    "failed": "Bajarib bo‘lmadi. Qayta urinib ko‘ring.",
+    "notify": "Bildirishnomalarni Telegramga ham yuborish",
+    "notifyHint": "Ariza, kelmayotgan o‘quvchi, topshiriq va tizim ogohlantirishlari botga keladi. Xabardagi tugma kabinetning kerakli sahifasini ochadi."
   }
 }

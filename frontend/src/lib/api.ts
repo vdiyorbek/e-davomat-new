@@ -9,17 +9,31 @@ export const API_BASE_URL = (
 
 const http = axios.create({
   baseURL: API_BASE_URL,
-  timeout: 15000,
+  // Og‘ir hisobli sahifalar (davomat, monitoring) uchun 15 soniya kam edi: 30 soniya; juda og‘irlari alohida 60 s beradi.
+  timeout: 30000,
   withCredentials: true,
 });
 
 export class ApiError extends Error {
   readonly status: number;
+  /** Serverning mashina o‘qiydigan xato kodi (masalan, TELEGRAM_NOT_LINKED). */
+  readonly code?: string;
 
-  constructor(message: string, status: number) {
+  constructor(message: string, status: number, code?: string) {
     super(message);
     this.name = "ApiError";
     this.status = status;
+    this.code = code;
+  }
+}
+
+/** `responseType: "blob"` so‘rovida xato javobi ham Blob bo‘lib keladi: ichidagi JSON'ni o‘qiymiz. */
+async function readErrorBody(data: unknown): Promise<unknown> {
+  if (!(data instanceof Blob)) return data;
+  try {
+    return JSON.parse(await data.text()) as unknown;
+  } catch {
+    return null;
   }
 }
 
@@ -42,7 +56,7 @@ async function request<T>(config: AxiosRequestConfig): Promise<T> {
     }
 
     const status = error.response.status;
-    const body = error.response.data;
+    const body = await readErrorBody(error.response.data);
     let message = i18n.t("common.network.failedStatus", { status });
 
     if (typeof body === "object" && body !== null && "message" in body) {
@@ -60,7 +74,15 @@ async function request<T>(config: AxiosRequestConfig): Promise<T> {
       message = i18n.t("common.network.tooMany");
     }
 
-    throw new ApiError(message, status);
+    const code =
+      typeof body === "object" &&
+      body !== null &&
+      "code" in body &&
+      typeof body.code === "string"
+        ? body.code
+        : undefined;
+
+    throw new ApiError(message, status, code);
   }
 }
 
@@ -75,6 +97,28 @@ export function login(
       login: username.trim().toLowerCase(),
       password,
     },
+  });
+}
+
+/** Telegram mini app: `initData` imzosi bilan kirish. */
+export function loginWithTelegram(initData: string): Promise<LoginResponse> {
+  return request<LoginResponse>({
+    method: "POST",
+    url: "/auth/telegram",
+    data: { initData },
+  });
+}
+
+/** Telegram mini app: login va parol bilan bir marta ulash (va kirish). */
+export function linkTelegramAccount(
+  initData: string,
+  username: string,
+  password: string,
+): Promise<LoginResponse> {
+  return request<LoginResponse>({
+    method: "POST",
+    url: "/auth/telegram/link",
+    data: { initData, login: username.trim().toLowerCase(), password },
   });
 }
 

@@ -12,6 +12,8 @@
     "ABSENT_STREAK_INSPECTOR": "{{student}} {{days}} рӯзи пайдарпай ба мактаб наомад (аз {{since}}).",
     "SYSTEM_ALERT": "Огоҳии система: {{checkName}} — {{statusName}}",
     "SYSTEM_RECOVERED": "{{checkName}} ислоҳ шуд.",
-    "ANNOUNCEMENT_REMINDER": "Ёдоварӣ: супориши «{{title}}» ҳанӯз иҷро нашудааст."
+    "ANNOUNCEMENT_REMINDER": "Ёдоварӣ: супориши «{{title}}» ҳанӯз иҷро нашудааст.",
+    "EXPORT_READY": "Файли Excel омода аст: {{fileName}}",
+    "EXPORT_FAILED": "Содироти Excel иҷро нашуд. Бори дигар кӯшиш кунед."
   }
 }

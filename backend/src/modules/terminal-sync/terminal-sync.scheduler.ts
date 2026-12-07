@@ -97,6 +97,7 @@ export class TerminalSyncScheduler {
           active: true,
         })
         .andWhere('terminal.archivedAt IS NULL')
+        .andWhere("terminal.brand = 'HIKVISION'")
         // Push terminallar eventlarni o‘zi yuboradi — ularni so‘ramaymiz.
         .andWhere('terminal.eventSource = :polling', {
           polling: TerminalEventSource.POLLING,

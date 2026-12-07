@@ -38,6 +38,14 @@ export class SystemMonitorController {
     return this.monitor.current();
   }
 
+  /** Holat o‘zgarishlari tarixi (xotirada). */
+  @Get('system/health/incidents')
+  @Roles(UserRole.SUPER_ADMIN)
+  @Header('Cache-Control', 'private, no-store')
+  incidents() {
+    return this.monitor.recentIncidents(50);
+  }
+
   /** «Batafsil» oynasi: tekshiruv ortidagi aniq ro‘yxat (faqat o‘qiydi). */
   @Get('system/health/:key/details')
   @Roles(UserRole.SUPER_ADMIN)

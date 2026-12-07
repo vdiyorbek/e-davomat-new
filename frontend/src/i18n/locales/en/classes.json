@@ -58,7 +58,11 @@
     "selected_one": "{{count}} class selected",
     "selected_other": "{{count}} classes selected",
     "assigned_one": "{{count}} class moved to shift {{code}} from today.",
-    "assigned_other": "{{count}} classes moved to shift {{code}} from today."
+    "assigned_other": "{{count}} classes moved to shift {{code}} from today.",
+    "startDate": "From date",
+    "pastHint": "If you pick a past date, lateness and statistics are recalculated from that day (the previous shift is replaced).",
+    "moveFrom": "Move to shift {{code}} (from date)",
+    "assignedFrom": "{{count}} classes moved to shift {{code}} from {{date}}. Statistics for {{days}} days are being recalculated — they update within a few minutes."
   },
   "homeroom": {
     "column": "Homeroom teacher",

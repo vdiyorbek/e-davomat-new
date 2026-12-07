@@ -26,6 +26,12 @@ export interface DailyAttendance {
   date: string;
   pnfl: string;
   attendanceStatus: AttendanceStatus;
+  /** Dars (smena) yoki birinchi dars boshlanishi, «HH:MM». */
+  expectedStart: string | null;
+  /** Kelish vaqti boshlanishdan necha daqiqa keyin (erta bo‘lsa 0). */
+  lateMinutes: number | null;
+  /** Maktab chegarasidan oshgan kechikish. */
+  isLate: boolean | null;
   classId: number | null;
   className: string | null;
   academicYear: string | null;
@@ -71,4 +77,29 @@ export interface DailyAttendancePageResponse {
   page: number;
   limit: number;
   totalPages: number;
+}
+
+export interface AttendancePeriodRow {
+  pnfl: string;
+  person: { id: number; firstName: string; lastName: string; middleName: string | null } | null;
+  schoolId: number;
+  school: { id: number; name: string; districtName: string };
+  className: string | null;
+  workDays: number;
+  presentDays: number;
+  absentDays: number;
+  excusedDays: number;
+  lateDays: number;
+  lateMinutes: number;
+}
+
+export interface AttendancePeriodResponse {
+  data: AttendancePeriodRow[];
+  total: number;
+  page: number;
+  limit: number;
+  totalPages: number;
+  from: string;
+  to: string;
+  days: number;
 }

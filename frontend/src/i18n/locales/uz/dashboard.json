@@ -13,7 +13,7 @@
     "pick": "Sanani tanlash"
   },
   "scope": {
-    "country": "O‘zbekiston",
+    "country": "Respublika",
     "label": "Hudud tanlovi"
   },
   "series": {
@@ -34,18 +34,32 @@
     "late": "Kechikkan",
     "lateShare": "kelganlarning {{value}}",
     "vs": "{{date}} bilan solishtirganda",
-    "points": "p.p.",
     "better": "yaxshilangan",
     "worse": "pasaygan",
     "noChange": "o‘zgarishsiz",
     "inside": "Hozir maktab ichida: {{count}}",
     "noData": "Terminal ma’lumoti kelmagan maktablardagi {{count}} kishi hisobga olinmadi",
-    "unknown": "Kalendari aniq bo‘lmagan {{count}} kishi hisobga olinmadi"
+    "unknown": "Kalendari aniq bo‘lmagan {{count}} kishi hisobga olinmadi",
+    "vsValue": "{{date}} dagi {{value}} bilan solishtirganda",
+    "pointsHint": "Davomat {{from}} edi, hozir {{to}}: {{diff}}% ga o‘zgargan (ikki foiz orasidagi farq).",
+    "more": "ko‘proq",
+    "less": "kamroq",
+    "moreHint": "{{date}} ga nisbatan {{n}} kishi {{dir}}",
+    "rateUp": "{{value}}% ga oshgan",
+    "rateDown": "{{value}}% ga kamaygan",
+    "total": "Jami",
+    "dayOffCount": "Dam olishdagilar: {{count}}",
+    "noDataTitle": "Ma’lumot kelmagan",
+    "noDataHint": "Terminali ishlamayotgan maktablardagi shaxslar — «kelmagan» deb hisoblanmaydi va davomat foiziga kirmaydi.",
+    "noDataHintSchools": "{{schools}} ta maktab terminalidan ma’lumot kelmadi — bu shaxslar «kelmagan» deb hisoblanmaydi va davomat foiziga kirmaydi.",
+    "strictRate": "Ma’lumotsizlarni ham kelmagan deb hisoblasak: {{value}}",
+    "strictHint": "Terminali ishlamagan maktablardagi shaxslar «kelmagan» deb hisoblansa chiqadigan davomat. Asosiy foizga ular kirmaydi.",
+    "lateNotEvaluated": "{{count}} kishi uchun smena/dars vaqti belgilanmagan — kechikish hisoblanmadi"
   },
   "map": {
     "title": "Hududlar xaritasi",
     "description": "Rang — o‘quvchilar davomati. Hududni bosib ichiga kiring.",
-    "label": "O‘zbekiston xaritasi: hududlar kesimida davomat",
+    "label": "Respublika xaritasi: hududlar kesimida davomat",
     "legend": "Davomat foizi",
     "noData": "Ma’lumot yo‘q",
     "noUnit": "Bazada bu hudud topilmadi",
@@ -56,7 +70,11 @@
     "assign": "Bog‘lash",
     "assignFor": "«{{name}}» uchun xarita shakli",
     "chooseShape": "Shaklni tanlang",
-    "noLocation": "Xaritada ko‘rinmaydi — lokatsiya kiritilmagan ({{count}}). Lokatsiya «Maktablar» sahifasida kiritiladi"
+    "noLocation": "Xaritada ko‘rinmaydi — lokatsiya kiritilmagan ({{count}}). Lokatsiya «Maktablar» sahifasida kiritiladi",
+    "viewMap": "Xarita",
+    "viewTiles": "Plitalar",
+    "viewLabel": "Xarita ko‘rinishi",
+    "tilesLabel": "Hududlar plitalari (kartogramma)"
   },
   "ranking": {
     "title": "{{unit}} reytingi",
@@ -69,7 +87,7 @@
   },
   "classes": {
     "title": "Sinflar kesimida",
-    "description": "Rang — sinf davomati. Dam olish kunidagi sinflar rangsiz.",
+    "description": "Rang — sinf davomati: {{redAt}}% va past — qizil, o‘rtasi — sariq, {{greenAt}}% va yuqori — yashil; oraliqda rang silliq o‘tadi. Dam olish kunidagi sinflar rangsiz.",
     "empty": "Sinflar topilmadi.",
     "dayOff": "Dam olish",
     "detail": "kelmagan {{absent}} · kechikkan {{late}}"
@@ -91,7 +109,7 @@
     "schools": "Maktablar",
     "withoutData": "Bugun ma’lumot kelmagan maktablar: {{count}}",
     "calendarAssumed": "Kalendari sozlanmagan (taxminiy ish kuni): {{count}}",
-    "terminalsTotal": "Terminallar: {{total}} (push {{push}}, polling {{polling}})",
+    "terminalsTotal": "Terminallar: {{total}} (o‘zi yuboradigan {{push}}, serverdan so‘rab olinadigan {{polling}})",
     "online": "Onlayn",
     "offline": "Oflayn",
     "unknown": "Noma’lum",
@@ -124,5 +142,13 @@
     "minDaysAny": "Barchasi (5+)",
     "minDaysN": "{{count}}+ kun",
     "total": "Jami: {{count}}"
+  },
+  "hero": {
+    "night": "Xayrli tun",
+    "morning": "Xayrli tong",
+    "day": "Xayrli kun",
+    "evening": "Xayrli kech",
+    "updated": "Yangilangan {{time}}",
+    "dataDate": "Ma’lumot sanasi"
   }
 }

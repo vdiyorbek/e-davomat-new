@@ -11,6 +11,7 @@ import { In, IsNull, Repository, DataSource } from 'typeorm';
 import { Roles } from '../auth/decorators/roles.decorator';
 import { UserRole } from '../users/enums/user-role.enum';
 import { Terminal } from './terminal.entity';
+import { Audit } from '../audit/audit.decorator';
 
 @Controller('terminals/bulk')
 @Roles(UserRole.SUPER_ADMIN)
@@ -21,6 +22,7 @@ export class BulkTerminalStatusController {
     private readonly dataSource: DataSource,
   ) {}
 
+  @Audit('terminal.bulk_activate', 'terminal')
   @Post('activate')
   @HttpCode(200)
   async activate(@Body() body: unknown) {

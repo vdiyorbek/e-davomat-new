@@ -1,29 +1,19 @@
 import { useCallback, useEffect, useId, useState } from 'react';
-import { Bell, CalendarDays, ChevronLeft, ChevronRight, FileText, Languages, Settings, UserRound } from 'lucide-react';
+import { CalendarDays, FileText, ChevronLeft, ChevronRight, Clock, RefreshCw, ScanFace, Settings, TriangleAlert, UserRound } from 'lucide-react';
 import i18n from 'i18next';
 import { useTranslation } from 'react-i18next';
 
-import { SelectField } from '@/components/common/SelectField';
+import { ExcusesTab } from '@/pages/parent/ExcusesTab';
+import { SettingsTab } from '@/pages/parent/SettingsTab';
 import { StatusBadge } from '@/components/common/StatusBadge';
 import type { StatusTone } from '@/components/common/StatusBadge';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
-import { Switch } from '@/components/ui/switch';
 import { monthName, weekdayIndex, weekdayName, formatDate, formatDateLong, formatTime } from '@/lib/date';
-import { loadTelegram, parentBlob, parentRequest, ParentApiError, telegramApp } from '@/lib/parent-api';
+import { enterFullscreen, loadTelegram, parentBlob, parentRequest, ParentApiError, telegramApp } from '@/lib/parent-api';
 import { cn } from '@/lib/utils';
-import type { DayStatus, ParentChild, ParentDay, ParentExcuse, ParentMe, ParentMonth } from '@/types/parent';
-
-const LANGUAGES: { value: string; label: string }[] = [
-    { value: 'uz', label: 'O‘zbekcha' },
-    { value: 'uz-Cyrl', label: 'Ўзбекча' },
-    { value: 'ru', label: 'Русский' },
-    { value: 'en', label: 'English' },
-    { value: 'kk', label: 'Қазақша' },
-    { value: 'ky', label: 'Кыргызча' },
-    { value: 'tg', label: 'Тоҷикӣ' },
-];
+import type { DayStatus, ParentChild, ParentDay, ParentMe, ParentMonth, ParentToday, ParentTodayItem } from '@/types/parent';
 
 const TONE: Record<string, StatusTone> = {
     left: 'success',
@@ -40,7 +30,8 @@ const CELL: Record<string, string> = {
     inside: 'bg-success/15 text-[color-mix(in_oklch,var(--success),var(--foreground)_30%)]',
     absent: 'bg-destructive/12 text-destructive',
     excused: 'bg-info/15 text-[color-mix(in_oklch,var(--info),var(--foreground)_25%)]',
-    anomaly: 'bg-warning/20 text-[color-mix(in_oklch,var(--warning),var(--foreground)_62%)]',
+    anomaly: 'bg-muted text-muted-foreground',
+    late: 'bg-warning/20 text-[color-mix(in_oklch,var(--warning),var(--foreground)_62%)]',
     day_off: 'text-muted-foreground/50',
     unknown: 'text-muted-foreground/40',
 };
@@ -50,7 +41,8 @@ const DOT: Record<string, string> = {
     inside: 'bg-success',
     absent: 'bg-destructive',
     excused: 'bg-info',
-    anomaly: 'bg-warning',
+    anomaly: 'bg-muted-foreground/60',
+    late: 'bg-warning',
     day_off: 'bg-muted-foreground/40',
     unknown: 'bg-transparent',
 };
@@ -99,6 +91,12 @@ function statusKey(status: DayStatus): string {
     return ['left', 'inside', 'absent', 'excused', 'day_off', 'anomaly'].includes(status) ? status : 'unknown';
 }
 
+/** O‘tgan kunlarda «Maktabda» deyilmaydi: u kuni farzand kelgan (chiqish qayd etilmagan bo‘lishi mumkin). */
+function dayKey(status: DayStatus, date: string, today: string): string {
+    const key = statusKey(status);
+    return key === 'inside' && date < today ? 'left' : key;
+}
+
 function shiftMonth(month: string, delta: number): string {
     const [year = 2026, mon = 1] = month.split('-').map(Number);
     const date = new Date(Date.UTC(year, mon - 1 + delta, 1));
@@ -106,9 +104,9 @@ function shiftMonth(month: string, delta: number): string {
 }
 
 /** Oylik ma’lumot: farzand yoki oy o‘zgarganda eski natija ko‘rsatilmaydi. */
-function useMonth(personId: number, month: string) {
+function useMonth(personId: number, month: string, version = 0) {
     const { t } = useTranslation();
-    const key = `${personId}:${month}`;
+    const key = `${personId}:${month}:${version}`;
     const [loaded, setLoaded] = useState<{ key: string; data?: ParentMonth; error?: string } | null>(null);
 
     useEffect(() => {
@@ -125,6 +123,31 @@ function useMonth(personId: number, month: string) {
         data: loaded?.key === key ? (loaded.data ?? null) : null,
         error: loaded?.key === key ? (loaded.error ?? '') : '',
     };
+}
+
+/** Farzand biriktirilmagan: animatsiyali abstrakt belgi va «Farzand qo‘shish» tugmasi. Harakat faqat `motion-safe` bo‘lsa ishlaydi. */
+function NoChildren({ canAdd, onAdd }: { canAdd: boolean; onAdd: () => void }) {
+    const { t } = useTranslation();
+    return (
+        <Card className="items-center gap-4 p-6 text-center">
+            <div aria-hidden="true" className="relative mx-auto size-36">
+                <div className="absolute inset-0 rounded-full bg-brand-gradient opacity-20 blur-2xl motion-safe:animate-pulse" />
+                <div className="absolute inset-3 rounded-full border-2 border-dashed border-primary/40 motion-safe:animate-spin [animation-duration:16s]" />
+                <div className="absolute inset-8 rounded-full border-2 border-primary/50 motion-safe:animate-spin [animation-direction:reverse] [animation-duration:10s]" />
+                <div className="absolute left-1/2 top-1/2 size-6 -translate-x-1/2 -translate-y-1/2 rounded-full bg-brand-gradient shadow-lg" />
+            </div>
+            <div className="space-y-1.5">
+                <h2 className="font-heading text-base font-bold text-foreground">{t('parent.emptyChildren.title')}</h2>
+                <p className="text-sm leading-5 text-muted-foreground">{t('parent.emptyChildren.text')}</p>
+            </div>
+            {canAdd && (
+                <Button type="button" className="w-full" onClick={onAdd}>
+                    <ScanFace aria-hidden="true" />
+                    {t('parent.emptyChildren.add')}
+                </Button>
+            )}
+        </Card>
+    );
 }
 
 /** Terminal olgan rasm (faqat maktab ruxsat bergan bo‘lsa serverdan keladi). Bosilsa kattalashadi. */
@@ -169,15 +192,17 @@ function EventPhoto({
 
     return (
         <>
-            <button
+            <Button
                 type="button"
+                variant="bare"
+                size="auto"
                 disabled={!url}
                 onClick={() => setOpen(true)}
                 aria-label={label}
-                className={cn('relative overflow-hidden rounded-xl border bg-muted', className ?? 'aspect-[3/4] w-full')}
+                className={cn('relative overflow-hidden rounded-xl border-border bg-muted', className ?? 'aspect-[3/4] w-full')}
             >
                 {url ? <img src={url} alt="" className="size-full object-cover" /> : <span className="absolute inset-0 animate-pulse bg-muted" aria-hidden="true" />}
-            </button>
+            </Button>
             <Dialog open={open} onOpenChange={setOpen}>
                 <DialogContent className="max-w-sm gap-3 p-3">
                     <DialogTitle className="text-sm">{label}</DialogTitle>
@@ -201,12 +226,13 @@ function TimesLine({ day, className }: { day: ParentDay; className?: string }) {
 }
 
 /** Yuqoridagi gradient karta: farzand va bugungi holat. */
-function Hero({ child, today }: { child: ParentChild; today: string }) {
+function Hero({ child, today, item }: { child: ParentChild; today: string; item: ParentTodayItem | null }) {
     const { t } = useTranslation();
-    const { data } = useMonth(child.personId, today.slice(0, 7));
-    const todayRow = data?.days.find((day) => day.date === today) ?? null;
-    const key = todayRow ? statusKey(todayRow.status) : 'unknown';
-    const dot = key === 'absent' ? 'bg-destructive' : key === 'left' || key === 'inside' ? 'bg-success' : 'bg-white/70';
+    const key = item ? statusKey(item.status) : 'unknown';
+    const dot = key === 'absent' ? 'bg-destructive' : item?.lateMinutes ? 'bg-warning' : key === 'left' || key === 'inside' ? 'bg-success' : 'bg-white/70';
+    const dayData: ParentDay | null = item
+        ? { date: today, status: item.status, firstInTime: item.firstInTime, lastOutTime: item.lastOutTime, hasInPhoto: item.hasInPhoto, hasOutPhoto: false, excuse: null }
+        : null;
 
     return (
         <section className="relative overflow-hidden rounded-3xl bg-brand-gradient p-5 text-white shadow-lg">
@@ -225,21 +251,27 @@ function Hero({ child, today }: { child: ParentChild; today: string }) {
                 <p className="text-xs font-semibold tracking-wide text-white/75 uppercase">
                     {t('parent.today')} · {formatDate(today)}
                 </p>
-                {data ? (
+                {item ? (
                     <>
                         <div className="mt-1.5 flex items-center gap-2.5">
                             <span aria-hidden="true" className={cn('size-3 rounded-full ring-2 ring-white/60', dot)} />
                             <p className="font-heading text-2xl leading-none font-bold">
-                                {todayRow ? t(`parent.status.${key}`) : t('parent.noDataToday')}
+                                {item.status === 'no_record' || key === 'unknown' ? t('parent.noDataToday') : t(`parent.status.${key}`)}
                             </p>
                         </div>
-                        {todayRow && <TimesLine day={todayRow} className="mt-2 text-white/85" />}
-                        {todayRow?.hasInPhoto && (
+                        {dayData && <TimesLine day={dayData} className="mt-2 text-white/85" />}
+                        {item.lateMinutes ? (
+                            <p className="mt-1.5 flex items-center gap-1.5 text-sm font-semibold text-white">
+                                <Clock aria-hidden="true" className="size-4" />
+                                {t('parent.late', { minutes: item.lateMinutes })}
+                            </p>
+                        ) : null}
+                        {item.hasInPhoto && (
                             <EventPhoto
                                 personId={child.personId}
                                 date={today}
                                 direction="in"
-                                label={t('parent.arrived', { time: formatTime(todayRow.firstInTime ?? '') })}
+                                label={t('parent.arrived', { time: formatTime(item.firstInTime ?? '') })}
                                 className="absolute top-4 right-4 size-16 border-white/40 ring-2 ring-white/40"
                             />
                         )}
@@ -253,43 +285,41 @@ function Hero({ child, today }: { child: ParentChild; today: string }) {
 }
 
 /** Farzand tanlash: bir nechta bo‘lsa, rasmli tugmalar. */
-function ChildPicker({ children, value, onChange }: { children: ParentChild[]; value: number | null; onChange: (id: number) => void }) {
+function ChildPicker({ children, value, onChange, today }: { children: ParentChild[]; value: number | null; onChange: (id: number) => void; today: ParentTodayItem[] }) {
     const { t } = useTranslation();
     return (
         <div role="group" aria-label={t('parent.child')} className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1">
             {children.map((item) => {
                 const active = item.personId === value;
+                const todayItem = today.find((entry) => entry.personId === item.personId);
+                const dotClass = !todayItem
+                    ? 'bg-transparent'
+                    : todayItem.status === 'absent'
+                      ? 'bg-destructive'
+                      : todayItem.lateMinutes
+                        ? 'bg-warning'
+                        : todayItem.status === 'left' || todayItem.status === 'inside'
+                          ? 'bg-success'
+                          : 'bg-muted-foreground/40';
                 return (
-                    <button
+                    <Button
                         key={item.personId}
                         type="button"
+                        variant="bare"
+                        size="auto"
                         aria-pressed={active}
                         onClick={() => onChange(item.personId)}
                         className={cn(
-                            'flex shrink-0 items-center gap-2 rounded-full border py-1.5 pr-4 pl-1.5 text-sm font-semibold transition-colors',
+                            'shrink-0 items-center gap-2 rounded-full border-border py-1.5 pr-4 pl-1.5 text-sm font-semibold',
                             active ? 'border-transparent bg-brand-gradient text-white shadow-md' : 'bg-card text-foreground',
                         )}
                     >
                         <ChildAvatar personId={item.personId} hasPhoto={item.hasPhoto} className="size-8" />
                         {niceName(item.firstName)}
-                    </button>
+                        <span aria-hidden="true" className={cn('size-2 rounded-full', active ? 'ring-1 ring-white/70' : '', dotClass)} />
+                    </Button>
                 );
             })}
-        </div>
-    );
-}
-
-/** Boshqa tablarda: ixcham farzand sarlavhasi. */
-function ChildStrip({ child }: { child: ParentChild }) {
-    return (
-        <div className="flex items-center gap-3 rounded-2xl border bg-card p-3 shadow-sm">
-            <ChildAvatar personId={child.personId} hasPhoto={child.hasPhoto} className="size-11" />
-            <div className="min-w-0">
-                <p className="font-heading text-base leading-tight font-bold [overflow-wrap:anywhere]">
-                    {niceName(`${child.lastName} ${child.firstName}`)}
-                </p>
-                <p className="text-xs text-muted-foreground">{[child.schoolName, child.className].filter(Boolean).join(' · ')}</p>
-            </div>
         </div>
     );
 }
@@ -340,6 +370,7 @@ function MonthCalendar({
     selected: string | null;
     onSelect: (date: string) => void;
 }) {
+    const { t } = useTranslation();
     const offset = weekdayIndex(`${month}-01`);
     return (
         <div>
@@ -353,15 +384,19 @@ function MonthCalendar({
                     <div key={`blank-${index}`} aria-hidden="true" />
                 ))}
                 {[...days].sort((left, right) => left.date.localeCompare(right.date)).map((day) => {
-                    const key = statusKey(day.status);
+                    const baseKey = dayKey(day.status, day.date, today);
+                    const key = day.lateMinutes && (baseKey === 'left' || baseKey === 'inside') ? 'late' : baseKey;
                     const future = day.date > today;
                     const isSelected = day.date === selected;
                     return (
-                        <button
+                        <Button
                             key={day.date}
                             type="button"
+                            variant="bare"
+                            size="auto"
                             disabled={future}
                             aria-pressed={isSelected}
+                            aria-label={`${formatDateLong(day.date)}${future ? '' : `, ${t(`parent.status.${key === 'late' ? 'left' : key}`)}${day.lateMinutes ? `, ${t('parent.late', { minutes: day.lateMinutes })}` : ''}`}`}
                             onClick={() => onSelect(day.date)}
                             className={cn(
                                 'relative grid aspect-square place-items-center rounded-xl text-sm font-semibold tabular-nums transition-shadow',
@@ -372,7 +407,7 @@ function MonthCalendar({
                         >
                             {Number(day.date.slice(8))}
                             {!future && <span aria-hidden="true" className={cn('absolute bottom-1 size-1 rounded-full', DOT[key] ?? DOT.unknown)} />}
-                        </button>
+                        </Button>
                     );
                 })}
             </div>
@@ -380,12 +415,12 @@ function MonthCalendar({
     );
 }
 
-function AttendanceTab({ child, today }: { child: ParentChild; today: string }) {
+function AttendanceTab({ child, today, version }: { child: ParentChild; today: string; version: number }) {
     const { t } = useTranslation();
     const currentMonth = today.slice(0, 7);
     const [month, setMonth] = useState(currentMonth);
     const [picked, setPicked] = useState<{ month: string; date: string } | null>(null);
-    const { data, error } = useMonth(child.personId, month);
+    const { data, error } = useMonth(child.personId, month, version);
 
     const [year = '', mon = '1'] = month.split('-');
     const present = data ? data.stats.left + data.stats.inside : 0;
@@ -397,7 +432,7 @@ function AttendanceTab({ child, today }: { child: ParentChild; today: string }) 
     const selected = picked?.month === month ? picked.date : month === currentMonth ? today : null;
     const selectedDay = data?.days.find((day) => day.date === selected) ?? null;
 
-    const legend = ['left', 'absent', 'excused', 'anomaly', 'day_off'] as const;
+    const legend = ['left', 'late', 'absent', 'excused', 'anomaly', 'day_off'] as const;
     const stats = [
         { key: 'present', value: present, dot: 'bg-success' },
         { key: 'absent', value: absent, dot: 'bg-destructive' },
@@ -422,12 +457,24 @@ function AttendanceTab({ child, today }: { child: ParentChild; today: string }) 
             {!data && !error && <div className="h-72 animate-pulse rounded-2xl bg-muted/50" aria-busy="true" />}
 
             {data && (
-                <>
+                <div className="grid gap-4 md:grid-cols-2 md:items-start">
+                    <div className="space-y-4 md:col-start-1 md:row-start-1">
                     <Card className="flex-row items-center gap-4 p-4">
                         <Ring percent={percent} />
                         <div className="min-w-0 flex-1">
                             <p className="mb-2 text-xs font-semibold tracking-wide text-muted-foreground uppercase">{t('parent.monthPercent')}</p>
                             <ul className="list-none space-y-1.5">
+                                {data.late && data.late.days > 0 && (
+                                    <li className="flex items-center justify-between gap-2 text-sm">
+                                        <span className="flex items-center gap-2 text-muted-foreground">
+                                            <span aria-hidden="true" className="size-2 rounded-full bg-warning" />
+                                            {t('parent.stats.late')}
+                                        </span>
+                                        <span className="shrink-0 font-bold whitespace-nowrap tabular-nums">
+                                            {data.late.days} · {t('parent.minutesShort', { minutes: data.late.totalMinutes })}
+                                        </span>
+                                    </li>
+                                )}
                                 {stats.map((item) => (
                                     <li key={item.key} className="flex items-center justify-between gap-2 text-sm">
                                         <span className="flex items-center gap-2 text-muted-foreground">
@@ -440,7 +487,9 @@ function AttendanceTab({ child, today }: { child: ParentChild; today: string }) 
                             </ul>
                         </div>
                     </Card>
-
+                    <p className="-mt-2 px-1 text-[11px] leading-4 text-muted-foreground">{t('parent.percentHint')}</p>
+                    </div>
+                    <div className="md:col-start-2 md:row-span-2 md:row-start-1">
                     <Card className="gap-3 p-4">
                         <MonthCalendar
                             month={month}
@@ -458,15 +507,25 @@ function AttendanceTab({ child, today }: { child: ParentChild; today: string }) 
                             ))}
                         </ul>
                     </Card>
-
+                    </div>
+                    <div className="md:col-start-1 md:row-start-2">
                     <Card className="gap-2 p-4">
                         {selectedDay ? (
                             <>
                                 <p className="text-sm font-semibold">{formatDateLong(selectedDay.date)}</p>
-                                <StatusBadge tone={TONE[statusKey(selectedDay.status)] ?? 'neutral'} className="w-fit">
-                                    {t(`parent.status.${statusKey(selectedDay.status)}`)}
+                                <StatusBadge tone={TONE[dayKey(selectedDay.status, selectedDay.date, today)] ?? 'neutral'} className="w-fit">
+                                    {t(`parent.status.${dayKey(selectedDay.status, selectedDay.date, today)}`)}
                                 </StatusBadge>
                                 <TimesLine day={selectedDay} className="text-muted-foreground" />
+                                {selectedDay.lateMinutes ? (
+                                    <p className="flex items-center gap-1.5 text-sm font-semibold text-[color-mix(in_oklch,var(--warning),var(--foreground)_62%)]">
+                                        <Clock aria-hidden="true" className="size-4" />
+                                        {t('parent.late', { minutes: selectedDay.lateMinutes })}
+                                        {selectedDay.expectedStart && (
+                                            <span className="font-normal text-muted-foreground"> · {t('parent.classStart', { time: selectedDay.expectedStart })}</span>
+                                        )}
+                                    </p>
+                                ) : null}
                                 {(selectedDay.hasInPhoto || selectedDay.hasOutPhoto) && (
                                     <div className="grid grid-cols-2 gap-3 pt-1">
                                         {selectedDay.hasInPhoto && (
@@ -507,109 +566,29 @@ function AttendanceTab({ child, today }: { child: ParentChild; today: string }) 
                             <p className="text-sm text-muted-foreground">{t('parent.selectDay')}</p>
                         )}
                     </Card>
-                </>
+                    </div>
+                </div>
             )}
         </div>
     );
 }
 
-function ExcusesTab({ child }: { child: ParentChild }) {
+/** Xato ekrani: sabab, qayta urinish va (ulanmagan bo‘lsa) botga qaytish. */
+function ErrorScreen({ kind, onRetry }: { kind: 'notLinked' | 'openInTelegram' | 'failed'; onRetry: () => void }) {
     const { t } = useTranslation();
-    const [loaded, setLoaded] = useState<{ id: number; items?: ParentExcuse[]; error?: string } | null>(null);
-
-    useEffect(() => {
-        let active = true;
-        parentRequest<ParentExcuse[]>(`/children/${child.personId}/excuses`)
-            .then((result) => active && setLoaded({ id: child.personId, items: result }))
-            .catch((err: unknown) => active && setLoaded({ id: child.personId, error: err instanceof Error ? err.message : t('parent.failed') }));
-        return () => {
-            active = false;
-        };
-    }, [child.personId, t]);
-
-    const items = loaded?.id === child.personId ? (loaded.items ?? null) : null;
-    const error = loaded?.id === child.personId ? (loaded.error ?? '') : '';
-
-    const tone: Record<ParentExcuse['status'], StatusTone> = { PENDING: 'warning', ACTIVE: 'success', REJECTED: 'danger', CANCELLED: 'neutral' };
-
-    const accent: Record<ParentExcuse['status'], string> = {
-        PENDING: 'border-l-warning',
-        ACTIVE: 'border-l-success',
-        REJECTED: 'border-l-destructive',
-        CANCELLED: 'border-l-border',
-    };
-
-    if (error) return <p role="alert" className="text-sm text-destructive">{error}</p>;
-    if (!items) return <div className="h-32 animate-pulse rounded-2xl bg-muted/50" aria-busy="true" />;
-    if (items.length === 0) return <p className="rounded-2xl border border-dashed p-6 text-center text-sm text-muted-foreground">{t('parent.noExcuses')}</p>;
-
     return (
-        <ul className="list-none space-y-3">
-            {items.map((item) => (
-                <li key={item.id}>
-                    <Card className={cn('gap-2 border-l-4 p-4', accent[item.status])}>
-                        <div className="flex items-start justify-between gap-3">
-                            <p className="text-sm font-semibold tabular-nums">
-                                {formatDate(item.from)} — {formatDate(item.to)}
-                            </p>
-                            <StatusBadge tone={tone[item.status]} className="shrink-0">
-                                {t(`parent.excuseStatus.${item.status}`)}
-                            </StatusBadge>
-                        </div>
-                        <p className="text-sm text-muted-foreground">{t(`parent.reasons.${item.reason}`, { defaultValue: item.reason })}</p>
-                        {item.status === 'REJECTED' && item.rejectionReason && (
-                            <p className="text-sm text-destructive [overflow-wrap:anywhere]">{t('parent.rejectedReason', { text: item.rejectionReason })}</p>
-                        )}
-                    </Card>
-                </li>
-            ))}
-        </ul>
-    );
-}
-
-function SettingsTab({ me, onChange }: { me: ParentMe; onChange: (next: ParentMe) => void }) {
-    const { t } = useTranslation();
-    const [error, setError] = useState('');
-
-    async function save(body: Record<string, unknown>) {
-        setError('');
-        try {
-            const next = await parentRequest<ParentMe>('/me', { method: 'PATCH', body });
-            onChange(next);
-        } catch (err: unknown) {
-            setError(err instanceof Error ? err.message : t('parent.failed'));
-        }
-    }
-
-    const prefs = ['arrival', 'leave', 'absent', 'excuse', 'news'] as const;
-    return (
-        <div className="space-y-4">
-            <Card className="gap-3 p-4">
-                <p className="flex items-center gap-2 text-sm font-semibold">
-                    <Languages aria-hidden="true" className="size-4 text-primary" />
-                    {t('parent.language')}
-                </p>
-                <SelectField
-                    value={me.language}
-                    onValueChange={(value) => void save({ language: value })}
-                    options={LANGUAGES}
-                    aria-label={t('parent.language')}
-                />
-            </Card>
-            <Card className="gap-1 p-4">
-                <p className="mb-1 flex items-center gap-2 text-sm font-semibold">
-                    <Bell aria-hidden="true" className="size-4 text-primary" />
-                    {t('parent.notifications')}
-                </p>
-                {prefs.map((pref) => (
-                    <label key={pref} className="flex cursor-pointer items-center justify-between gap-3 py-2.5 text-sm">
-                        <span>{t(`parent.prefs.${pref}`)}</span>
-                        <Switch checked={me.preferences[pref]} onCheckedChange={(checked) => void save({ [pref]: checked })} />
-                    </label>
-                ))}
-            </Card>
-            {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
-        </div>
+        <main className="paper mx-auto grid min-h-svh w-full max-w-md place-items-center p-6 text-center text-foreground md:max-w-3xl lg:max-w-5xl">
+            <div className="space-y-4">
+                <TriangleAlert aria-hidden="true" className="mx-auto size-8 text-warning" />
+                <p className="text-sm leading-6 text-muted-foreground">{t(`parent.${kind}`)}</p>
+                <div className="flex flex-col gap-2">
+                    {kind === 'failed' && <Button onClick={onRetry}>{t('parent.retry')}</Button>}
+                    {kind === 'notLinked' && telegramApp()?.close && (
+                        <Button onClick={() => telegramApp()?.close?.()}>{t('parent.openBot')}</Button>
+                    )}
+                </div>
+            </div>
+        </main>
     );
 }
 
@@ -619,11 +598,19 @@ export function ParentApp() {
     const [me, setMe] = useState<ParentMe | null>(null);
     const [error, setError] = useState<{ status: number; message: string } | null>(null);
     const [childId, setChildId] = useState<number | null>(null);
-    const [tab, setTab] = useState<TabKey>('attendance');
+    // Botdagi xabar tugmasi `?tab=settings` bilan ochadi (obuna va to‘lov shu sahifada).
+    const [tab, setTab] = useState<TabKey>(() => (new URLSearchParams(window.location.search).get('tab') === 'settings' ? 'settings' : 'attendance'));
+    const [todayData, setTodayData] = useState<ParentToday | null>(null);
+    const [updatedAt, setUpdatedAt] = useState<Date | null>(null);
+    const [version, setVersion] = useState(0);
+    const [refreshing, setRefreshing] = useState(false);
+    const [attempt, setAttempt] = useState(0);
+    // Qo‘shish oqimi faqat bo‘sh holatdagi tugma orqali ochiladi; pastki menyu bosilganda bekor bo‘ladi.
+    const [startAdding, setStartAdding] = useState(false);
 
     const apply = useCallback((next: ParentMe) => {
         setMe(next);
-        setChildId((current) => current ?? next.children[0]?.personId ?? null);
+        setChildId((current) => (next.children.some((item) => item.personId === current) ? current : (next.children[0]?.personId ?? null)));
         if (next.language && i18n.resolvedLanguage !== next.language) void i18n.changeLanguage(next.language);
     }, []);
 
@@ -638,7 +625,11 @@ export function ParentApp() {
             }
             app.ready();
             app.expand?.();
-            document.documentElement.classList.toggle('dark', app.colorScheme === 'dark');
+            enterFullscreen(app);
+            const applyTheme = () => document.documentElement.classList.toggle('dark', app.colorScheme === 'dark');
+            applyTheme();
+            // Foydalanuvchi Telegram mavzusini o‘zgartirsa, ilova ham mos tushadi.
+            app.onEvent?.('themeChanged', applyTheme);
             try {
                 const result = await parentRequest<ParentMe>('/me');
                 if (active) apply(result);
@@ -649,22 +640,59 @@ export function ParentApp() {
         return () => {
             active = false;
         };
-    }, [apply]);
+    }, [apply, attempt]);
+
+    /** Bugungi holat (barcha farzandlar). */
+    const loadToday = useCallback(async () => {
+        try {
+            const result = await parentRequest<ParentToday>('/today');
+            setTodayData(result);
+            setUpdatedAt(new Date());
+        } catch {
+            // Vaqtinchalik xato: eski ma’lumot ko‘rinib turadi.
+        }
+    }, []);
+
+    const refresh = useCallback(async () => {
+        setRefreshing(true);
+        setVersion((value) => value + 1);
+        await loadToday();
+        setRefreshing(false);
+    }, [loadToday]);
+
+    // Ochilganda, har daqiqada (ekran ko‘rinib tursa) va ilovaga qaytganda yangilanadi.
+    useEffect(() => {
+        if (!me) return;
+        const run = () => {
+            if (document.visibilityState === 'visible') void loadToday();
+        };
+        run();
+        const timer = window.setInterval(run, 60_000);
+        document.addEventListener('visibilitychange', run);
+        return () => {
+            window.clearInterval(timer);
+            document.removeEventListener('visibilitychange', run);
+        };
+    }, [me, loadToday]);
 
     const child = me?.children.find((item) => item.personId === childId) ?? null;
 
     if (error) {
-        const key = error.status === 403 ? 'notLinked' : error.status === 0 && !telegramApp()?.initData ? 'openInTelegram' : 'failed';
+        const kind = error.status === 403 ? 'notLinked' : error.status === 0 && !telegramApp()?.initData ? 'openInTelegram' : 'failed';
         return (
-            <main className="paper mx-auto grid min-h-svh max-w-md place-items-center p-6 text-center text-foreground">
-                <p className="text-sm leading-6 text-muted-foreground">{t(`parent.${key}`)}</p>
-            </main>
+            <ErrorScreen
+                kind={kind}
+                onRetry={() => {
+                    setError(null);
+                    setAttempt((value) => value + 1);
+                }}
+            />
         );
     }
 
     if (!me) {
         return (
-            <main className="paper mx-auto min-h-svh max-w-md p-4" aria-busy="true">
+            <main className="paper mx-auto min-h-svh w-full max-w-md p-4 md:max-w-3xl lg:max-w-5xl" aria-busy="true">
                 <div className="h-40 animate-pulse rounded-2xl bg-muted/50" />
             </main>
         );
@@ -675,32 +703,46 @@ export function ParentApp() {
         { key: 'excuses', icon: FileText },
         { key: 'settings', icon: Settings },
     ];
+    const todayItem = todayData?.items.find((entry) => entry.personId === childId) ?? null;
 
     return (
         <div className="paper min-h-svh text-foreground">
             <div aria-hidden="true" className="fixed inset-x-0 top-0 z-20 h-0.5 bg-brand-gradient" />
-            <main className="mx-auto max-w-md space-y-4 px-4 pt-4 pb-28">
-                {me.children.length > 1 && <ChildPicker children={me.children} value={childId} onChange={setChildId} />}
-                {child && (tab === 'attendance' ? <Hero key={child.personId} child={child} today={me.today} /> : <ChildStrip child={child} />)}
+            <main className="mx-auto w-full max-w-md space-y-4 px-4 pb-28 md:max-w-3xl lg:max-w-5xl" style={{ paddingTop: 'calc(1rem + var(--tg-safe-area-inset-top, 0px) + var(--tg-content-safe-area-inset-top, 0px))' }}>
+                {(tab === 'attendance' || tab === 'excuses') && me.children.length > 1 && <ChildPicker children={me.children} value={childId} onChange={setChildId} today={todayData?.items ?? []} />}
+                {(tab === 'attendance' || tab === 'excuses') && me.children.length === 0 && (
+                    <NoChildren canAdd={Boolean(me.faceLink)} onAdd={() => { setStartAdding(true); setTab('settings'); }} />
+                )}
+                {child && tab === 'attendance' && <Hero key={child.personId} child={child} today={me.today} item={todayItem} />}
+                {tab === 'attendance' && (
+                    <div className="-mt-2 flex items-center justify-end gap-2 px-1 text-[11px] text-muted-foreground">
+                        {updatedAt && <span className="tabular-nums">{t('parent.updatedAt', { time: updatedAt.toLocaleTimeString('uz-UZ', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone: 'Asia/Tashkent' }) })}</span>}
+                        <Button type="button" variant="ghost" size="icon-sm" aria-label={t('parent.refresh')} disabled={refreshing} onClick={() => void refresh()}>
+                            <RefreshCw aria-hidden="true" className={cn('size-3.5', refreshing && 'animate-spin')} />
+                        </Button>
+                    </div>
+                )}
 
                 <div key={`${tab}:${child?.personId ?? ''}`} className="animate-in fade-in-0 slide-in-from-bottom-2 duration-300">
-                    {tab === 'attendance' && child && <AttendanceTab child={child} today={me.today} />}
-                    {tab === 'excuses' && child && <ExcusesTab child={child} />}
-                    {tab === 'settings' && <SettingsTab me={me} onChange={apply} />}
+                    {tab === 'attendance' && child && <AttendanceTab child={child} today={me.today} version={version} />}
+                    {tab === 'excuses' && child && <ExcusesTab child={child} today={me.today} />}
+                    {tab === 'settings' && <SettingsTab me={me} onChange={apply} startAdding={startAdding} />}
                 </div>
             </main>
 
-            <nav aria-label={t('parent.title')} className="fixed inset-x-0 bottom-0 z-20 border-t bg-card/90 pb-[env(safe-area-inset-bottom)] backdrop-blur">
-                <div className="mx-auto flex max-w-md items-stretch justify-around px-2 py-1.5">
+            <nav aria-label={t('parent.title')} className="fixed inset-x-0 bottom-0 z-20 border-t bg-card/90 pb-[calc(env(safe-area-inset-bottom)+var(--tg-safe-area-inset-bottom,0px))] backdrop-blur">
+                <div className="mx-auto flex w-full max-w-md items-stretch justify-around px-2 py-1.5 md:max-w-3xl lg:max-w-5xl">
                     {tabs.map(({ key, icon: Icon }) => {
                         const active = tab === key;
                         return (
-                            <button
+                            <Button
                                 key={key}
                                 type="button"
+                                variant="bare"
+                                size="auto"
                                 aria-current={active ? 'page' : undefined}
-                                onClick={() => setTab(key)}
-                                className="flex min-w-0 flex-1 flex-col items-center gap-1 rounded-xl px-2 py-1.5 text-[11px] font-semibold"
+                                onClick={() => { setStartAdding(false); setTab(key); }}
+                                className="min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-xl px-2 py-1.5 text-[11px] font-semibold"
                             >
                                 <span
                                     className={cn(
@@ -711,7 +753,7 @@ export function ParentApp() {
                                     <Icon aria-hidden="true" className="size-5" />
                                 </span>
                                 <span className={cn('max-w-full truncate', active ? 'text-foreground' : 'text-muted-foreground')}>{t(`parent.tabs.${key}`)}</span>
-                            </button>
+                            </Button>
                         );
                     })}
                 </div>

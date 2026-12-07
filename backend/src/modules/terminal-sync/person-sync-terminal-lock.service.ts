@@ -1,5 +1,5 @@
 /* eslint-disable @typescript-eslint/await-thenable */
-import { Injectable, Logger } from '@nestjs/common';
+import { Injectable, Logger, OnApplicationShutdown } from '@nestjs/common';
 import { InjectQueue } from '@nestjs/bullmq';
 import { Queue } from 'bullmq';
 import { randomUUID } from 'node:crypto';
@@ -36,8 +36,10 @@ export interface TerminalLockResult<T> {
 }
 
 @Injectable()
-export class PersonSyncTerminalLockService {
+export class PersonSyncTerminalLockService implements OnApplicationShutdown {
   private readonly logger = new Logger(PersonSyncTerminalLockService.name);
+  /** Hozir shu jarayon ushlab turgan qulflar (kalit → token): jarayon to‘xtaganda bo‘shatiladi. */
+  private readonly held = new Map<string, string>();
 
   constructor(
     @InjectQueue(PERSON_SYNC_QUEUE)
@@ -57,10 +59,13 @@ export class PersonSyncTerminalLockService {
     const acquired = await redis.set(key, token, 'PX', LOCK_TTL_MS, 'NX');
 
     if (acquired !== 'OK') {
-      this.logger.warn(`Terminal ${terminalId}: diagnostika lock band`);
+      // Band bo‘lishi odatiy holat (navbat qayta uriniladi): har safar WARN yozilmaydi.
+      this.logger.debug(`Terminal ${terminalId}: lock band`);
 
       return { acquired: false };
     }
+
+    this.held.set(key, token);
 
     let stopped = false;
     let lost = false;
@@ -129,6 +134,7 @@ export class PersonSyncTerminalLockService {
       };
     } finally {
       stopped = true;
+      this.held.delete(key);
 
       if (timer !== null) {
         clearTimeout(timer);
@@ -147,6 +153,33 @@ export class PersonSyncTerminalLockService {
           }`,
         );
       }
+    }
+  }
+
+  /**
+   * Jarayon qayta ishga tushganda (pm2 restart/reload) bajarilayotgan sinxronlash qulflari Redis'da
+   * TTL (2 daqiqa) tugaguncha qolib, navbatdagi vazifalar «TERMINAL_BUSY» bilan yiqilardi. To‘xtashda ularni bo‘shatamiz.
+   */
+  async onApplicationShutdown(): Promise<void> {
+    if (this.held.size === 0) return;
+
+    try {
+      const redis = (await this.queue.client) as unknown as Redis;
+
+      for (const [key, token] of this.held) {
+        await redis.eval(RELEASE_SCRIPT, 1, key, token);
+      }
+
+      this.logger.log(
+        `To‘xtash: ${this.held.size} ta terminal qulfi bo‘shatildi`,
+      );
+      this.held.clear();
+    } catch (error: unknown) {
+      this.logger.error(
+        `To‘xtashda qulflarni bo‘shatib bo‘lmadi: ${
+          error instanceof Error ? error.message : String(error)
+        }`,
+      );
     }
   }
 }

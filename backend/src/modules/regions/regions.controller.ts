@@ -5,6 +5,7 @@ import { Region } from './region.entity';
 import { CreateRegionDto } from './dto/create-region.dto';
 import { Roles } from '../auth/decorators/roles.decorator';
 import { UserRole } from '../users/enums/user-role.enum';
+import { Audit } from '../audit/audit.decorator';
 
 @Controller('regions')
 @Roles(UserRole.SUPER_ADMIN)
@@ -16,6 +17,7 @@ export class RegionsController {
     return this.regionsService.findAll();
   }
 
+  @Audit('region.create', 'region')
   @Post()
   create(@Body() dto: CreateRegionDto): Promise<Region> {
     return this.regionsService.create(dto);

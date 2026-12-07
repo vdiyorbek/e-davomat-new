@@ -15,6 +15,7 @@ import { School } from '../schools/school.entity';
 
 @Entity('users')
 @Index('UQ_users_login', ['login'], { unique: true })
+@Index('IDX_users_phone_key', ['phoneKey'])
 export class User {
   @PrimaryGeneratedColumn({
     type: 'int',
@@ -55,6 +56,14 @@ export class User {
     nullable: true,
   })
   photoUrl!: string | null;
+
+  /** Telefon raqami (+998…); Telegram botda xodimni aniqlash uchun. */
+  @Column({ type: 'varchar', length: 20, nullable: true })
+  phoneNumber!: string | null;
+
+  /** Raqamning oxirgi 9 raqami (qidiruv kaliti). */
+  @Column({ type: 'char', length: 9, nullable: true })
+  phoneKey!: string | null;
 
   @Column({
     type: 'varchar',

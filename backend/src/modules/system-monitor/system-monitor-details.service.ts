@@ -267,7 +267,7 @@ export class SystemMonitorDetailsService {
          FROM school_daily_stats st
          JOIN schools s ON s.id = st.schoolId
          JOIN districts d ON d.id = s.districtId
-        WHERE st.date >= DATE_SUB(CURDATE(), INTERVAL 1 DAY)
+        WHERE st.date >= DATE_SUB(DATE(DATE_ADD(UTC_TIMESTAMP(), INTERVAL 5 HOUR)), INTERVAL 1 DAY)
         GROUP BY s.id, s.name, d.name
        HAVING MAX(st.computedAt) < DATE_SUB(NOW(), INTERVAL 60 MINUTE)
         ORDER BY MAX(st.computedAt) ASC LIMIT 100`,

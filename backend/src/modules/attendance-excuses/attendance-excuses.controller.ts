@@ -27,12 +27,14 @@ import { UserRole } from '../users/enums/user-role.enum';
 
 import { AttendanceExcusesService } from './attendance-excuses.service';
 import { CreateAttendanceExcuseDto } from './dto/create-attendance-excuse.dto';
+import { Audit } from '../audit/audit.decorator';
 
 @Controller('attendance-excuses')
 @Roles(UserRole.SUPER_ADMIN, UserRole.SCHOOL_ADMIN)
 export class AttendanceExcusesController {
   constructor(private readonly excusesService: AttendanceExcusesService) {}
 
+  @Audit('excuse.create', 'excuse')
   @Post()
   @UseInterceptors(
     FileInterceptor('file', {
@@ -96,6 +98,7 @@ export class AttendanceExcusesController {
     });
   }
 
+  @Audit('excuse.cancel', 'excuse')
   @Patch(':id/cancel')
   @Header('Cache-Control', 'no-store')
   cancel(
@@ -112,6 +115,7 @@ export class AttendanceExcusesController {
     return this.excusesService.cancel(id, dto, actor);
   }
 
+  @Audit('excuse.approve', 'excuse')
   @Patch(':id/approve')
   @Header('Cache-Control', 'no-store')
   approve(
@@ -127,6 +131,7 @@ export class AttendanceExcusesController {
     return this.excusesService.approve(id, actor);
   }
 
+  @Audit('excuse.reject', 'excuse')
   @Patch(':id/reject')
   @Header('Cache-Control', 'no-store')
   reject(

@@ -11,7 +11,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { updateTerminal } from '@/lib/terminals-api';
-import type { Terminal, TerminalDirection, TerminalEventSource, TerminalProtocol } from '@/types/terminal';
+import type { Terminal, TerminalBrand, TerminalDirection, TerminalEventSource, TerminalProtocol } from '@/types/terminal';
 import { EventSourcePicker } from './EventSourcePicker';
 
 interface Props {
@@ -33,6 +33,9 @@ export function EditTerminalForm({ terminal, onSaved, onCancel }: Props) {
     const [password, setPassword] = useState('');
     const [isActive, setIsActive] = useState(terminal.isActive);
     const [eventSource, setEventSource] = useState<TerminalEventSource>(terminal.eventSource);
+    const [brand, setBrand] = useState<TerminalBrand>(terminal.brand ?? 'HIKVISION');
+    // FaceAI kamerasi loginsiz ishlaydi va faqat push yuboradi: bu maydonlar kerak emas.
+    const faceAi = brand === 'FACEAI';
     const [saving, setSaving] = useState(false);
     const [error, setError] = useState('');
 
@@ -41,7 +44,7 @@ export function EditTerminalForm({ terminal, onSaved, onCancel }: Props) {
         if (saving) return;
 
         const portNumber = Number(port);
-        if (name.trim().length < 2 || !host.trim() || !username.trim()) {
+        if (name.trim().length < 2 || !host.trim() || (!faceAi && !username.trim())) {
             setError(t('terminals.form.errors.required'));
             return;
         }
@@ -57,12 +60,11 @@ export function EditTerminalForm({ terminal, onSaved, onCancel }: Props) {
                 name: name.trim(),
                 direction,
                 protocol,
+                brand,
                 host: host.trim(),
                 port: portNumber,
-                username: username.trim(),
+                ...(faceAi ? {} : { username: username.trim(), eventSource, ...(password ? { password } : {}) }),
                 isActive,
-                eventSource,
-                ...(password ? { password } : {}),
             });
             onSaved();
         } catch (caught: unknown) {
@@ -109,7 +111,7 @@ export function EditTerminalForm({ terminal, onSaved, onCancel }: Props) {
                     </Field>
                 </div>
 
-                <div className="grid gap-4 sm:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)]">
+                <div className={faceAi ? 'grid gap-4 sm:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]' : 'grid gap-4 sm:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)]'}>
                     <Field htmlFor={`${id}-host`} label={t('terminals.form.host')} hint={t('terminals.form.hostHint')} required>
                         <Input
                             id={`${id}-host`}
@@ -123,6 +125,7 @@ export function EditTerminalForm({ terminal, onSaved, onCancel }: Props) {
                             required
                         />
                     </Field>
+                    {!faceAi && (
                     <Field htmlFor={`${id}-protocol`} label={t('terminals.form.protocol')}>
                         <SelectField
                             id={`${id}-protocol`}
@@ -134,6 +137,7 @@ export function EditTerminalForm({ terminal, onSaved, onCancel }: Props) {
                             ]}
                         />
                     </Field>
+                    )}
                     <Field htmlFor={`${id}-port`} label={t('terminals.form.port')} required>
                         <Input
                             id={`${id}-port`}
@@ -149,6 +153,25 @@ export function EditTerminalForm({ terminal, onSaved, onCancel }: Props) {
                     </Field>
                 </div>
 
+                <Field htmlFor={`${id}-brand`} label={t('terminals.brand.label')} hint={brand === 'FACEAI' ? t('terminals.brand.faceaiHint') : undefined}>
+                    <SelectField
+                        id={`${id}-brand`}
+                        value={brand}
+                        onValueChange={(value) => {
+                            const next = value === 'FACEAI' ? 'FACEAI' : 'HIKVISION';
+                            setBrand(next);
+                            // Standart portlar: FaceAI HTTP API — 8200, Hikvision — 80.
+                            if (next === 'FACEAI' && port === '80') setPort('8200');
+                            if (next === 'HIKVISION' && port === '8200') setPort('80');
+                        }}
+                        options={[
+                            { value: 'HIKVISION', label: t('terminals.brand.HIKVISION') },
+                            { value: 'FACEAI', label: t('terminals.brand.FACEAI') },
+                        ]}
+                    />
+                </Field>
+
+                {!faceAi && (
                 <div className="grid gap-4 sm:grid-cols-2">
                     <Field htmlFor={`${id}-username`} label={t('terminals.form.username')} required>
                         <Input
@@ -175,9 +198,10 @@ export function EditTerminalForm({ terminal, onSaved, onCancel }: Props) {
                         />
                     </Field>
                 </div>
+                )}
 
-                <EventSourcePicker value={eventSource} onChange={setEventSource} />
-                {eventSource !== terminal.eventSource && (
+                {!faceAi && <EventSourcePicker value={eventSource} onChange={setEventSource} />}
+                {!faceAi && eventSource !== terminal.eventSource && (
                     <p role="status" className="rounded-lg bg-warning/10 px-3 py-2 text-xs">
                         {eventSource === 'POLLING' ? t('terminals.eventSource.switchToPolling') : t('terminals.eventSource.switchToPush')}
                     </p>

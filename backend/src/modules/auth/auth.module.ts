@@ -14,6 +14,10 @@ import { APP_GUARD } from '@nestjs/core';
 import { RolesGuard } from './guards/roles.guard';
 import { AuthSession } from './auth-session.entity';
 import { AuthOriginGuard } from './guards/auth-origin.guard';
+import { TelegramApiService } from '../parent-notify/telegram-api.service';
+import { SessionsService } from './sessions.service';
+import { TelegramLinkController } from './telegram-link.controller';
+import { TelegramLinkService } from './telegram-link.service';
 
 @Module({
   imports: [
@@ -56,9 +60,12 @@ import { AuthOriginGuard } from './guards/auth-origin.guard';
       },
     }),
   ],
-  controllers: [AuthController, MeController],
+  controllers: [AuthController, MeController, TelegramLinkController],
   providers: [
     AuthService,
+    TelegramLinkService,
+    SessionsService,
+    TelegramApiService,
     ThrottlerGuard,
     JwtAuthGuard,
     RolesGuard,
@@ -66,6 +73,6 @@ import { AuthOriginGuard } from './guards/auth-origin.guard';
     { provide: APP_GUARD, useExisting: RolesGuard },
     AuthOriginGuard,
   ],
-  exports: [JwtModule, JwtAuthGuard],
+  exports: [JwtModule, JwtAuthGuard, TelegramLinkService, SessionsService],
 })
 export class AuthModule {}

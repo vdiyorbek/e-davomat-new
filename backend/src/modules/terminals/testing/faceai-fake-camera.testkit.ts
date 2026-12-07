@@ -1,0 +1,451 @@
+import { createServer } from 'node:http';
+import type { AddressInfo } from 'node:net';
+
+import type { Terminal } from '../terminal.entity';
+
+export interface FakePerson {
+  faceId: string;
+  username: string;
+  /** `/person/add2` bilan yozilganda: jins (1 — erkak, 2 — ayol). */
+  sex?: number;
+  /** `/person/add2` bilan yozilganda: kamera olgan rasm (JPEG). */
+  photo?: Buffer;
+}
+
+/** Kameradagi kirish-chiqish yozuvi (`datetime` — kameraning mahalliy vaqti). */
+export interface FakeRecord {
+  id: number;
+  faceId: string;
+  /** `YYYY-MM-DD hh:mm:ss`, vaqt zonasisiz. */
+  datetime: string;
+  recg_type?: number;
+  username?: string;
+}
+
+/**
+ * Sinov uchun JPEG o‘xshash bayt qatori: JPEG boshi (`FF D8 FF`), bir xil to‘ldiruvchi va oxiri (`FF D9`).
+ * To‘ldiruvchi `FF D9` hosil qilmaydi, shuning uchun «oxiri» aniq.
+ */
+export function makeFakeJpeg(size = 2048): Buffer {
+  const body = Buffer.alloc(Math.max(size - 6, 0), 0x11);
+  return Buffer.concat([
+    Buffer.from([0xff, 0xd8, 0xff, 0xe0]),
+    body,
+    Buffer.from([0xff, 0xd9]),
+  ]);
+}
+
+export interface FakeCameraOptions {
+  /** `index` sahifa raqami emas, siljish (offset) sifatida ishlaydi. */
+  offsetMode?: boolean;
+  /** `/person/delete/part` ni rad etadi (`result: 0`). */
+  rejectPartDelete?: boolean;
+  /** `/person/record/query/time` javobidagi yozuvlar (vaqt bo‘yicha o‘sish tartibida bo‘lishi shart emas). */
+  records?: FakeRecord[];
+  /** `result` ga jami o‘rniga muvaffaqiyat kodini (1) yozadi: ba’zi proshivkalarda shunday bo‘lishi mumkin. */
+  recordsResultIsOne?: boolean;
+  /** `/person/record/query/time` ni rad etadi (`success: false`). */
+  rejectRecords?: boolean;
+  /** Kamera soatining haqiqiy vaqtdan farqi (ms); musbat — kamera oldinda. `/device/time/config` uni o‘zgartiradi. */
+  clockOffsetMs?: number;
+  /** `/device/time/get` qiymatining birligi: hujjat misolidagidek soniya (standart) yoki millisekund. */
+  clockUnit?: 'seconds' | 'milliseconds';
+  /** `/device/time/get` doim shuncha ms qo‘shib qaytaradi (get/set formatlari mos kelmaydigan proshivka). */
+  clockGetBiasMs?: number;
+  /** `/device/time/config` ni rad etadi (`success: false`). */
+  rejectClockSet?: boolean;
+  /** `/device/time/config` ga «ok» deydi, lekin soatni o‘zgartirmaydi. */
+  ignoreClockSet?: boolean;
+  /** `/device/time/get` ni rad etadi (`success: false`). */
+  rejectClockGet?: boolean;
+  /** Shu yo‘llarga `success: false` bilan javob beradi (sozlash so‘rovlari). */
+  rejectPaths?: string[];
+  /** `/linmu/setup` ga yozishga «ok» deydi, lekin hech narsani o‘zgartirmaydi. */
+  ignoreSetupWrite?: boolean;
+  /** `GET /cgi-bin/snapshot.cgi` javobi (JPEG). `null` — kamera kadr bermaydi (404). Standart: `makeFakeJpeg()`. */
+  snapshot?: Buffer | null;
+  /** Kadr `Content-Length`siz, bo‘laklab (chunked) yuboriladi. */
+  snapshotChunked?: boolean;
+  /** Barcha `/person/add2` so‘rovlariga shu `result` kodi bilan javob beradi (hujjat: 8 — tahlil qilinmadi, 9 — bazaga qo‘shilmadi). */
+  rejectAdd?: 8 | 9;
+  /** Faqat shu faceId'lar (kameradagi ko‘rinishi, `P…`) uchun `/person/add2` `result: 9` qaytaradi. */
+  rejectAddFaceIds?: string[];
+  /** Kamerada allaqachon bor faceId'ni qayta qo‘shishni rad etadi (`result: 9`): takroriy ID'ni qabul qilmaydigan proshivka. */
+  rejectDuplicateAdd?: boolean;
+  /** Har bir `/person/add2` javobidan oldin shuncha ms kutadi (sekin kamera). */
+  addDelayMs?: number;
+}
+
+/** Kameradagi sozlamalar (hujjat 3.11 misolidagi boshlang‘ich qiymatlar). */
+export interface FakeConfig {
+  uploadType: number | null;
+  interval: number | null;
+  serverUrl: string | null;
+  heartbeat: { url: string; second: number | null } | null;
+  setup: {
+    alarm_out: Array<{
+      sensor_out: number;
+      voice_out: number;
+      voice_index: number;
+    }>;
+    livedetect: number;
+    showface: number;
+    checktemp: number;
+    checkmask: number;
+    checkhat: number;
+    frthreshold: number;
+    faceMaxTemp: number;
+  };
+}
+
+export interface FakeCamera {
+  terminal: Terminal;
+  persons: Map<string, FakePerson>;
+  /** Kameradagi yozuvlar (testda o‘zgartirsa bo‘ladi). */
+  records: FakeRecord[];
+  /** Kamera soati: haqiqiy vaqtdan farq (ms). */
+  clock: { offsetMs: number };
+  /** Kameradagi sozlamalar (testda tekshiriladi). */
+  config: FakeConfig;
+  /** Kelgan so‘rovlar (ketma-ketlikda). */
+  calls: Array<{
+    path: string;
+    form: Record<string, string>;
+    /** Kelgan tana (dekodlanmagan). */
+    raw: string;
+  }>;
+  close: () => Promise<void>;
+}
+
+/**
+ * Sinov uchun soxta FaceAI kamerasi: shaxslar xotirada, kamera hujjatidagi javob shakllari
+ * (`data[].faceId`, `result` — jami, `delete/part` — har bir ID natijasi bilan).
+ */
+export async function startFakeCamera(
+  initial: FakePerson[],
+  options: FakeCameraOptions = {},
+): Promise<FakeCamera> {
+  const persons = new Map(initial.map((person) => [person.faceId, person]));
+  const calls: FakeCamera['calls'] = [];
+  const records: FakeRecord[] = [...(options.records ?? [])];
+  const clock = { offsetMs: options.clockOffsetMs ?? 0 };
+  const config: FakeConfig = {
+    uploadType: null,
+    interval: null,
+    serverUrl: null,
+    heartbeat: null,
+    setup: {
+      // Hujjat 3.11 misoli: 4 ta rol (begona, oq ro‘yxat, qora ro‘yxat, VIP) + qolgan bo‘sh elementlar.
+      alarm_out: [
+        { sensor_out: 0, voice_out: 1, voice_index: 1 },
+        { sensor_out: 0, voice_out: 1, voice_index: 0 },
+        { sensor_out: 0, voice_out: 1, voice_index: 1 },
+        { sensor_out: 1, voice_out: 1, voice_index: 0 },
+        ...Array.from({ length: 12 }, () => ({
+          sensor_out: 0,
+          voice_out: 0,
+          voice_index: 0,
+        })),
+      ],
+      livedetect: 2,
+      showface: 2,
+      checktemp: 0,
+      checkmask: 2,
+      checkhat: 2,
+      frthreshold: 50,
+      faceMaxTemp: 0,
+    },
+  };
+
+  const server = createServer((req, res) => {
+    const chunks: Buffer[] = [];
+    req.on('data', (chunk: Buffer) => chunks.push(chunk));
+    req.on('end', () => {
+      const path = req.url ?? '';
+      const raw = Buffer.concat(chunks).toString('utf8');
+      const form = Object.fromEntries(new URLSearchParams(raw));
+      calls.push({ path, form, raw });
+
+      const reply = (payload: Record<string, unknown>) => {
+        res.setHeader('Content-Type', 'application/json');
+        res.end(JSON.stringify(payload));
+      };
+      const ok = { result: 1, success: true, msg: 'ok' };
+
+      if (options.rejectPaths?.includes(path)) {
+        return reply({ result: 0, success: false, msg: `rejected ${path}` });
+      }
+
+      switch (path) {
+        case '/device/info/mac':
+          return reply({
+            ...ok,
+            data: { NET_MAC: '00:1F:AA:00:11:22' },
+            mac: '00:1f:aa:00:11:22',
+          });
+        case '/cgi-bin/snapshot.cgi': {
+          const image =
+            options.snapshot === undefined ? makeFakeJpeg() : options.snapshot;
+          if (image === null) {
+            res.statusCode = 404;
+            res.setHeader('Content-Type', 'text/plain');
+            return res.end('Not Found');
+          }
+          res.setHeader('Content-Type', 'image/jpeg');
+          if (options.snapshotChunked) {
+            const half = Math.floor(image.length / 2);
+            res.write(image.subarray(0, half));
+            res.write(image.subarray(half));
+            return res.end();
+          }
+          return res.end(image);
+        }
+        case '/person/totalCount':
+          return reply({ ...ok, data: String(persons.size) });
+        case '/person/query/part': {
+          const index = Number(form.index);
+          const count = Number(form.count);
+          if (!(index >= 0) || !(count > 0) || count > 50) {
+            return reply({ result: 0, success: false, msg: 'bad params' });
+          }
+          const start = options.offsetMode ? index : index * count;
+          return reply({
+            data: [...persons.values()]
+              .slice(start, start + count)
+              .map((person) => ({
+                faceId: person.faceId,
+                username: person.username,
+                valid_time_type: 0,
+                state: 1,
+              })),
+            result: persons.size,
+            success: true,
+          });
+        }
+        case '/person/record/query/time': {
+          if (options.rejectRecords) {
+            return reply({ result: 0, success: false, msg: 'no access' });
+          }
+          const time = /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/;
+          const index = Number(form.page_index);
+          const size = Number(form.page_size);
+          if (
+            !time.test(form.start_time ?? '') ||
+            !time.test(form.end_time ?? '') ||
+            !(index >= 0) ||
+            !(size > 0) ||
+            size > 100
+          ) {
+            return reply({ result: 0, success: false, msg: 'bad params' });
+          }
+          const inRange = records
+            .filter(
+              (record) =>
+                record.datetime >= form.start_time &&
+                record.datetime <= form.end_time,
+            )
+            .sort((a, b) => a.id - b.id);
+          const start = options.offsetMode ? index : index * size;
+          return reply({
+            data: inRange.slice(start, start + size).map((record) => ({
+              id: record.id,
+              faceId: record.faceId,
+              datetime: record.datetime,
+              recg_type: record.recg_type ?? 1,
+              username: record.username ?? 'Test',
+            })),
+            result: options.recordsResultIsOne ? 1 : inRange.length,
+            success: true,
+          });
+        }
+        case '/device/time/get': {
+          if (options.rejectClockGet) {
+            return reply({ result: 0, success: false, msg: 'no time' });
+          }
+          const now =
+            Date.now() + clock.offsetMs + (options.clockGetBiasMs ?? 0);
+          return reply({
+            ...ok,
+            data:
+              options.clockUnit === 'milliseconds'
+                ? String(now)
+                : String(Math.floor(now / 1000)),
+            mac: '00:1f:aa:00:11:22',
+          });
+        }
+        case '/device/time/config': {
+          if (options.rejectClockSet) {
+            return reply({ result: 0, success: false, msg: 'time set failed' });
+          }
+          // Hujjat: `dateTime` — millisekundli unix vaqt matni (13 xona).
+          if (!/^\d{13}$/.test(form.dateTime ?? '')) {
+            return reply({ result: 0, success: false, msg: 'bad dateTime' });
+          }
+          if (!options.ignoreClockSet) {
+            clock.offsetMs = Number(form.dateTime) - Date.now();
+          }
+          return reply({ ...ok, mac: '00:1f:aa:00:11:22' });
+        }
+        case '/linmu/setup': {
+          // Tanasiz so‘rov — joriy sozlamalar (javobda success/result yo‘q); tana bo‘lsa — yozish (`result: 0, success: true`).
+          if (raw.trim() === '') return reply({ ...config.setup });
+          let body: Partial<FakeConfig['setup']>;
+          try {
+            body = JSON.parse(raw) as Partial<FakeConfig['setup']>;
+          } catch {
+            return reply({ result: 1, success: false, msg: 'bad json' });
+          }
+          if (
+            body.alarm_out !== undefined &&
+            (!Array.isArray(body.alarm_out) || body.alarm_out.length > 16)
+          ) {
+            return reply({ result: 1, success: false, msg: 'bad alarm_out' });
+          }
+          if (!options.ignoreSetupWrite) {
+            const { alarm_out: alarm, ...rest } = body;
+            Object.assign(config.setup, rest);
+            if (alarm) {
+              alarm.forEach((entry, index) => {
+                config.setup.alarm_out[index] = entry;
+              });
+            }
+          }
+          return reply({
+            result: 0,
+            success: true,
+            msg: 'ok',
+            mac: '00:1f:aa:00:11:22',
+          });
+        }
+        case '/linmu/server/uploadType': {
+          if (form.type !== '0' && form.type !== '2') {
+            return reply({ result: 0, success: false, msg: 'bad type' });
+          }
+          config.uploadType = Number(form.type);
+          return reply(ok);
+        }
+        case '/face/recg/interval': {
+          if (!/^\d+$/.test(form.interval ?? '')) {
+            return reply({ result: 0, success: false, msg: 'bad interval' });
+          }
+          config.interval = Number(form.interval);
+          return reply(ok);
+        }
+        case '/linmu/server/url': {
+          if (!form.url) {
+            return reply({ result: 0, success: false, msg: 'no url' });
+          }
+          config.serverUrl = form.url;
+          return reply(ok);
+        }
+        case '/device/heartBeat': {
+          if (form.url === undefined) {
+            return reply({ result: 0, success: false, msg: 'no url' });
+          }
+          config.heartbeat = form.url
+            ? {
+                url: form.url,
+                second: form.second ? Number(form.second) : null,
+              }
+            : null;
+          return reply(ok);
+        }
+        case '/person/add2': {
+          const answer = () => {
+            // Hujjat 1.1: tana xom JSON (sarlavha x-www-form-urlencoded bo‘lsa ham).
+            let body: Record<string, unknown>;
+            try {
+              body = JSON.parse(raw) as Record<string, unknown>;
+            } catch {
+              return reply({ result: 8, success: false, msg: 'parse failed' });
+            }
+            const faceId = typeof body.faceId === 'string' ? body.faceId : '';
+            const username =
+              typeof body.username === 'string' ? body.username : '';
+            if (!faceId || !username) {
+              return reply({ result: 8, success: false, msg: 'no id/name' });
+            }
+            if (options.rejectAdd) {
+              return reply({
+                result: options.rejectAdd,
+                success: false,
+                msg: 'rejected',
+              });
+            }
+            const picture =
+              typeof body.picture === 'string'
+                ? Buffer.from(body.picture, 'base64')
+                : Buffer.alloc(0);
+            const isJpeg =
+              picture.length > 4 &&
+              picture[0] === 0xff &&
+              picture[1] === 0xd8 &&
+              picture[picture.length - 2] === 0xff &&
+              picture[picture.length - 1] === 0xd9;
+            // Kamera `username` maydoni 32 bayt (hujjat), rasm — JPEG bo‘lishi shart.
+            if (
+              !isJpeg ||
+              Buffer.byteLength(username, 'utf8') > 32 ||
+              options.rejectAddFaceIds?.includes(faceId) ||
+              (options.rejectDuplicateAdd && persons.has(faceId))
+            ) {
+              return reply({ result: 9, success: false, msg: 'not added' });
+            }
+            persons.set(faceId, {
+              faceId,
+              username,
+              sex: Number(body.sex),
+              photo: picture,
+            });
+            return reply(ok);
+          };
+          if (options.addDelayMs) {
+            setTimeout(answer, options.addDelayMs);
+            return;
+          }
+          return answer();
+        }
+        case '/person/delete':
+          persons.delete(form.faceId);
+          return reply(ok);
+        case '/person/delete/part': {
+          if (options.rejectPartDelete) {
+            return reply({ result: 0, success: false, msg: 'unsupported' });
+          }
+          const list = JSON.parse(form.faceIdList) as Array<{ faceId: string }>;
+          return reply({
+            ...ok,
+            data: list.map(({ faceId }) => {
+              persons.delete(faceId);
+              return { faceId, msg: 'deleted', success: true };
+            }),
+          });
+        }
+        case '/person/delete/all':
+          persons.clear();
+          return reply(ok);
+        default:
+          return reply({ result: 0, success: false, msg: `unknown ${path}` });
+      }
+    });
+  });
+
+  await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+
+  return {
+    terminal: {
+      id: 7,
+      name: 'Test kamera',
+      schoolId: 3,
+      protocol: 'HTTP',
+      host: '127.0.0.1',
+      port: (server.address() as AddressInfo).port,
+    } as Terminal,
+    persons,
+    records,
+    clock,
+    config,
+    calls,
+    close: () => new Promise<void>((resolve) => server.close(() => resolve())),
+  };
+}

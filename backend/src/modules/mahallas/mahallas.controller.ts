@@ -17,11 +17,13 @@ import { MahallasService } from './mahallas.service';
 import type { MahallaAccess } from './mahallas.service';
 import { CreateMahallaDto } from './dto/create-mahalla.dto';
 import { ListMahallasDto } from './dto/list-mahallas.dto';
+import { Audit } from '../audit/audit.decorator';
 
 @Controller('mahallas')
 export class MahallasController {
   constructor(private readonly mahallasService: MahallasService) {}
 
+  @Audit('mahalla.create', 'mahalla')
   @Post()
   @Roles(UserRole.SUPER_ADMIN, UserRole.REGION_ADMIN, UserRole.DISTRICT_ADMIN)
   create(@Body() dto: CreateMahallaDto, @Req() request: AuthenticatedRequest) {

@@ -5,7 +5,7 @@ import axios from 'axios';
 import { isISO8601 } from 'class-validator';
 
 import { Terminal } from './terminal.entity';
-import { createDigestAuthorization } from './helpers/digest-auth';
+import { digestRequest } from './helpers/digest-auth';
 
 import type {
   HikvisionEvent,
@@ -235,25 +235,13 @@ export class HikvisionEventsService {
           validateStatus: () => true,
         });
 
-      let response = await request();
-
-      if (response.status === 401) {
-        const challenge: unknown = response.headers['www-authenticate'];
-
-        if (typeof challenge !== 'string') {
-          throw new Error('Terminal Digest ma’lumotini qaytarmadi');
-        }
-
-        const authorization = createDigestAuthorization(
-          challenge,
-          terminal.username,
-          password,
-          'POST',
-          path,
-        );
-
-        response = await request(authorization);
-      }
+      const response = await digestRequest(
+        terminal,
+        password,
+        'POST',
+        path,
+        request,
+      );
 
       if (response.status === 401 || response.status === 403) {
         throw new Error(

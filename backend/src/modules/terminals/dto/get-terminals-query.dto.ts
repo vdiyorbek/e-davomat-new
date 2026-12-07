@@ -80,4 +80,14 @@ export class GetTerminalsQueryDto {
   @IsOptional()
   @IsEnum(['DELAYED'])
   syncStatus?: 'DELAYED';
+
+  /** Tekshirish talab qilinadigan terminallar (offline, noma'lum, kechikkan, push kelmagan). */
+  @IsOptional()
+  @IsEnum(['PROBLEM'])
+  attention?: 'PROBLEM';
+
+  /** Saralash: yangilari avval (standart) yoki maktab nomi bo‘yicha. */
+  @IsOptional()
+  @IsEnum(['NEWEST', 'SCHOOL'])
+  sort?: 'NEWEST' | 'SCHOOL';
 }

@@ -13,6 +13,7 @@ import { EventActivityRecorder } from '../event-activity/event-activity.recorder
 import { AttendanceEventsService } from '../attendance-events/attendance-events.service';
 import { DailyAttendanceService } from '../daily-attendance/daily-attendance.service';
 import { tashkentDate } from '../hikvision-push/hikvision-push.types';
+import { TerminalBrand } from '../terminals/enums/terminal-brand.enum';
 import { Terminal } from '../terminals/terminal.entity';
 
 const MAX_DAYS = 31;
@@ -101,6 +102,11 @@ export class EventBackfillService {
     }
     if (!terminal.isActive) {
       throw new BadRequestException('Terminal o‘chirilgan');
+    }
+    if (terminal.brand === TerminalBrand.FACEAI) {
+      throw new BadRequestException(
+        'Bu amal faqat Hikvision terminallari uchun',
+      );
     }
 
     const redis = this.redisService.getClient();

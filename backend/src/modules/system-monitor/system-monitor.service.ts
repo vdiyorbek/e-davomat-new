@@ -1,4 +1,7 @@
+import { existsSync } from 'node:fs';
 import { statfs } from 'node:fs/promises';
+import { cpus, freemem, loadavg, totalmem } from 'node:os';
+import { join } from 'node:path';
 
 import { InjectQueue } from '@nestjs/bullmq';
 import { Injectable } from '@nestjs/common';
@@ -23,6 +26,7 @@ import type {
   CheckKey,
   CheckResult,
   CheckStatus,
+  HealthIncident,
   HealthSnapshot,
 } from './system-monitor.types';
 import { worst } from './system-monitor.types';
@@ -44,6 +48,10 @@ function minutesSince(value: Date | string | null, now: Date): number | null {
 @Injectable()
 export class SystemMonitorService {
   private latest: HealthSnapshot | null = null;
+  /** Holat o‘zgarishlari (xotirada, so‘nggi 100 ta; qayta ishga tushganda tozalanadi). */
+  private readonly incidents: HealthIncident[] = [];
+  /** Har tekshiruv uchun so‘nggi 60 ta holat (≈ 1 soat) — tendentsiya chizig‘i uchun. */
+  private readonly trend = new Map<CheckKey, CheckStatus[]>();
   private readonly since = new Map<
     CheckKey,
     { status: CheckStatus; at: Date }
@@ -82,16 +90,32 @@ export class SystemMonitorService {
       this.guard('terminals', () => this.terminals(now)),
       this.guard('telegram', () => this.telegramCheck()),
       this.guard('process', () => Promise.resolve(this.processCheck())),
+      this.guard('server', () => Promise.resolve(this.serverCheck())),
+      this.guard('face', () => this.faceCheck()),
     ]);
 
     const checks = results.map((result) => {
       const previous = this.since.get(result.key);
       if (!previous || previous.status !== result.status) {
         this.since.set(result.key, { status: result.status, at: now });
+        if (previous) {
+          this.incidents.unshift({
+            key: result.key,
+            from: previous.status,
+            to: result.status,
+            at: now.toISOString(),
+          });
+          this.incidents.length = Math.min(this.incidents.length, 100);
+        }
       }
+      const line = this.trend.get(result.key) ?? [];
+      line.push(result.status);
+      if (line.length > 60) line.shift();
+      this.trend.set(result.key, line);
       return {
         ...result,
         since: (this.since.get(result.key)?.at ?? now).toISOString(),
+        trend: [...(this.trend.get(result.key) ?? [])],
       };
     });
 
@@ -101,6 +125,11 @@ export class SystemMonitorService {
       checks,
     };
     return this.latest;
+  }
+
+  /** Oxirgi holat o‘zgarishlari (yangisi birinchi). */
+  recentIncidents(limit = 50): HealthIncident[] {
+    return this.incidents.slice(0, Math.min(Math.max(limit, 1), 100));
   }
 
   /** Ochiq `/health` uchun: faqat baza va Redis. */
@@ -225,7 +254,7 @@ export class SystemMonitorService {
   private async stats(now: Date): Promise<CheckResult> {
     const [row]: { lastAt: Date | null }[] = await this.dataSource.query(
       `SELECT MAX(computedAt) AS lastAt FROM school_daily_stats
-        WHERE date >= DATE_SUB(CURDATE(), INTERVAL 1 DAY)`,
+        WHERE date >= DATE_SUB(DATE(DATE_ADD(UTC_TIMESTAMP(), INTERVAL 5 HOUR)), INTERVAL 1 DAY)`,
     );
     const age = minutesSince(row?.lastAt ?? null, now);
     const working = isWorkTime(now, 7, 21);
@@ -376,6 +405,45 @@ export class SystemMonitorService {
         rssMb,
         heapMb: Math.round(memory.heapUsed / MB),
       },
+    };
+  }
+
+  /** Server yuklamasi (bitta yadroga) va bo‘sh xotira. */
+  private serverCheck(): CheckResult {
+    const cores = Math.max(cpus().length, 1);
+    const load = Math.round((100 * loadavg()[0]) / cores);
+    const freePercent = Math.round((100 * freemem()) / Math.max(totalmem(), 1));
+    return {
+      key: 'server',
+      status: worst([byHigh(load, 100, 200), byLow(freePercent, 15, 7)]),
+      metrics: {
+        load,
+        cores,
+        freePercent,
+        totalGb: Math.round((totalmem() / (1024 * MB)) * 10) / 10,
+      },
+    };
+  }
+
+  /** Yuz tanish: model fayli bormi va oxirgi 24 soatdagi xatolar. */
+  private async faceCheck(): Promise<CheckResult> {
+    const dir =
+      process.env.FACE_MODELS_DIR ||
+      join(process.cwd(), 'assets', 'face-models');
+    const model = existsSync(join(dir, 'w600k_r50.onnx'));
+    const [row]: { total: string; errors: string }[] =
+      await this.dataSource.query(
+        `SELECT COUNT(*) AS total, SUM(outcome = 'ERROR') AS errors
+           FROM face_link_attempts WHERE createdAt >= DATE_SUB(NOW(), INTERVAL 24 HOUR)`,
+      );
+    const attempts = Number(row?.total ?? 0);
+    const errors = Number(row?.errors ?? 0);
+    const state = !model ? 'noModel' : errors >= 5 ? 'errors' : 'ok';
+    return {
+      key: 'face',
+      // Model yo‘q — funksiya ixtiyoriy, shuning uchun ogohlantirish emas.
+      status: state === 'errors' ? 'warn' : 'ok',
+      metrics: { state, attempts, errors },
     };
   }
 }

@@ -1,12 +1,21 @@
-import { Logger, HttpException, OnApplicationBootstrap } from '@nestjs/common';
+import {
+  Logger,
+  HttpException,
+  OnApplicationBootstrap,
+  OnModuleDestroy,
+} from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import { SettingsService } from '../system-settings/settings.service';
 import { OnWorkerEvent, Processor, WorkerHost } from '@nestjs/bullmq';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { PersonSyncTerminalLockService } from './person-sync-terminal-lock.service';
 import { Terminal } from '../terminals/terminal.entity';
 import { PersonSyncService } from '../terminals/person-sync.service';
-import { Job, UnrecoverableError } from 'bullmq';
+import { FaceAiSyncService } from '../terminals/faceai-sync.service';
+import { FaceAiWrongPortError } from '../terminals/faceai.http';
+import { TerminalBrand } from '../terminals/enums/terminal-brand.enum';
+import { DelayedError, Job, UnrecoverableError } from 'bullmq';
 import type { AuthenticatedUser } from '../auth/interfaces/authenticated-request.interface';
 import { User } from '../users/user.entity';
 import { PersonSyncHistoryService } from './person-sync-history.service';
@@ -22,6 +31,19 @@ import {
   TerminalPersonSyncCheck,
   TerminalPersonSyncCheckStatus,
 } from './terminal-person-sync-check.entity';
+/** Kamera JSON API o‘rniga ikkilik oqim yubordi: terminalda port noto‘g‘ri (tarixda va ro‘yxatda shu kod ko‘rinadi). */
+export const WRONG_PORT_ERROR_CODE = 'CAMERA_WRONG_PORT';
+/** Terminal band bo‘lsa vazifa shuncha kutib qayta uriniladi (urinish hisoblanmaydi). */
+const BUSY_DELAY_MS = 15_000;
+/** Ko‘pi bilan shuncha marta (≈10 daqiqa); undan keyin haqiqiy xato. */
+const MAX_BUSY_RETRIES = 40;
+
+class TerminalBusyError extends Error {
+  constructor() {
+    super('TERMINAL_BUSY');
+  }
+}
+
 const DEFAULT_CONCURRENCY = 3;
 const MAX_CONCURRENCY = 20;
 interface PersonSyncQueueJob {
@@ -30,6 +52,8 @@ interface PersonSyncQueueJob {
   requestedByUserId?: number;
   historyItemId?: string;
   clearRunId?: string;
+  /** Terminal band bo‘lgani uchun necha marta kechiktirilgan. */
+  busyRetries?: number;
 }
 
 interface CheckRecordInput {
@@ -49,12 +73,15 @@ interface CheckRecordInput {
 })
 export class PersonSyncProcessor
   extends WorkerHost
-  implements OnApplicationBootstrap
+  implements OnApplicationBootstrap, OnModuleDestroy
 {
+  private concurrencyTimer: NodeJS.Timeout | null = null;
   private readonly logger = new Logger(PersonSyncProcessor.name);
 
   constructor(
     private readonly personSyncService: PersonSyncService,
+
+    private readonly faceAiSync: FaceAiSyncService,
 
     @InjectRepository(TerminalPersonSyncCheck)
     private readonly checksRepository: Repository<TerminalPersonSyncCheck>,
@@ -72,38 +99,48 @@ export class PersonSyncProcessor
     private readonly clearHistory: TerminalClearHistoryService,
 
     private readonly configService: ConfigService,
+
+    private readonly settings: SettingsService,
   ) {
     super();
   }
 
   onApplicationBootstrap(): void {
-    const configured = this.configService.get<string>(
-      'PERSON_SYNC_CONCURRENCY',
-    );
-
-    const concurrency =
-      configured === undefined || configured.trim() === ''
-        ? DEFAULT_CONCURRENCY
-        : Number(configured);
-
-    if (
-      !Number.isInteger(concurrency) ||
-      concurrency < 1 ||
-      concurrency > MAX_CONCURRENCY
-    ) {
-      throw new Error(
-        `PERSON_SYNC_CONCURRENCY 1 dan ${MAX_CONCURRENCY} gacha bo'lishi kerak`,
-      );
-    }
-
-    this.worker.concurrency = concurrency;
+    // Qiymat Tizim sozlamalaridan (bazada bo‘lmasa — .env PERSON_SYNC_CONCURRENCY yoki 3).
+    this.worker.concurrency = this.readConcurrency();
 
     this.logger.log(
       `PersonSync Worker ishga tushdi. Concurrency: ${this.worker.concurrency}`,
     );
+
+    // Sozlama o‘zgarsa, qayta ishga tushirmasdan 20 soniyada kuchga kiradi.
+    this.concurrencyTimer = setInterval(() => {
+      const next = this.readConcurrency();
+
+      if (next !== this.worker.concurrency) {
+        this.worker.concurrency = next;
+        this.logger.log(`PersonSync Concurrency o‘zgardi: ${next}`);
+      }
+    }, 20_000);
+    this.concurrencyTimer.unref();
   }
 
-  async process(job: Job<PersonSyncQueueJob>): Promise<unknown> {
+  onModuleDestroy(): void {
+    if (this.concurrencyTimer) clearInterval(this.concurrencyTimer);
+  }
+
+  private readConcurrency(): number {
+    const value = this.settings.getInt('personSyncConcurrency');
+
+    return Number.isInteger(value) && value >= 1 && value <= MAX_CONCURRENCY
+      ? value
+      : DEFAULT_CONCURRENCY;
+  }
+
+  async process(
+    job: Job<PersonSyncQueueJob>,
+    token?: string,
+  ): Promise<unknown> {
     if (
       !job.data ||
       !Number.isInteger(job.data.terminalId) ||
@@ -115,6 +152,10 @@ export class PersonSyncProcessor
     switch (job.name) {
       case PERSON_SYNC_JOB.CHECK_TERMINAL: {
         const terminalId = job.data.terminalId;
+
+        if (await this.isFaceAi(terminalId)) {
+          return { terminalId, skipped: true, reason: 'FACEAI_NOT_SUPPORTED' };
+        }
 
         const locked = await this.terminalLock.run(terminalId, (assertOwned) =>
           this.processTerminalCheck(job, assertOwned),
@@ -157,6 +198,11 @@ export class PersonSyncProcessor
           );
         }
 
+        // To‘xtatilgan topshiriqning navbatda qolgan vazifasi ishlamasdan o‘tkaziladi.
+        if (historyItemId && (await this.history.isCancelled(historyItemId))) {
+          return { cancelled: true, terminalId, personId };
+        }
+
         // Eski, tarixsiz joblar ham ishlashda davom etadi.
         if (historyItemId) {
           await this.history.markRunning(historyItemId, job.attemptsMade + 1);
@@ -170,6 +216,12 @@ export class PersonSyncProcessor
             requestedBy,
             historyItemId,
           );
+        } catch (error: unknown) {
+          if (error instanceof TerminalBusyError) {
+            await this.delayWhileBusy(job, token);
+          }
+
+          throw error;
         } finally {
           // Yozuv yakunlangan bo‘lsa, shu terminalning keyingi
           // shaxsini 5 soniya kutmasdan darhol navbatga qo‘yamiz.
@@ -182,6 +234,10 @@ export class PersonSyncProcessor
       case PERSON_SYNC_JOB.CLEAR_TERMINAL: {
         const terminalId = job.data.terminalId;
         const runId = job.data.clearRunId;
+
+        if (await this.isFaceAi(terminalId)) {
+          throw new UnrecoverableError('CLEAR_NOT_SUPPORTED');
+        }
 
         if (runId) {
           await this.clearHistory.markRunning(runId);
@@ -214,6 +270,26 @@ export class PersonSyncProcessor
     }
   }
 
+  /**
+   * Terminal band (boshqa sinxronlash/tekshiruv qulfi ushlab turibdi): vazifani BullMQ kechiktirishiga topshiramiz.
+   * `DelayedError` urinishlar sonini oshirmaydi va xato sifatida hisoblanmaydi.
+   */
+  private async delayWhileBusy(
+    job: Job<PersonSyncQueueJob>,
+    token: string | undefined,
+  ): Promise<void> {
+    const retries = Number(job.data.busyRetries ?? 0);
+
+    if (!token || retries >= MAX_BUSY_RETRIES) {
+      return; // haqiqiy xato sifatida yiqiladi
+    }
+
+    await job.updateData({ ...job.data, busyRetries: retries + 1 });
+    await job.moveToDelayed(Date.now() + BUSY_DELAY_MS, token);
+
+    throw new DelayedError();
+  }
+
   private async processSyncPerson(
     job: Job<PersonSyncQueueJob>,
     terminalId: number,
@@ -224,12 +300,25 @@ export class PersonSyncProcessor
     try {
       const actor = await this.loadSyncActor(requestedBy);
 
+      // FaceAI kamerasi: Hikvision (ISAPI) emas, kameraning HTTP interfeysi orqali.
+      const brandRow = await this.terminalsRepository.findOne({
+        where: { id: terminalId },
+        select: { id: true, brand: true },
+      });
+      if (brandRow?.brand === TerminalBrand.FACEAI) {
+        return await this.processFaceAiPerson(
+          terminalId,
+          personId,
+          historyItemId,
+        );
+      }
+
       const locked = await this.terminalLock.run(terminalId, () =>
         this.personSyncService.syncPerson(terminalId, personId, actor),
       );
 
       if (!locked.acquired) {
-        throw new Error('TERMINAL_BUSY');
+        throw new TerminalBusyError();
       }
 
       const result = locked.result as {
@@ -271,6 +360,14 @@ export class PersonSyncProcessor
 
       return result;
     } catch (error: unknown) {
+      // Terminal vaqtincha band: urinish sarflanmaydi, tarix «xato» deb belgilanmaydi (qayta uriniladi).
+      if (
+        error instanceof TerminalBusyError &&
+        Number(job.data.busyRetries ?? 0) < MAX_BUSY_RETRIES
+      ) {
+        throw error;
+      }
+
       const message = error instanceof Error ? error.message : String(error);
 
       const errorCode = this.getSyncErrorCode(error);
@@ -293,10 +390,14 @@ export class PersonSyncProcessor
         );
       }
 
-      const maxAttempts = Number(job.opts.attempts ?? 1);
-      const isFinalAttempt =
+      // Terminalda kamera API porti noto‘g‘ri: qayta urinish (3 marta, 15–30 s kutib) foydasiz — port tuzatilmaguncha
+      // har safar shunday bo‘ladi. Darhol yakuniy xato; xabarda manzil va port ko‘rsatilgan.
+      const permanent =
         error instanceof UnrecoverableError ||
-        job.attemptsMade + 1 >= maxAttempts;
+        errorCode === WRONG_PORT_ERROR_CODE;
+
+      const maxAttempts = Number(job.opts.attempts ?? 1);
+      const isFinalAttempt = permanent || job.attemptsMade + 1 >= maxAttempts;
 
       if (historyItemId && isFinalAttempt) {
         await this.history.markFinished(
@@ -306,8 +407,46 @@ export class PersonSyncProcessor
         );
       }
 
-      throw error;
+      throw permanent && !(error instanceof UnrecoverableError)
+        ? new UnrecoverableError(message)
+        : error;
     }
+  }
+
+  private async isFaceAi(terminalId: number): Promise<boolean> {
+    const row = await this.terminalsRepository.findOne({
+      where: { id: terminalId },
+      select: { id: true, brand: true },
+    });
+    return row?.brand === TerminalBrand.FACEAI;
+  }
+
+  private async processFaceAiPerson(
+    terminalId: number,
+    personId: number,
+    historyItemId: string | undefined,
+  ): Promise<unknown> {
+    const locked = await this.terminalLock.run(terminalId, () =>
+      this.faceAiSync.syncPerson(terminalId, personId),
+    );
+
+    if (!locked.acquired) {
+      throw new TerminalBusyError();
+    }
+
+    const outcome = locked.result as 'SYNCED' | 'NO_PHOTO';
+
+    if (historyItemId) {
+      await this.history.markFinished(
+        historyItemId,
+        outcome === 'SYNCED'
+          ? PersonSyncBatchItemStatus.SUCCESS
+          : PersonSyncBatchItemStatus.SKIPPED,
+        outcome === 'NO_PHOTO' ? 'NO_PHOTO' : undefined,
+      );
+    }
+
+    return { terminalId, personId, brand: 'FACEAI', outcome };
   }
 
   private getSyncErrorCode(error: unknown): string {
@@ -322,6 +461,10 @@ export class PersonSyncProcessor
       ) {
         return response.code;
       }
+    }
+
+    if (error instanceof FaceAiWrongPortError) {
+      return WRONG_PORT_ERROR_CODE;
     }
 
     const message = error instanceof Error ? error.message : String(error);

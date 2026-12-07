@@ -15,6 +15,7 @@ import { UserRole } from '../users/enums/user-role.enum';
 
 import { UserPersonLinksService } from './user-person-links.service';
 import { CreateUserPersonLinkDto } from './dto/create-user-person-link.dto';
+import { Audit } from '../audit/audit.decorator';
 
 @Controller('user-person-links')
 @Roles(
@@ -26,6 +27,7 @@ import { CreateUserPersonLinkDto } from './dto/create-user-person-link.dto';
 export class UserPersonLinksController {
   constructor(private readonly service: UserPersonLinksService) {}
 
+  @Audit('account.link', 'user')
   @Post()
   create(
     @Body() dto: CreateUserPersonLinkDto,

@@ -17,6 +17,7 @@ import { Roles } from '../auth/decorators/roles.decorator';
 import type { AuthenticatedRequest } from '../auth/interfaces/authenticated-request.interface';
 import { UserRole } from '../users/enums/user-role.enum';
 import { SettingsService } from './settings.service';
+import { Audit } from '../audit/audit.decorator';
 
 class UpdateSettingDto {
   @IsDefined()
@@ -47,6 +48,7 @@ export class SettingsController {
     return this.settings.history(limit);
   }
 
+  @Audit('setting.update', 'setting')
   @Put(':key')
   update(
     @Param('key') key: string,
@@ -56,6 +58,7 @@ export class SettingsController {
     return this.settings.set(key, dto.value, userIdOf(request));
   }
 
+  @Audit('setting.reset', 'setting')
   @Delete(':key')
   reset(@Param('key') key: string, @Req() request: AuthenticatedRequest) {
     return this.settings.reset(key, userIdOf(request));

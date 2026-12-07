@@ -2,14 +2,21 @@ import {
   BadRequestException,
   Controller,
   Get,
+  HttpCode,
   NotFoundException,
   Param,
+  Post,
   Query,
 } from '@nestjs/common';
+import { InjectQueue } from '@nestjs/bullmq';
 import { InjectRepository } from '@nestjs/typeorm';
+import { Queue } from 'bullmq';
 import { In, Repository } from 'typeorm';
 
 import { Roles } from '../auth/decorators/roles.decorator';
+import { Audit } from '../audit/audit.decorator';
+import { PERSON_SYNC_QUEUE } from '../terminals/person-sync.constants';
+import { PersonSyncHistoryService } from './person-sync-history.service';
 import { UserRole } from '../users/enums/user-role.enum';
 import { Terminal } from '../terminals/terminal.entity';
 import { Person } from '../persons/person.entity';
@@ -56,7 +63,47 @@ export class PersonSyncHistoryController {
 
     @InjectRepository(Terminal)
     private readonly terminals: Repository<Terminal>,
+
+    private readonly history: PersonSyncHistoryService,
+
+    @InjectQueue(PERSON_SYNC_QUEUE)
+    private readonly queue: Queue,
   ) {}
+
+  /** Topshiriqni to‘xtatish (faqat SUPER_ADMIN): navbatdagilar bekor, bajarilayotgani tugaydi. */
+  @Audit('terminal.person_sync_cancel', 'terminal')
+  @Post(':batchId/cancel')
+  @HttpCode(200)
+  async cancel(@Param('batchId') batchId: string) {
+    if (!/^[1-9]\d*$/.test(batchId)) {
+      throw new BadRequestException('Topshiriq ID noto‘g‘ri');
+    }
+
+    const result = await this.history.cancelBatch(batchId);
+
+    if (!result) {
+      throw new BadRequestException(
+        'Topshiriq topilmadi yoki allaqachon yakunlangan',
+      );
+    }
+
+    // Navbatda turgan, hali boshlanmagan vazifalarni olib tashlaymiz.
+    // Boshlangan bo‘lsa — `remove` xato beradi; jarayon o‘zi tekshirib o‘tkazib yuboradi.
+    await Promise.all(
+      result.jobIds.map((jobId) =>
+        this.queue
+          .getJob(jobId)
+          .then((job) => job?.remove())
+          .catch(() => undefined),
+      ),
+    );
+
+    return {
+      success: true,
+      cancelled: result.cancelled,
+      stillRunning: result.running,
+    };
+  }
 
   @Get()
   async list(
@@ -131,6 +178,10 @@ export class PersonSyncHistoryController {
       byBatch.set(item.batchId, current);
     }
 
+    const userNames = await this.requesterNames(
+      rows.map((batch) => batch.requestedByUserId),
+    );
+
     return {
       pagination: {
         page,
@@ -141,6 +192,10 @@ export class PersonSyncHistoryController {
       batches: rows.map((batch) => ({
         id: batch.id,
         requestedByUserId: batch.requestedByUserId,
+        requestedByName:
+          batch.requestedByUserId !== null
+            ? (userNames.get(batch.requestedByUserId) ?? null)
+            : null,
         type: batch.type,
         status: batch.status,
         terminalCount: batch.terminalCount,
@@ -151,6 +206,35 @@ export class PersonSyncHistoryController {
         counts: byBatch.get(batch.id) ?? {},
       })),
     };
+  }
+
+  /** Topshiriqni yuborgan foydalanuvchilarning «Familiya Ism» (yoki login) ko‘rinishi. */
+  private async requesterNames(
+    ids: Array<number | null>,
+  ): Promise<Map<number, string>> {
+    const unique = [
+      ...new Set(ids.filter((id): id is number => typeof id === 'number')),
+    ];
+
+    if (unique.length === 0) return new Map();
+
+    const users = await this.items.manager.query<
+      {
+        id: number;
+        login: string;
+        firstName: string | null;
+        lastName: string | null;
+      }[]
+    >('SELECT id, login, firstName, lastName FROM users WHERE id IN (?)', [
+      unique,
+    ]);
+
+    return new Map(
+      users.map((user) => [
+        Number(user.id),
+        [user.lastName, user.firstName].filter(Boolean).join(' ') || user.login,
+      ]),
+    );
   }
 
   @Get(':batchId')
@@ -243,8 +327,16 @@ export class PersonSyncHistoryController {
       .groupBy('item.status')
       .getRawMany<{ status: string; count: string }>();
 
+    const requesterNames = await this.requesterNames([batch.requestedByUserId]);
+
     return {
-      batch,
+      batch: {
+        ...batch,
+        requestedByName:
+          batch.requestedByUserId !== null
+            ? (requesterNames.get(batch.requestedByUserId) ?? null)
+            : null,
+      },
       counts: Object.fromEntries(
         counts.map((item) => [item.status, Number(item.count)]),
       ),

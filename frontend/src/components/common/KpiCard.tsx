@@ -44,7 +44,7 @@ export function KpiCard({
         <>
             <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
-                    <p className="truncate text-xs font-medium text-muted-foreground sm:text-sm">{label}</p>
+                    <p className="line-clamp-2 text-xs leading-snug font-medium text-muted-foreground sm:truncate sm:text-sm">{label}</p>
                     {loading ? (
                         <Skeleton className="mt-2 h-8 w-14" />
                     ) : (

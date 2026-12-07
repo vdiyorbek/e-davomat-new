@@ -7,6 +7,7 @@ import type { TFunction } from 'i18next';
 import { Field } from '@/components/common/Field';
 import { KpiCard } from '@/components/common/KpiCard';
 import { PageHeader } from '@/components/common/PageHeader';
+import { CancelBatchButton } from '@/components/terminals/CancelBatchButton';
 import { Pagination } from '@/components/common/Pagination';
 import { SelectField } from '@/components/common/SelectField';
 import { StatusBadge } from '@/components/common/StatusBadge';
@@ -28,6 +29,7 @@ type Counts = Record<string, number>;
 interface Batch {
     id: string;
     requestedByUserId: number | null;
+    requestedByName?: string | null;
     type: 'STUDENT' | 'TEACHER' | 'BOTH';
     status: string;
     terminalCount: number;
@@ -72,8 +74,8 @@ interface DetailResponse {
     items: HistoryItem[];
 }
 
-const BATCH_STATUSES = ['QUEUING', 'QUEUED', 'RUNNING', 'COMPLETED', 'PARTIAL', 'FAILED'];
-const ITEM_STATUSES = ['PENDING', 'QUEUED', 'RUNNING', 'SUCCESS', 'SKIPPED', 'FAILED', 'UNCERTAIN'];
+const BATCH_STATUSES = ['QUEUING', 'QUEUED', 'RUNNING', 'COMPLETED', 'PARTIAL', 'FAILED', 'CANCELLED'];
+const ITEM_STATUSES = ['PENDING', 'QUEUED', 'RUNNING', 'SUCCESS', 'SKIPPED', 'FAILED', 'UNCERTAIN', 'CANCELLED'];
 const ACTIVE_BATCH = ['QUEUING', 'QUEUED', 'RUNNING'];
 
 function statusTone(status: string): StatusTone {
@@ -92,8 +94,15 @@ function itemStatusLabel(status: string, t: TFunction) {
     return ITEM_STATUSES.includes(status) ? t(`syncHistory.items.${status}`) : status;
 }
 
+/** Tushuntirishi bor xato kodlari; qolganlari (SYNC_FAILED, TIMEOUT …) avvalgidek kod ko‘rinishida chiqadi. */
+const ITEM_ERRORS = ['CAMERA_WRONG_PORT'];
+
+function itemErrorLabel(code: string, t: TFunction) {
+    return ITEM_ERRORS.includes(code) ? t(`syncHistory.batch.errors.${code}`) : code;
+}
+
 function finishedCount(counts: Counts): number {
-    return (counts.SUCCESS ?? 0) + (counts.SKIPPED ?? 0) + (counts.FAILED ?? 0) + (counts.UNCERTAIN ?? 0);
+    return (counts.SUCCESS ?? 0) + (counts.SKIPPED ?? 0) + (counts.FAILED ?? 0) + (counts.UNCERTAIN ?? 0) + (counts.CANCELLED ?? 0);
 }
 
 function SyncProgress({ counts, total, active }: { counts: Counts; total: number; active: boolean }) {
@@ -169,15 +178,19 @@ function BatchDetails({ batchId, onBack }: { batchId: string; onBack: () => void
                                     {t('syncHistory.batches.terminalsCount', { count: data.batch.terminalCount })}
                                 </p>
                                 <p className="mt-0.5 text-xs text-muted-foreground">
+                                    {t('syncHistory.batches.columns.requestedBy')}: {data.batch.requestedByName ?? t('syncHistory.clears.unknownUser')} ·{' '}
                                     {t('syncHistory.batch.createdAt', { date: formatDateTime(data.batch.createdAt) })}
                                     {data.batch.finishedAt && (
                                         <> · {t('syncHistory.batch.finishedAt', { date: formatDateTime(data.batch.finishedAt) })}</>
                                     )}
                                 </p>
                             </div>
-                            <StatusBadge tone={statusTone(data.batch.status)}>
-                                {batchStatusLabel(data.batch.status, t)}
-                            </StatusBadge>
+                            <div className="flex flex-col items-end gap-2">
+                                <StatusBadge tone={statusTone(data.batch.status)}>
+                                    {batchStatusLabel(data.batch.status, t)}
+                                </StatusBadge>
+                                {active && data.batch.status !== 'QUEUING' && <CancelBatchButton batchId={data.batch.id} onDone={retry} />}
+                            </div>
                         </div>
                         <SyncProgress counts={data.counts} total={data.batch.totalItems} active={active} />
                         {eta && <p className="text-xs text-muted-foreground">{eta}</p>}
@@ -266,7 +279,11 @@ function BatchDetails({ batchId, onBack }: { batchId: string; onBack: () => void
                                                             <StatusBadge tone={statusTone(item.status)}>{itemStatusLabel(item.status, t)}</StatusBadge>
                                                         </TableCell>
                                                         <TableCell className="px-3 py-3 tabular-nums">{item.attempts}</TableCell>
-                                                        <TableCell className="max-w-40 px-3 py-3 text-xs break-all text-destructive">{item.errorCode ?? '—'}</TableCell>
+                                                        <TableCell className="px-3 py-3 text-xs text-destructive">
+                                                            <div className="max-w-56 whitespace-normal [overflow-wrap:anywhere]" title={item.errorCode ?? undefined}>
+                                                                {item.errorCode ? itemErrorLabel(item.errorCode, t) : '—'}
+                                                            </div>
+                                                        </TableCell>
                                                         <TableCell className="px-3 py-3 text-xs whitespace-nowrap">
                                                             <div>{formatDateTime(item.startedAt, '—')}</div>
                                                             <div className="text-muted-foreground">→ {formatDateTime(item.finishedAt, '—')}</div>
@@ -297,8 +314,8 @@ function BatchDetails({ batchId, onBack }: { batchId: string; onBack: () => void
                                                     {formatDateTime(item.startedAt, '—')} → {formatDateTime(item.finishedAt, '—')}
                                                 </p>
                                                 {item.errorCode && (
-                                                    <p className="rounded-lg bg-destructive/8 px-2.5 py-1.5 text-xs break-words text-destructive">
-                                                        {item.errorCode}
+                                                    <p className="rounded-lg bg-destructive/8 px-2.5 py-1.5 text-xs break-words text-destructive" title={item.errorCode}>
+                                                        {itemErrorLabel(item.errorCode, t)}
                                                     </p>
                                                 )}
                                             </li>
@@ -497,7 +514,7 @@ export function PersonSyncHistoryPage({ embedded = false }: { embedded?: boolean
                                 <Table className="w-full min-w-[880px] text-sm">
                                     <TableHeader className="border-b bg-muted/50 text-left">
                                         <TableRow className="text-[11px] font-bold tracking-wider text-muted-foreground uppercase">
-                                            {(['task', 'createdAt', 'type', 'terminals', 'status', 'progress'] as const).map((key) => (
+                                            {(['task', 'createdAt', 'requestedBy', 'type', 'terminals', 'status', 'progress'] as const).map((key) => (
                                                 <TableHead key={key} className="px-3 py-2.5">{t(`syncHistory.batches.columns.${key}`)}</TableHead>
                                             ))}
                                             <TableHead className="px-3 py-2.5 text-right">{t('syncHistory.batches.columns.actions')}</TableHead>
@@ -508,6 +525,7 @@ export function PersonSyncHistoryPage({ embedded = false }: { embedded?: boolean
                                             <TableRow key={batch.id} className="align-middle hover:bg-muted/30">
                                                 <TableCell className="px-3 py-3 font-mono font-semibold">#{batch.id}</TableCell>
                                                 <TableCell className="px-3 py-3 whitespace-nowrap">{formatDateTime(batch.createdAt, '—')}</TableCell>
+                                                <TableCell className="px-3 py-3">{batch.requestedByName ?? t('syncHistory.clears.unknownUser')}</TableCell>
                                                 <TableCell className="px-3 py-3">{t(`syncHistory.batches.types.${batch.type}`)}</TableCell>
                                                 <TableCell className="px-3 py-3 tabular-nums">{batch.terminalCount}</TableCell>
                                                 <TableCell className="px-3 py-3">
@@ -521,10 +539,15 @@ export function PersonSyncHistoryPage({ embedded = false }: { embedded?: boolean
                                                     />
                                                 </TableCell>
                                                 <TableCell className="px-3 py-3 text-right">
-                                                    <Button type="button" size="sm" variant="ghost" onClick={() => setSelectedBatchId(batch.id)}>
-                                                        <Eye aria-hidden="true" />
-                                                        {t('syncHistory.batches.details')}
-                                                    </Button>
+                                                    <div className="flex flex-wrap items-center justify-end gap-1">
+                                                        {(batch.status === 'QUEUED' || batch.status === 'RUNNING') && (
+                                                            <CancelBatchButton batchId={batch.id} onDone={retry} />
+                                                        )}
+                                                        <Button type="button" size="sm" variant="ghost" onClick={() => setSelectedBatchId(batch.id)}>
+                                                            <Eye aria-hidden="true" />
+                                                            {t('syncHistory.batches.details')}
+                                                        </Button>
+                                                    </div>
                                                 </TableCell>
                                             </TableRow>
                                         ))}
@@ -547,16 +570,15 @@ export function PersonSyncHistoryPage({ embedded = false }: { embedded?: boolean
                                             <span className="text-muted-foreground"> · {t('syncHistory.batches.terminalsCount', { count: batch.terminalCount })}</span>
                                         </p>
                                         <SyncProgress counts={batch.counts} total={batch.totalItems} active={ACTIVE_BATCH.includes(batch.status)} />
-                                        <Button
-                                            type="button"
-                                            variant="outline"
-                                            size="sm"
-                                            className="mt-auto"
-                                            onClick={() => setSelectedBatchId(batch.id)}
-                                        >
-                                            <Eye aria-hidden="true" />
-                                            {t('syncHistory.batches.details')}
-                                        </Button>
+                                        <div className="mt-auto flex flex-wrap gap-2">
+                                            <Button type="button" variant="outline" size="sm" onClick={() => setSelectedBatchId(batch.id)}>
+                                                <Eye aria-hidden="true" />
+                                                {t('syncHistory.batches.details')}
+                                            </Button>
+                                            {(batch.status === 'QUEUED' || batch.status === 'RUNNING') && (
+                                                <CancelBatchButton batchId={batch.id} onDone={retry} />
+                                            )}
+                                        </div>
                                     </li>
                                 ))}
                             </ul>

@@ -27,6 +27,7 @@ import { UploadTextbookDto } from './dto/upload-textbook.dto';
 import { TextbookTopicsService } from './textbook-topics.service';
 import { CreateTextbookTopicDto } from './dto/create-textbook-topic.dto';
 import { UpdateTextbookDto } from './dto/update-textbook.dto';
+import { Audit } from '../audit/audit.decorator';
 
 @Controller('textbooks')
 @Roles(UserRole.SUPER_ADMIN)
@@ -37,6 +38,7 @@ export class TextbooksController {
     private readonly geminiTextbookService: GeminiTextbookService,
   ) {}
 
+  @Audit('textbook.upload', 'textbook')
   @Post('upload')
   @UseInterceptors(
     FileInterceptor('file', {
@@ -185,6 +187,7 @@ export class TextbooksController {
     return this.textbooksService.update(id, dto, actor);
   }
 
+  @Audit('textbook.delete', 'textbook')
   @Delete(':id')
   archive(
     @Param('id', ParseIntPipe) id: number,

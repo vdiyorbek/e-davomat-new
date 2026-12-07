@@ -27,6 +27,7 @@ import {
   UpdateGeoKeyDto,
   UpdateLateThresholdDto,
 } from './dto/dashboard-query.dto';
+import { Audit } from '../audit/audit.decorator';
 
 const ADMINS = [
   UserRole.SUPER_ADMIN,
@@ -103,6 +104,7 @@ export class DashboardController {
   }
 
   /** Tarixiy kunlar statistikasini hisoblash (birinchi o‘rnatishda). */
+  @Audit('data.stats_backfill', 'data')
   @Post('stats/backfill')
   @Roles(UserRole.SUPER_ADMIN)
   @HttpCode(202)

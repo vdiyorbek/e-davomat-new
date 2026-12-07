@@ -4,6 +4,8 @@ export interface PushTerminal {
   id: number;
   schoolId: number;
   direction: string;
+  /** FACEAI bo‘lsa, URL yo‘lidan qat‘i nazar FaceAI formati ishlatiladi. */
+  brand?: string;
 }
 
 /**
@@ -36,7 +38,7 @@ export class TerminalRegistry {
 
   private async load(): Promise<void> {
     const [rows] = await this.pool.query<RowDataPacket[]>(
-      `SELECT id, schoolId, direction, pushTokenHash
+      `SELECT id, schoolId, direction, brand, pushTokenHash
          FROM terminals
         WHERE eventSource = 'PUSH' AND pushEnabled = 1 AND isActive = 1
           AND archivedAt IS NULL AND pushTokenHash IS NOT NULL`,
@@ -48,6 +50,7 @@ export class TerminalRegistry {
         id: Number(row.id),
         schoolId: Number(row.schoolId),
         direction: String(row.direction),
+        brand: String(row.brand ?? 'HIKVISION'),
       });
     }
     this.byTokenHash = next;

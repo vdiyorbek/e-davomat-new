@@ -12,7 +12,7 @@ import { Switch } from '@/components/ui/switch';
 import { useApiQuery } from '@/hooks/useApiQuery';
 import { createTerminal } from '@/lib/terminals-api';
 import type { School } from '@/types/school';
-import type { Terminal, TerminalDirection, TerminalEventSource, TerminalProtocol } from '@/types/terminal';
+import type { Terminal, TerminalBrand, TerminalDirection, TerminalEventSource, TerminalProtocol } from '@/types/terminal';
 import { EventSourcePicker } from './EventSourcePicker';
 
 interface CreateTerminalFormProps {
@@ -36,6 +36,8 @@ export function CreateTerminalForm({ onSaved, onCancel }: CreateTerminalFormProp
     const [password, setPassword] = useState('');
     const [isActive, setIsActive] = useState(true);
     const [eventSource, setEventSource] = useState<TerminalEventSource>('PUSH');
+    const [brand, setBrand] = useState<TerminalBrand>('HIKVISION');
+    const faceAi = brand === 'FACEAI';
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState('');
 
@@ -50,7 +52,7 @@ export function CreateTerminalForm({ onSaved, onCancel }: CreateTerminalFormProp
         const school = schools?.find((item) => String(item.id) === schoolId);
 
         if (!school) return setError(t('members.errors.chooseSchool'));
-        if (name.trim().length < 2 || !host.trim() || !username.trim() || !password) return setError(t('terminals.form.errors.required'));
+        if (name.trim().length < 2 || !host.trim() || (!faceAi && (!username.trim() || !password))) return setError(t('terminals.form.errors.required'));
         if (!Number.isInteger(portNumber) || portNumber < 1 || portNumber > 65535) return setError(t('terminals.form.errors.port'));
 
         busyRef.current = true;
@@ -64,8 +66,10 @@ export function CreateTerminalForm({ onSaved, onCancel }: CreateTerminalFormProp
                 protocol,
                 host: host.trim(),
                 port: portNumber,
-                username: username.trim(),
-                password,
+                brand,
+                // FaceAI kamerasi login/parol so‘ramaydi: serverda to‘ldiruvchi qiymat saqlanadi.
+                username: faceAi ? 'faceai' : username.trim(),
+                password: faceAi ? 'faceai' : password,
                 isActive,
                 eventSource,
             });
@@ -148,6 +152,22 @@ export function CreateTerminalForm({ onSaved, onCancel }: CreateTerminalFormProp
                             className="font-mono"
                         />
                     </Field>
+                    <Field htmlFor={`${formId}-brand`} label={t('terminals.brand.label')} hint={faceAi ? t('terminals.brand.faceaiHint') : undefined}>
+                        <SelectField
+                            id={`${formId}-brand`}
+                            value={brand}
+                            onValueChange={(value) => {
+                                const next = value === 'FACEAI' ? 'FACEAI' : 'HIKVISION';
+                                setBrand(next);
+                                setProtocol('HTTP');
+                                setPort(next === 'FACEAI' ? '8200' : '80');
+                            }}
+                            options={[
+                                { value: 'HIKVISION', label: t('terminals.brand.HIKVISION') },
+                                { value: 'FACEAI', label: t('terminals.brand.FACEAI') },
+                            ]}
+                        />
+                    </Field>
                     <Field htmlFor={`${formId}-protocol`} label={t('terminals.form.protocol')}>
                         <SelectField
                             id={`${formId}-protocol`}
@@ -178,6 +198,7 @@ export function CreateTerminalForm({ onSaved, onCancel }: CreateTerminalFormProp
                     </Field>
                 </div>
 
+                {!faceAi && (
                 <div className="grid gap-4 sm:grid-cols-2">
                     <Field htmlFor={`${formId}-username`} label={t('terminals.form.username')} required>
                         <Input
@@ -201,6 +222,7 @@ export function CreateTerminalForm({ onSaved, onCancel }: CreateTerminalFormProp
                         />
                     </Field>
                 </div>
+                )}
 
                 <EventSourcePicker value={eventSource} onChange={setEventSource} />
 

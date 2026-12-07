@@ -15,6 +15,7 @@ import {
 import { TerminalDirection } from '../enums/terminal-direction.enum';
 import { TerminalProtocol } from '../enums/terminal-protocol.enum';
 import { TerminalEventSource } from '../enums/terminal-event-source.enum';
+import { TerminalBrand } from '../enums/terminal-brand.enum';
 
 function trimText({ value }: { value: unknown }): unknown {
   return typeof value === 'string' ? value.trim() : value;
@@ -61,6 +62,13 @@ export class CreateTerminalDto {
   @IsString()
   @Length(1, 256)
   password!: string;
+
+  /** Yuborilmasa — HIKVISION. */
+  @IsOptional()
+  @IsEnum(TerminalBrand, {
+    message: 'brand HIKVISION yoki FACEAI bo‘lishi kerak',
+  })
+  brand?: TerminalBrand;
 
   @IsOptional()
   @IsBoolean()

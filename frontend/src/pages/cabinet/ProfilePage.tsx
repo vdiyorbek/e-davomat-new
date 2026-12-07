@@ -7,6 +7,8 @@ import { ChangePasswordForm } from '@/components/users/ChangePasswordForm';
 import { UserPhotoEditor } from '@/components/users/UserPhotoEditor';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { SuccessNotice } from '@/components/common/states';
+import { ActiveDevicesCard } from '@/components/profile/ActiveDevicesCard';
+import { TelegramLinkCard } from '@/components/profile/TelegramLinkCard';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Separator } from '@/components/ui/separator';
 import { useAuth } from '@/hooks/useAuth';
@@ -124,6 +126,10 @@ export function ProfilePage() {
                     />
                 </CardContent>
             </Card>
+
+            <TelegramLinkCard />
+
+            <ActiveDevicesCard />
         </div>
     );
 }

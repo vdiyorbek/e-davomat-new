@@ -639,7 +639,7 @@ export class DashboardService {
     );
 
     const rows: Record<string, unknown>[] = await this.dataSource.query(
-      `SELECT a.personId, p.firstName, p.lastName, p.middleName, a.days, a.sinceDate,
+      `SELECT a.personId, p.pnfl, p.firstName, p.lastName, p.middleName, a.days, a.sinceDate,
               a.schoolId, x.schoolName, x.districtName, c.name AS className, m.name AS mahallaName
          ${joins}
          JOIN school_classes c ON c.id = a.classId
@@ -659,6 +659,7 @@ export class DashboardService {
       totalPages: Math.ceil(total / query.limit),
       data: rows.map((row) => ({
         personId: Number(row.personId),
+        pnfl: row.pnfl,
         firstName: row.firstName,
         lastName: row.lastName,
         middleName: row.middleName,

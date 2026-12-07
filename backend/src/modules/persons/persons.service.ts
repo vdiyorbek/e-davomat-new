@@ -5,6 +5,7 @@ import {
   ForbiddenException,
   BadRequestException,
 } from '@nestjs/common';
+import { normalizeUserPhone } from '../users/user-phone';
 import { InjectRepository } from '@nestjs/typeorm';
 import {
   QueryFailedError,
@@ -291,6 +292,16 @@ export class PersonsService {
 
     if (!updatedPerson) {
       throw new NotFoundException('Shaxs topilmadi yoki arxivlangan');
+    }
+
+    // Bog‘langan foydalanuvchi akkauntida ham raqam yangilanadi (Telegram botda aniqlash uchun).
+    if (dto.phoneNumber !== undefined) {
+      const phone = normalizeUserPhone(updatedPerson.phoneNumber);
+      await this.personsRepository.manager.query(
+        `UPDATE users u JOIN user_person_links l ON l.userId = u.id
+            SET u.phoneNumber = ?, u.phoneKey = ? WHERE l.personId = ?`,
+        [phone?.phoneNumber ?? null, phone?.phoneKey ?? null, id],
+      );
     }
 
     return updatedPerson;
