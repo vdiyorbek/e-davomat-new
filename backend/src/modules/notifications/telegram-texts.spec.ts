@@ -50,6 +50,31 @@ describe('Telegram bildirishnoma matni', () => {
     ).toContain('Disk space');
   });
 
+  it('avto-yuklash to‘xtab qolganda terminal, soni va soatlarni chiqaradi (uz/ru/en)', () => {
+    const payload = { terminal: 'Kirish <1>', count: 7, hours: 24 };
+
+    const uz = renderNotification('AUTO_SYNC_STALLED', payload, 'uz');
+    expect(uz).toContain('<b>Kirish &lt;1&gt;</b>');
+    expect(uz).toContain('7 ta shaxs');
+    expect(uz).toContain('24 soatdan beri');
+
+    const ru = renderNotification('AUTO_SYNC_STALLED', payload, 'ru');
+    expect(ru).toContain('<b>Kirish &lt;1&gt;</b>');
+    expect(ru).toContain('24 ч.');
+    expect(ru).toContain('7 чел.');
+
+    const en = renderNotification('AUTO_SYNC_STALLED', payload, 'en');
+    expect(en).toContain('<b>Kirish &lt;1&gt;</b>');
+    expect(en).toContain('7 people');
+    expect(en).toContain('24 hours');
+  });
+
+  it('avto-yuklash bildirishnomasi yuklash tarixi sahifasiga olib boradi', () => {
+    expect(notificationPath('AUTO_SYNC_STALLED', {})).toBe(
+      '/terminals/sync-history?tab=persons',
+    );
+  });
+
   it('noma’lum turni yubormaydi', () => {
     expect(renderNotification('UNKNOWN', {}, 'uz')).toBeNull();
   });

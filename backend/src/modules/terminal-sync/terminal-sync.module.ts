@@ -35,6 +35,7 @@ import { TerminalClearHistoryService } from './terminal-clear-history.service';
 import { TerminalClearHistoryController } from './terminal-clear-history.controller';
 import { FaceAiCleanupService } from './faceai-cleanup.service';
 import { FaceAiCleanupController } from './faceai-cleanup.controller';
+import { PersonAutoSyncService } from './person-auto-sync.service';
 
 @Module({
   imports: [
@@ -112,6 +113,7 @@ import { FaceAiCleanupController } from './faceai-cleanup.controller';
     PersonSyncDispatcherService,
     TerminalClearHistoryService,
     FaceAiCleanupService,
+    PersonAutoSyncService,
   ],
 })
 export class TerminalSyncModule {}

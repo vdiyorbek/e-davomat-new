@@ -58,6 +58,8 @@ interface PersonSyncQueueJob {
   terminalId: number;
   personId?: number;
   requestedByUserId?: number;
+  /** Avto-yuklash (yangi shaxs): foydalanuvchi so'ramagan, tizim o'zi yaratgan paket. */
+  auto?: boolean;
   historyItemId?: string;
   clearRunId?: string;
   /** Terminal band bo‘lgani uchun necha marta kechiktirilgan. */
@@ -192,14 +194,16 @@ export class PersonSyncProcessor
         const personId = job.data.personId;
         const requestedBy = job.data.requestedByUserId;
         const historyItemId = job.data.historyItemId;
+        const auto = job.data.auto === true;
 
         if (
           typeof personId !== 'number' ||
           !Number.isInteger(personId) ||
           personId <= 0 ||
-          typeof requestedBy !== 'number' ||
-          !Number.isInteger(requestedBy) ||
-          requestedBy <= 0
+          (!auto &&
+            (typeof requestedBy !== 'number' ||
+              !Number.isInteger(requestedBy) ||
+              requestedBy <= 0))
         ) {
           throw new UnrecoverableError(
             'SYNC_PERSON uchun personId va requestedByUserId kerak',
@@ -221,7 +225,7 @@ export class PersonSyncProcessor
             job,
             terminalId,
             personId,
-            requestedBy,
+            auto ? null : (requestedBy as number),
             historyItemId,
           );
         } catch (error: unknown) {
@@ -302,11 +306,32 @@ export class PersonSyncProcessor
     job: Job<PersonSyncQueueJob>,
     terminalId: number,
     personId: number,
-    requestedBy: number,
+    requestedBy: number | null,
     historyItemId: string | undefined,
   ): Promise<unknown> {
     try {
-      const actor = await this.loadSyncActor(requestedBy);
+      // Avto-yuklash (requestedBy === null): global o'chirgich yoki terminal tumbleri
+      // o'chirilgan bo'lsa, navbatda turgan yozuv ham hech narsa yozmaydi.
+      if (requestedBy === null) {
+        const disabled = await this.autoSyncDisabledReason(terminalId);
+
+        if (disabled) {
+          if (historyItemId) {
+            await this.history.markFinished(
+              historyItemId,
+              PersonSyncBatchItemStatus.SKIPPED,
+              disabled,
+            );
+          }
+
+          return { terminalId, personId, skipped: true, reason: disabled };
+        }
+      }
+
+      const actor =
+        requestedBy === null
+          ? this.systemActor()
+          : await this.loadSyncActor(requestedBy);
 
       // FaceAI kamerasi: Hikvision (ISAPI) emas, kameraning HTTP interfeysi orqali.
       const brandRow = await this.terminalsRepository.findOne({
@@ -494,6 +519,58 @@ export class PersonSyncProcessor
     }
 
     return 'SYNC_FAILED';
+  }
+
+  /**
+   * Avto-yuklash hozir ham ruxsat etilganmi: `null` — ruxsat bor, aks holda sabab kodi.
+   * (Yozuv yaratilgandan keyin tumbler o'chirilgan yoki terminal nofaol bo'lib qolishi mumkin.)
+   */
+  private async autoSyncDisabledReason(
+    terminalId: number,
+  ): Promise<string | null> {
+    if (!this.settings.getBool('autoPersonSyncEnabled')) {
+      return 'AUTO_DISABLED';
+    }
+
+    const terminal = await this.terminalsRepository.findOne({
+      where: { id: terminalId },
+      select: {
+        id: true,
+        isActive: true,
+        archivedAt: true,
+        autoPersonSync: true,
+      },
+    });
+
+    if (
+      !terminal ||
+      !terminal.autoPersonSync ||
+      !terminal.isActive ||
+      terminal.archivedAt
+    ) {
+      return 'AUTO_DISABLED';
+    }
+
+    return null;
+  }
+
+  /**
+   * Avto-yuklash uchun tizim «foydalanuvchisi». U faqat rol tekshiruvlaridan
+   * o'tish uchun kerak: bazaga yozilmaydi va hech qaysi akkauntga mos kelmaydi.
+   */
+  private systemActor(): AuthenticatedUser {
+    return {
+      id: 0,
+      login: 'system.auto-sync',
+      firstName: 'Tizim',
+      lastName: 'Avto-yuklash',
+      middleName: null,
+      role: UserRole.SUPER_ADMIN,
+      regionId: null,
+      districtId: null,
+      schoolId: null,
+      photoUrl: null,
+    };
   }
 
   /** Vazifani yuborgan foydalanuvchi hali ham faol SUPER_ADMIN bo'lishi shart. */

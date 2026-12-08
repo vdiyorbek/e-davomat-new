@@ -8,8 +8,12 @@ import { PersonsService } from './persons.service';
 import { PersonPhotosService } from './person-photos.service';
 import { Mahalla } from '../mahallas/mahalla.entity';
 import { FacePhotoQualityService } from './face-photo-quality.service';
+import { PersonAutoSyncRequestsModule } from '../person-auto-sync/person-auto-sync-requests.module';
 @Module({
-  imports: [TypeOrmModule.forFeature([Person, PersonGuardian, Mahalla])],
+  imports: [
+    TypeOrmModule.forFeature([Person, PersonGuardian, Mahalla]),
+    PersonAutoSyncRequestsModule,
+  ],
   controllers: [PersonsController],
   providers: [
     PersonsService,

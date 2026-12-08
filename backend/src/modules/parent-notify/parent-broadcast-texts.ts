@@ -1,3 +1,4 @@
+import type { NotifyLang } from '../notifications/telegram-texts';
 import type { ParentLanguage } from './parent-texts';
 
 export const BROADCAST_TYPES = [
@@ -82,6 +83,41 @@ export function escapeHtml(text: string): string {
 
 export interface BroadcastTexts {
   [language: string]: { title?: string; body?: string } | undefined;
+}
+
+/** Sinov xabaridan keyin administratorga yuboriladigan izoh (uning Telegramdagi tilida: uz, ru, en). */
+const TEST_NOTES: Record<
+  NotifyLang,
+  { note: string; language: string; fallback: string }
+> = {
+  uz: {
+    note: '🧪 <b>Sinov</b> — yuqoridagi xabar ota-onalarga yuborilmadi.',
+    language: 'Til',
+    fallback: 'Bu tilda matn yo‘q: ota-onaga o‘zbekcha matn boradi.',
+  },
+  ru: {
+    note: '🧪 <b>Тест</b> — сообщение выше родителям не отправлено.',
+    language: 'Язык',
+    fallback: 'Текста на этом языке нет: родителям уйдёт узбекский текст.',
+  },
+  en: {
+    note: '🧪 <b>Test</b> — the message above was not sent to parents.',
+    language: 'Language',
+    fallback: 'There is no text in this language: parents get the Uzbek text.',
+  },
+};
+
+/** Sinov yuborilgach chatga tushadigan qisqa izoh: sinov ekani, qaysi til va (bo‘lsa) o‘zbekchaga qaytilgani. */
+export function composeTestNote(
+  lang: NotifyLang,
+  languageName: string,
+  fallback: boolean,
+): string {
+  const texts = TEST_NOTES[lang];
+  return (
+    `${texts.note}\n${texts.language}: ${escapeHtml(languageName)}` +
+    (fallback ? `\n${texts.fallback}` : '')
+  );
 }
 
 /** Ota-ona tiliga mos xabar; tilda matn bo‘lmasa — o‘zbekcha. */

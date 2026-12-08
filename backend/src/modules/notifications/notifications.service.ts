@@ -11,6 +11,7 @@ export type NotificationType =
   | 'ABSENT_STREAK'
   | 'SYSTEM_ALERT'
   | 'SYSTEM_RECOVERED'
+  | 'AUTO_SYNC_STALLED'
   | 'ANNOUNCEMENT'
   | 'ANNOUNCEMENT_REMINDER'
   | 'EXPORT_READY'

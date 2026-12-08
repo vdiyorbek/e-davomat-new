@@ -1,9 +1,9 @@
+import { useState } from 'react';
 import { Paperclip, XCircle } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 
 import { useConfirm } from '@/components/common/ConfirmDialog';
 import { StatusBadge } from '@/components/common/StatusBadge';
-import type { StatusTone } from '@/components/common/StatusBadge';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
@@ -11,27 +11,9 @@ import { useApiQuery } from '@/hooks/useApiQuery';
 import { useInterval } from '@/hooks/useInterval';
 import { authorizedPost } from '@/lib/auth-session';
 import { formatDateTime, formatNumber } from '@/lib/date';
-import { useState } from 'react';
 
-interface BroadcastRow {
-    id: number;
-    type: string;
-    title: string | null;
-    preview: string;
-    attachment: { kind: 'photo' | 'video' | 'document'; name: string; size: number } | null;
-    audience: { scope: string };
-    audienceName: string;
-    createdAt: string;
-    total: number;
-    sent: number;
-    pending: number;
-    failed: number;
-    skipped: number;
-    status: 'SENDING' | 'DONE' | 'CANCELED';
-}
-
-const STATUS_TONE: Record<BroadcastRow['status'], StatusTone> = { SENDING: 'info', DONE: 'success', CANCELED: 'neutral' };
-
+import { BROADCAST_STATUS_TONE, broadcastAudienceLabel } from './broadcastRows';
+import type { BroadcastRow } from './broadcastRows';
 
 /** Bosh administrator yuborgan xabarlar tarixi va holati. */
 export function BroadcastHistory() {
@@ -41,15 +23,19 @@ export function BroadcastHistory() {
     const history = useApiQuery<BroadcastRow[]>(`/parent-notify/broadcasts?limit=${limit}`);
     const [error, setError] = useState('');
 
-    // Yuborilayotgan xabar bo‘lsa, holat har 8 soniyada yangilanadi.
+    // Yuborilayotgan xabar bo‘lsa, holat har 8 soniyada, rejalashtirilgani bo‘lsa har 30 soniyada yangilanadi.
     const sending = (history.data ?? []).some((item) => item.status === 'SENDING');
-    useInterval(history.retry, sending ? 8000 : null);
+    const waiting = (history.data ?? []).some((item) => item.status === 'SCHEDULED');
+    useInterval(history.retry, sending ? 8000 : waiting ? 30_000 : null);
 
     async function cancel(item: BroadcastRow) {
+        const scheduled = item.status === 'SCHEDULED';
         const ok = await confirm({
-            title: t('parentAdmin.broadcast.cancelTitle'),
-            description: t('parentAdmin.broadcast.cancelText', { count: formatNumber(item.pending) }),
-            confirmLabel: t('parentAdmin.broadcast.cancel'),
+            title: t(scheduled ? 'parentAdmin.broadcast.schedule.cancelTitle' : 'parentAdmin.broadcast.cancelTitle'),
+            description: scheduled
+                ? t('parentAdmin.broadcast.schedule.cancelText', { when: formatDateTime(item.scheduledAt) })
+                : t('parentAdmin.broadcast.cancelText', { count: formatNumber(item.pending) }),
+            confirmLabel: t(scheduled ? 'parentAdmin.broadcast.schedule.cancelConfirm' : 'parentAdmin.broadcast.cancel'),
         });
         if (!ok) return;
         try {
@@ -59,11 +45,6 @@ export function BroadcastHistory() {
             setError(err instanceof Error ? err.message : t('parentAdmin.failed'));
         }
     }
-
-    const audienceLabel = (item: BroadcastRow) =>
-        item.audience.scope === 'ALL'
-            ? t('parentAdmin.broadcast.scopes.ALL')
-            : `${t(`parentAdmin.broadcast.scopes.${item.audience.scope}`)}: ${item.audienceName}`;
 
 
     return (
@@ -99,10 +80,17 @@ export function BroadcastHistory() {
                                                 </p>
                                             )}
                                             <p className="text-xs text-muted-foreground">{formatDateTime(item.createdAt)}</p>
+                                            {item.scheduledAt && (
+                                                <p className="text-xs font-medium text-muted-foreground tabular-nums">
+                                                    {t(item.status === 'SCHEDULED' ? 'parentAdmin.broadcast.schedule.at' : 'parentAdmin.broadcast.schedule.wasAt', {
+                                                        when: formatDateTime(item.scheduledAt),
+                                                    })}
+                                                </p>
+                                            )}
                                         </TableCell>
-                                        <TableCell className="text-sm">{audienceLabel(item)}</TableCell>
+                                        <TableCell className="text-sm">{broadcastAudienceLabel(item, t)}</TableCell>
                                         <TableCell className="text-sm whitespace-nowrap">
-                                            {formatNumber(item.sent)} / {formatNumber(item.total)}
+                                            {item.status === 'SCHEDULED' ? '—' : `${formatNumber(item.sent)} / ${formatNumber(item.total)}`}
                                             {item.failed > 0 && (
                                                 <span className="ml-1 text-xs text-destructive">
                                                     ({t('parentAdmin.broadcast.failedCount', { count: item.failed })})
@@ -110,10 +98,10 @@ export function BroadcastHistory() {
                                             )}
                                         </TableCell>
                                         <TableCell>
-                                            <StatusBadge tone={STATUS_TONE[item.status]}>{t(`parentAdmin.broadcast.status.${item.status}`)}</StatusBadge>
+                                            <StatusBadge tone={BROADCAST_STATUS_TONE[item.status]}>{t(`parentAdmin.broadcast.status.${item.status}`)}</StatusBadge>
                                         </TableCell>
                                         <TableCell className="pr-4 text-right">
-                                            {item.status === 'SENDING' && (
+                                            {(item.status === 'SENDING' || item.status === 'SCHEDULED') && (
                                                 <Button type="button" size="sm" variant="outline" onClick={() => void cancel(item)}>
                                                     <XCircle aria-hidden="true" />
                                                     {t('parentAdmin.broadcast.cancel')}

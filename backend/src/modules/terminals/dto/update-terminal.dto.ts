@@ -69,6 +69,11 @@ export class UpdateTerminalDto {
   @IsBoolean()
   isActive?: boolean;
 
+  /** Yangi o‘qituvchi/o‘quvchilar shu terminalga avtomatik yuklansinmi. */
+  @IsOptional()
+  @IsBoolean()
+  autoPersonSync?: boolean;
+
   @IsOptional()
   @IsEnum(TerminalEventSource, {
     message: 'eventSource PUSH yoki POLLING bo‘lishi kerak',

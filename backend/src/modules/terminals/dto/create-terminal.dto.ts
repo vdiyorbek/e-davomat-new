@@ -74,6 +74,11 @@ export class CreateTerminalDto {
   @IsBoolean()
   isActive?: boolean;
 
+  /** Yangi o‘qituvchi/o‘quvchilar shu terminalga avtomatik yuklansinmi. Yuborilmasa — yo‘q. */
+  @IsOptional()
+  @IsBoolean()
+  autoPersonSync?: boolean;
+
   /** Yuborilmasa — PUSH. */
   @IsOptional()
   @IsEnum(TerminalEventSource, {

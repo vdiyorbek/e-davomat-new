@@ -111,10 +111,16 @@ export class PersonSyncHistoryController {
     @Query('limit') limitRaw?: string,
     @Query('status') statusRaw?: string,
     @Query('terminalId') terminalIdRaw?: string,
+    @Query('source') sourceRaw?: string,
   ) {
     const page = positiveInteger(pageRaw, 1, 1000000);
     const limit = positiveInteger(limitRaw, 20, 100);
     const status = statusRaw || 'ALL';
+    const source = sourceRaw || 'ALL';
+
+    if (source !== 'ALL' && source !== 'MANUAL' && source !== 'AUTO') {
+      throw new BadRequestException('Noto‘g‘ri manba');
+    }
 
     if (
       status !== 'ALL' &&
@@ -132,6 +138,10 @@ export class PersonSyncHistoryController {
 
     if (status !== 'ALL') {
       qb.andWhere('batch.status = :status', { status });
+    }
+
+    if (source !== 'ALL') {
+      qb.andWhere('batch.source = :source', { source });
     }
 
     if (terminalId !== null) {
@@ -197,6 +207,7 @@ export class PersonSyncHistoryController {
             ? (userNames.get(batch.requestedByUserId) ?? null)
             : null,
         type: batch.type,
+        source: batch.source,
         status: batch.status,
         terminalCount: batch.terminalCount,
         totalItems: batch.totalItems,

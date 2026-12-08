@@ -105,6 +105,8 @@ export function notificationPath(type: string, p: Payload): string {
     case 'SYSTEM_ALERT':
     case 'SYSTEM_RECOVERED':
       return '/system/health';
+    case 'AUTO_SYNC_STALLED':
+      return '/terminals/sync-history?tab=persons';
     case 'EXPORT_READY':
     case 'EXPORT_FAILED':
       return '/attendance/students?exports=1';
@@ -206,6 +208,16 @@ export function renderNotification(
         uz: `🟢 <b>${check}</b> tuzaldi.`,
         ru: `🟢 <b>${check}</b>: восстановлено.`,
         en: `🟢 <b>${check}</b> recovered.`,
+      }[lang];
+    }
+    case 'AUTO_SYNC_STALLED': {
+      const terminal = escapeHtml(p.terminal);
+      const count = escapeHtml(p.count);
+      const hours = escapeHtml(p.hours);
+      return {
+        uz: `⚠️ <b>${terminal}</b> terminaliga ${count} ta shaxs ${hours} soatdan beri avtomatik yuklanmadi. Terminal holatini tekshiring yoki «Ommaviy yuklash»dan foydalaning.`,
+        ru: `⚠️ В терминал <b>${terminal}</b> уже ${hours} ч. не загружены автоматически ${count} чел. Проверьте терминал или воспользуйтесь «Массовой загрузкой».`,
+        en: `⚠️ ${count} people have not been uploaded automatically to terminal <b>${terminal}</b> for ${hours} hours. Check the terminal or use “Bulk upload”.`,
       }[lang];
     }
     case 'ANNOUNCEMENT': {

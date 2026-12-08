@@ -31,11 +31,24 @@ import { ParentDiagnoseService } from './parent-diagnose.service';
 import { ParentBillingAdminService } from './parent-billing-admin.service';
 import { ParentBillingService } from './parent-billing.service';
 import { ParentBroadcastService } from './parent-broadcast.service';
+import { ParentBroadcastTemplatesService } from './parent-broadcast-templates.service';
 import { MAX_ATTACHMENT_BYTES } from './parent-broadcast-attachment';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { memoryStorage } from 'multer';
 import { TelegramConfigService } from './telegram-config.service';
 import { Audit } from '../audit/audit.decorator';
+
+/** E’lon yuborish va «o‘zimga sinov» uchun bitta fayl (xotirada), matn maydonlari JSON qator bo‘lib keladi. */
+const BROADCAST_UPLOAD = FileInterceptor('file', {
+  storage: memoryStorage(),
+  limits: {
+    fileSize: MAX_ATTACHMENT_BYTES,
+    files: 1,
+    fields: 8,
+    parts: 10,
+    fieldSize: 64 * 1024,
+  },
+});
 
 @Controller('parent-notify')
 @Roles(UserRole.SUPER_ADMIN)
@@ -44,6 +57,7 @@ export class ParentAdminController {
     private readonly service: ParentAdminService,
     private readonly config: TelegramConfigService,
     private readonly broadcasts: ParentBroadcastService,
+    private readonly broadcastTemplates: ParentBroadcastTemplatesService,
     private readonly billing: ParentBillingService,
     private readonly billingAdmin: ParentBillingAdminService,
     private readonly diagnose: ParentDiagnoseService,
@@ -312,9 +326,14 @@ export class ParentAdminController {
 
   @Get('broadcasts')
   @Header('Cache-Control', 'private, no-store')
-  listBroadcasts(@Query('limit') limit?: string) {
+  listBroadcasts(
+    @Query('limit') limit?: string,
+    @Query('scheduled') scheduled?: string,
+  ) {
     return this.broadcasts.list(
       Math.min(Math.max(Number(limit) || 10, 1), 100),
+      undefined,
+      scheduled === '1',
     );
   }
 
@@ -328,20 +347,18 @@ export class ParentAdminController {
   @Audit('parent.broadcast_create', 'broadcast')
   @Post('broadcasts')
   @HttpCode(201)
-  @UseInterceptors(
-    FileInterceptor('file', {
-      storage: memoryStorage(),
-      limits: {
-        fileSize: MAX_ATTACHMENT_BYTES,
-        files: 1,
-        fields: 6,
-        parts: 8,
-        fieldSize: 64 * 1024,
-      },
-    }),
-  )
+  @UseInterceptors(BROADCAST_UPLOAD)
   createBroadcast(
-    @Body() body: { type?: unknown; texts?: unknown; audience?: unknown },
+    @Body()
+    body: {
+      type?: unknown;
+      texts?: unknown;
+      audience?: unknown;
+      button?: unknown;
+      protectContent?: unknown;
+      /** Rejalashtirilgan yuborish vaqti (ISO, vaqt zonasi bilan); bo‘sh bo‘lsa — darhol. */
+      sendAt?: unknown;
+    },
     @UploadedFile() file: Express.Multer.File | undefined,
     @Req() request: AuthenticatedRequest,
   ) {
@@ -349,11 +366,94 @@ export class ParentAdminController {
     return this.broadcasts.create(request.authUser.id, body ?? {}, file);
   }
 
+  /** Sinov paneli: bot sozlanganmi va administratorning Telegrami ulanganmi (kimga ketishi). */
+  @Get('broadcasts/test-target')
+  @Header('Cache-Control', 'private, no-store')
+  testBroadcastTarget(@Req() request: AuthenticatedRequest) {
+    if (!request.authUser) throw new UnauthorizedException();
+    return this.broadcasts.testTarget(request.authUser.id);
+  }
+
+  /** «O‘zimga sinov»: e’lon ota-onalarga yuborilmaydi — faqat administratorning ulangan Telegram hisobiga. */
+  @Audit('parent.broadcast_test', 'broadcast')
+  @Post('broadcasts/test')
+  @HttpCode(200)
+  @UseInterceptors(BROADCAST_UPLOAD)
+  testBroadcast(
+    @Body()
+    body: {
+      type?: unknown;
+      texts?: unknown;
+      button?: unknown;
+      protectContent?: unknown;
+      language?: unknown;
+    },
+    @UploadedFile() file: Express.Multer.File | undefined,
+    @Req() request: AuthenticatedRequest,
+  ) {
+    if (!request.authUser) throw new UnauthorizedException();
+    return this.broadcasts.sendTest(request.authUser.id, body ?? {}, file);
+  }
+
   @Audit('parent.broadcast_cancel', 'broadcast')
   @Post('broadcasts/:id/cancel')
   @HttpCode(200)
   cancelBroadcast(@Param('id', ParseIntPipe) id: number) {
     return this.broadcasts.cancel(id);
+  }
+
+  /** E’lon shablonlari: ro‘yxat (qisqa), bittasi (to‘liq), saqlash, yangilash va o‘chirish. */
+  @Get('broadcast-templates')
+  @Header('Cache-Control', 'private, no-store')
+  listBroadcastTemplates() {
+    return this.broadcastTemplates.list();
+  }
+
+  @Get('broadcast-templates/:id')
+  @Header('Cache-Control', 'private, no-store')
+  getBroadcastTemplate(@Param('id', ParseIntPipe) id: number) {
+    return this.broadcastTemplates.get(id);
+  }
+
+  @Audit('parent.broadcast_template_save', 'broadcast_template')
+  @Post('broadcast-templates')
+  @HttpCode(201)
+  createBroadcastTemplate(
+    @Body()
+    body: {
+      name?: unknown;
+      type?: unknown;
+      texts?: unknown;
+      button?: unknown;
+      protectContent?: unknown;
+    },
+    @Req() request: AuthenticatedRequest,
+  ) {
+    if (!request.authUser) throw new UnauthorizedException();
+    return this.broadcastTemplates.create(request.authUser.id, body ?? {});
+  }
+
+  @Audit('parent.broadcast_template_save', 'broadcast_template')
+  @Put('broadcast-templates/:id')
+  updateBroadcastTemplate(
+    @Param('id', ParseIntPipe) id: number,
+    @Body()
+    body: {
+      name?: unknown;
+      type?: unknown;
+      texts?: unknown;
+      button?: unknown;
+      protectContent?: unknown;
+    },
+  ) {
+    return this.broadcastTemplates.update(id, body ?? {});
+  }
+
+  @Audit('parent.broadcast_template_delete', 'broadcast_template')
+  @Delete('broadcast-templates/:id')
+  @HttpCode(200)
+  deleteBroadcastTemplate(@Param('id', ParseIntPipe) id: number) {
+    return this.broadcastTemplates.remove(id);
   }
 
   @Get('billing')

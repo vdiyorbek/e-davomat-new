@@ -118,6 +118,13 @@ export const SETTINGS: SettingDefinition[] = [
     unit: 'count',
     getDefault: () => envInt('PERSON_SYNC_CONCURRENCY', 3),
   },
+  // Global o‘chirgich: o‘chiq bo‘lsa, terminaldagi «Avto-yuklash» tumbleri ham hech narsa qilmaydi.
+  {
+    key: 'autoPersonSyncEnabled',
+    group: 'sync',
+    type: 'bool',
+    getDefault: () => false,
+  },
   // — Rasmlar —
   {
     key: 'photosConcurrency',

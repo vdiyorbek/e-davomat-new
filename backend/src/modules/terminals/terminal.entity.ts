@@ -100,6 +100,17 @@ export class Terminal {
   })
   isActive!: boolean;
 
+  /**
+   * Maktabga yangi qo‘shilgan (yoki rasmi yangilangan) o‘qituvchi va
+   * o‘quvchilar shu terminalga avtomatik yuklanadimi. Faqat SUPER_ADMIN
+   * yoqadi; global o‘chirgich (`autoPersonSyncEnabled`) ham yoqilgan bo‘lishi kerak.
+   */
+  @Column({
+    type: 'boolean',
+    default: false,
+  })
+  autoPersonSync!: boolean;
+
   @Column({
     type: 'datetime',
     precision: 3,

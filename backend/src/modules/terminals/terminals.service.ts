@@ -92,6 +92,7 @@ export class TerminalsService {
       username: dto.username,
       passwordEncrypted: this.terminalCrypto.encrypt(dto.password),
       isActive: dto.isActive ?? true,
+      autoPersonSync: dto.autoPersonSync ?? false,
       eventSource: dto.eventSource ?? TerminalEventSource.PUSH,
       model: null,
       serialNumber: null,
@@ -186,6 +187,10 @@ export class TerminalsService {
 
     if (dto.isActive !== undefined) {
       terminal.isActive = dto.isActive;
+    }
+
+    if (dto.autoPersonSync !== undefined) {
+      terminal.autoPersonSync = dto.autoPersonSync;
     }
 
     if (
@@ -620,6 +625,7 @@ export class TerminalsService {
       port: terminal.port,
       username: terminal.username,
       isActive: terminal.isActive,
+      autoPersonSync: terminal.autoPersonSync,
       model: terminal.model,
       serialNumber: terminal.serialNumber,
       archivedAt: terminal.archivedAt,

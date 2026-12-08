@@ -15,6 +15,7 @@ import { Person } from './person.entity';
 import { PersonsService } from './persons.service';
 import type { AuthenticatedUser } from '../auth/interfaces/authenticated-request.interface';
 import { FacePhotoQualityService } from './face-photo-quality.service';
+import { PersonAutoSyncRequestsService } from '../person-auto-sync/person-auto-sync-requests.service';
 const MAX_FILE_SIZE = 5 * 1024 * 1024;
 const MAX_IMAGE_PIXELS = 25_000_000;
 
@@ -31,6 +32,7 @@ export class PersonPhotosService {
     private readonly personsRepository: Repository<Person>,
     private readonly personsService: PersonsService,
     private readonly facePhotoQualityService: FacePhotoQualityService,
+    private readonly autoSyncRequests: PersonAutoSyncRequestsService,
   ) {}
 
   private getVersion(personId: number, photoUrl: string | null): string | null {
@@ -217,6 +219,10 @@ export class PersonPhotosService {
     }
 
     await this.removeOldPhoto(personId, person.photoUrl);
+
+    // Avto-yuklash: yangi/almashgan rasm maktab terminallariga yuboriladi
+    // (xato bo'lsa faqat logga yoziladi, rasm yuklash buzilmaydi).
+    await this.autoSyncRequests.requestRefresh(personId);
 
     return {
       id: personId,

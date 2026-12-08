@@ -16,7 +16,9 @@ import { ParentApiService } from './parent-api.service';
 import { ParentBillingAdminService } from './parent-billing-admin.service';
 import { ParentBillingService } from './parent-billing.service';
 import { ParentBotService } from './parent-bot.service';
+import { ParentBroadcastReleaseJob } from './parent-broadcast-release.job';
 import { ParentBroadcastService } from './parent-broadcast.service';
+import { ParentBroadcastTemplatesService } from './parent-broadcast-templates.service';
 import { ParentCardService } from './parent-card.service';
 import { ParentEntryHealthService } from './parent-entry-health.service';
 import { ParentEventWatcher } from './parent-event-watcher.service';
@@ -75,6 +77,8 @@ import { AttendanceExcusesModule } from '../attendance-excuses/attendance-excuse
     ParentLinkRequestExpiryJob,
     ParentKeyboardSweepService,
     ParentBroadcastService,
+    ParentBroadcastReleaseJob,
+    ParentBroadcastTemplatesService,
     ParentCardService,
     ParentBillingService,
     ParentClickService,

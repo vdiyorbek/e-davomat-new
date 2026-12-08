@@ -20,6 +20,7 @@ import {
 } from '../school-memberships/school-membership.entity';
 import {
   PersonSyncBatch,
+  PersonSyncBatchSource,
   PersonSyncBatchStatus,
   PersonSyncBatchType,
 } from './person-sync-batch.entity';
@@ -186,12 +187,17 @@ export class BulkPersonSyncController {
         if (!body.dryRun) {
           // Oldingi faol batch bo‘lsa,
           // ikkinchi batch yaratmaymiz.
+          // Avto-yuklash paketlari (yangi shaxslar) hisobga olinmaydi:
+          // ular tizim fonida ishlaydi va administratorni bloklamasligi kerak.
           const active = await runner.manager
             .getRepository(PersonSyncBatch)
             .createQueryBuilder('batch')
             .innerJoin(PersonSyncBatchItem, 'item', 'item.batchId = batch.id')
             .where('item.terminalId = :terminalId', {
               terminalId,
+            })
+            .andWhere('batch.source = :manualSource', {
+              manualSource: PersonSyncBatchSource.MANUAL,
             })
             .andWhere('batch.status IN (:...statuses)', {
               statuses: [
@@ -282,6 +288,7 @@ export class BulkPersonSyncController {
         batchRepository.create({
           requestedByUserId: actor.id,
           type: body.type as PersonSyncBatchType,
+          source: PersonSyncBatchSource.MANUAL,
           terminalCount: terminalIds.length,
           totalItems: plans.reduce(
             (sum, plan) => sum + plan.personIds.length,

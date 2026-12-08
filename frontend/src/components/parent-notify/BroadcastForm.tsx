@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { FileText, Film, Image as ImageIcon, Megaphone, Paperclip, Send, X } from 'lucide-react';
+import { CalendarClock, FileText, Film, FlaskConical, Image as ImageIcon, Loader2, Megaphone, Paperclip, Send, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
+import { Link } from 'react-router';
 
 import { useConfirm } from '@/components/common/ConfirmDialog';
 import { Field } from '@/components/common/Field';
@@ -14,32 +15,34 @@ import { Textarea } from '@/components/ui/textarea';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { useApiQuery } from '@/hooks/useApiQuery';
 import { authorizedPost } from '@/lib/auth-session';
-import { academicYearFor, formatNumber, todayInTashkent } from '@/lib/date';
+import { academicYearFor, formatDateTime, formatNumber, todayInTashkent } from '@/lib/date';
 import { schoolScopeOptions } from '@/lib/school-scope';
 import type { School } from '@/types/school';
 
-const TYPES = ['ANNOUNCEMENT', 'URGENT', 'REMINDER', 'CONGRATS', 'INFO'] as const;
-const SCOPES = ['ALL', 'REGION', 'DISTRICT', 'SCHOOL', 'CLASS'] as const;
-const LANGUAGES = [
-    { code: 'uz', label: 'O‘zbekcha' },
-    { code: 'uz-Cyrl', label: 'Ўзбекча' },
-    { code: 'ru', label: 'Русский' },
-    { code: 'en', label: 'English' },
-    { code: 'kk', label: 'Қазақша' },
-    { code: 'ky', label: 'Кыргызча' },
-    { code: 'tg', label: 'Тоҷикӣ' },
-] as const;
-const BUTTON_KINDS = ['NONE', 'CABINET', 'URL'] as const;
-const MAX_BUTTON_LABEL = 40;
-type ButtonKind = (typeof BUTTON_KINDS)[number];
+import { BroadcastSchedule } from './BroadcastSchedule';
+import { BroadcastScheduled } from './BroadcastScheduled';
+import { BroadcastTemplates } from './BroadcastTemplates';
+import type { BroadcastTemplate } from './BroadcastTemplates';
+import {
+    BROADCAST_LANGUAGES,
+    BROADCAST_TYPES,
+    BUTTON_KINDS,
+    buildButton,
+    cleanTexts,
+    contentPayload,
+    contentSignature,
+    isBroadcastType,
+    isHttpsUrl,
+    normalizeTexts,
+    splitButton,
+} from './broadcastContent';
+import type { BroadcastContent, BroadcastType, ButtonKind, Texts } from './broadcastContent';
+import { defaultSchedule, effectiveSchedule, SCHEDULE_MIN_LEAD_MINUTES, scheduleProblem, sendAtIso } from './broadcastSchedule';
+import type { ScheduleMode } from './broadcastSchedule';
+import { useScheduledBroadcasts } from './useScheduledBroadcasts';
 
-function isHttpsUrl(value: string): boolean {
-    try {
-        return new URL(value).protocol === 'https:';
-    } catch {
-        return false;
-    }
-}
+const SCOPES = ['ALL', 'REGION', 'DISTRICT', 'SCHOOL', 'CLASS'] as const;
+const MAX_BUTTON_LABEL = 40;
 
 const MAX_TITLE = 120;
 const MAX_BODY = 3000;
@@ -59,8 +62,6 @@ function attachmentInfo(file: File): { kind: 'photo' | 'video' | 'document'; max
 const KIND_ICON = { photo: ImageIcon, video: Film, document: FileText } as const;
 
 type Scope = (typeof SCOPES)[number];
-type BroadcastType = (typeof TYPES)[number];
-type Texts = Record<string, { title: string; body: string }>;
 
 interface Audience {
     scope: Scope;
@@ -75,6 +76,19 @@ interface Preview {
     children: number;
     phones: number;
     reachable: number;
+}
+
+/** `GET /parent-notify/broadcasts/test-target`: sinov kimga ketishi (administratorning ulangan Telegrami). */
+interface TelegramLink {
+    linked: boolean;
+    username: string | null;
+    botConfigured: boolean;
+}
+
+interface TestOutcome {
+    /** Sinov yuborilgan paytdagi mazmun barmog‘i: o‘zgarsa, natija eskirgan hisoblanadi. */
+    signature: string;
+    fallback: boolean;
 }
 
 function ClassSelect({ schoolId, value, onChange }: { schoolId: string; value: string; onChange: (value: string) => void }) {
@@ -121,6 +135,14 @@ export function BroadcastForm() {
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState('');
     const [success, setSuccess] = useState('');
+    const [scheduleMode, setScheduleMode] = useState<ScheduleMode>('now');
+    const [scheduleDate, setScheduleDate] = useState('');
+    const [scheduleTime, setScheduleTime] = useState('');
+    const [testing, setTesting] = useState(false);
+    const [testError, setTestError] = useState('');
+    const [testOutcome, setTestOutcome] = useState<TestOutcome | null>(null);
+    const link = useApiQuery<TelegramLink>('/parent-notify/broadcasts/test-target');
+    const scheduled = useScheduledBroadcasts();
 
     const options = useMemo(() => schoolScopeOptions(schools.data, regionId, districtId), [schools.data, regionId, districtId]);
 
@@ -187,57 +209,137 @@ export function BroadcastForm() {
     const current = texts[language] ?? { title: '', body: '' };
     const urlValid = isHttpsUrl(buttonUrl.trim());
     const buttonValid = buttonKind === 'NONE' || (Boolean(buttonLabels.uz?.trim()) && (buttonKind === 'CABINET' || urlValid));
-    const ready = Boolean(audience) && uzBody.length >= 3 && buttonValid && !busy && (preview?.reachable ?? 0) > 0;
+    const hasDraft = buttonKind !== 'NONE' || Object.values(texts).some((value) => value.body.trim() || value.title.trim());
 
-    function buildButton() {
-        if (buttonKind === 'NONE') return null;
-        const labels: Record<string, string> = {};
-        for (const [code, value] of Object.entries(buttonLabels)) {
-            if (value.trim()) labels[code] = value.trim();
+    // Yuboriladigan mazmun (faqat to‘g‘ri bo‘lsa): yuborish, sinov va shablonga saqlash uchun bir xil.
+    const content = useMemo<BroadcastContent | null>(
+        () =>
+            uzBody.length >= 3 && buttonValid
+                ? { type, texts: cleanTexts(texts), button: buildButton(buttonKind, buttonUrl, buttonLabels), protectContent: protect }
+                : null,
+        [uzBody, buttonValid, type, texts, buttonKind, buttonUrl, buttonLabels, protect],
+    );
+    const signature = useMemo(() => (content ? contentSignature(content, file) : ''), [content, file]);
+
+    const later = scheduleMode === 'later';
+    const scheduleInvalid = later && scheduleProblem(scheduleDate, scheduleTime) !== null;
+    const ready = Boolean(audience) && content !== null && !busy && !testing && (preview?.reachable ?? 0) > 0 && !scheduleInvalid;
+
+    // Sinov: faqat bosh administratorning o‘z ulangan Telegrami. Ulanmagan yoki bot sozlanmagan bo‘lsa — sababi ko‘rsatiladi.
+    const botMissing = link.data?.botConfigured === false;
+    const notLinked = link.data !== null && !link.data.linked;
+    const testBlocked = botMissing || notLinked;
+    const tested = testOutcome !== null && testOutcome.signature === signature ? testOutcome : null;
+    const languageName = BROADCAST_LANGUAGES.find((item) => item.code === language)?.label ?? language;
+
+    function changeScheduleMode(next: ScheduleMode) {
+        setScheduleMode(next);
+        // Birinchi marta yoki eskirgan (o‘tib ketgan) vaqt bo‘lsa — hozirdan bir soat keyingi vaqt qo‘yiladi.
+        if (next === 'later' && scheduleProblem(scheduleDate, scheduleTime) !== null) {
+            const initial = defaultSchedule();
+            setScheduleDate(initial.date);
+            setScheduleTime(initial.time);
         }
-        return buttonKind === 'URL' ? { kind: buttonKind, url: buttonUrl.trim(), labels } : { kind: buttonKind, labels };
+    }
+
+    async function applyTemplate(template: BroadcastTemplate): Promise<boolean> {
+        if (hasDraft) {
+            const ok = await confirm({
+                title: t('parentAdmin.broadcast.templates.replaceTitle'),
+                description: t('parentAdmin.broadcast.templates.replaceText', { name: template.name }),
+                confirmLabel: t('parentAdmin.broadcast.templates.apply'),
+            });
+            if (!ok) return false;
+        }
+        const button = splitButton(template.button);
+        setType(isBroadcastType(template.type) ? template.type : 'ANNOUNCEMENT');
+        setTexts(normalizeTexts(template.texts));
+        setLanguage('uz');
+        setButtonKind(button.kind);
+        setButtonUrl(button.url);
+        setButtonLabels(button.labels);
+        setProtect(template.protectContent);
+        setError('');
+        setSuccess('');
+        setTestError('');
+        return true;
+    }
+
+    async function sendTest() {
+        if (!content) return;
+        setTesting(true);
+        setTestError('');
+        try {
+            const result = await authorizedPost<{ ok: boolean; fallback: boolean }>(
+                '/parent-notify/broadcasts/test',
+                contentPayload(content, { language }, file),
+                file ? 180_000 : undefined,
+            );
+            setTestOutcome({ signature, fallback: result.fallback });
+        } catch (err: unknown) {
+            setTestOutcome(null);
+            setTestError(err instanceof Error ? err.message : t('parentAdmin.failed'));
+        } finally {
+            setTesting(false);
+        }
     }
 
     async function send() {
-        if (!audience || !preview) return;
+        if (!audience || !preview || !content) return;
+        const typeLabel = t(`parentAdmin.broadcast.types.${type}`);
+        let sendAt: string | undefined;
+        let when = '';
+        if (later) {
+            // Vaqt tanlangandan beri o‘tib ketgan bo‘lishi mumkin — yuborishdan oldin yana tekshiriladi.
+            if (scheduleProblem(scheduleDate, scheduleTime) !== null) {
+                setError(t('parentAdmin.broadcast.schedule.past', { minutes: SCHEDULE_MIN_LEAD_MINUTES }));
+                return;
+            }
+            sendAt = sendAtIso(scheduleDate, scheduleTime);
+            const effective = effectiveSchedule(scheduleDate, scheduleTime, type === 'URGENT');
+            when = formatDateTime(sendAtIso(effective.date, effective.time));
+        }
+        const untested = link.data?.linked === true && tested === null;
         const ok = await confirm({
-            title: t('parentAdmin.broadcast.confirmTitle'),
-            description: t('parentAdmin.broadcast.confirmText', {
-                count: formatNumber(preview.reachable),
-                type: t(`parentAdmin.broadcast.types.${type}`),
-            }),
-            confirmLabel: t('parentAdmin.broadcast.send'),
+            title: t(later ? 'parentAdmin.broadcast.schedule.confirmTitle' : 'parentAdmin.broadcast.confirmTitle'),
+            description: (
+                <>
+                    <span className="block">
+                        {later
+                            ? t('parentAdmin.broadcast.schedule.confirmText', { type: typeLabel, when, count: formatNumber(preview.reachable) })
+                            : t('parentAdmin.broadcast.confirmText', { count: formatNumber(preview.reachable), type: typeLabel })}
+                    </span>
+                    {untested && <span className="mt-2 block font-medium text-warning">{t('parentAdmin.broadcast.test.untested')}</span>}
+                </>
+            ),
+            confirmLabel: t(later ? 'parentAdmin.broadcast.schedule.action' : 'parentAdmin.broadcast.send'),
         });
         if (!ok) return;
         setBusy(true);
         setError('');
         setSuccess('');
         try {
-            const body: Texts = {};
-            for (const [code, value] of Object.entries(texts)) {
-                if (value.body.trim()) body[code] = { title: value.title.trim(), body: value.body.trim() };
-            }
-            const button = buildButton();
-            let payload: unknown = { type, texts: body, audience, button, protectContent: protect };
-            if (file) {
-                const form = new FormData();
-                form.append('type', type);
-                form.append('texts', JSON.stringify(body));
-                form.append('audience', JSON.stringify(audience));
-                if (button) form.append('button', JSON.stringify(button));
-                form.append('protectContent', String(protect));
-                form.append('file', file);
-                payload = form;
-            }
-            const created = await authorizedPost<{ total: number }>('/parent-notify/broadcasts', payload, file ? 180_000 : undefined);
-            setSuccess(t('parentAdmin.broadcast.queued', { count: formatNumber(created.total) }));
+            const created = await authorizedPost<{ total: number; scheduledAt: string | null }>(
+                '/parent-notify/broadcasts',
+                contentPayload(content, { audience, sendAt }, file),
+                file ? 180_000 : undefined,
+            );
+            setSuccess(
+                later
+                    ? t('parentAdmin.broadcast.schedule.queued', { when: formatDateTime(created.scheduledAt ?? sendAt) })
+                    : `${t('parentAdmin.broadcast.queued', { count: formatNumber(created.total) })} ${t('parentAdmin.broadcast.seeLog')}`,
+            );
             setTexts({});
             setLanguage('uz');
             setButtonKind('NONE');
             setButtonUrl('');
             setButtonLabels({});
             setProtect(true);
+            setScheduleMode('now');
+            setTestOutcome(null);
+            setTestError('');
             clearFile();
+            if (later) scheduled.retry();
         } catch (err: unknown) {
             setError(err instanceof Error ? err.message : t('parentAdmin.failed'));
         } finally {
@@ -256,12 +358,19 @@ export function BroadcastForm() {
                 <p className="mt-1 text-xs leading-5 text-muted-foreground">{t('parentAdmin.broadcast.description')}</p>
             </div>
 
+            <BroadcastTemplates
+                content={content}
+                blockedReason={hasDraft ? t('parentAdmin.broadcast.templates.needText') : null}
+                suggestedName={texts.uz?.title ?? ''}
+                onApply={applyTemplate}
+            />
+
             <div className="grid gap-4 sm:grid-cols-2">
                 <Field label={t('parentAdmin.broadcast.type')}>
                     <SelectField
                         value={type}
                         onValueChange={(value) => setType(value as BroadcastType)}
-                        options={TYPES.map((value) => ({ value, label: t(`parentAdmin.broadcast.types.${value}`) }))}
+                        options={BROADCAST_TYPES.map((value) => ({ value, label: t(`parentAdmin.broadcast.types.${value}`) }))}
                         aria-label={t('parentAdmin.broadcast.type')}
                     />
                 </Field>
@@ -330,7 +439,7 @@ export function BroadcastForm() {
                     onValueChange={(next) => next && setLanguage(next)}
                     aria-label={t('parentAdmin.broadcast.language')}
                 >
-                    {LANGUAGES.map((item) => {
+                    {BROADCAST_LANGUAGES.map((item) => {
                         const filled = Boolean(texts[item.code]?.body?.trim());
                         return (
                             <ToggleGroupItem key={item.code} value={item.code}>
@@ -458,16 +567,14 @@ export function BroadcastForm() {
                     <p className="text-muted-foreground">…</p>
                 )}
                 <p className="text-xs leading-5 text-muted-foreground">
-                    {type === 'URGENT' ? t('parentAdmin.broadcast.urgentNote') : t('parentAdmin.broadcast.quietNote')}
+                    {later
+                        ? t('parentAdmin.broadcast.schedule.reachNote')
+                        : type === 'URGENT'
+                          ? t('parentAdmin.broadcast.urgentNote')
+                          : t('parentAdmin.broadcast.quietNote')}
                 </p>
             </div>
 
-            {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
-            {success && (
-                <p role="status" className="text-sm font-medium text-success">
-                    {success} {t('parentAdmin.broadcast.seeLog')}
-                </p>
-            )}
             <div className="flex items-start gap-3 rounded-xl border p-3">
                 <Checkbox id="broadcast-protect" checked={protect} onCheckedChange={(value) => setProtect(value === true)} className="mt-0.5" />
                 <div className="space-y-0.5">
@@ -478,12 +585,63 @@ export function BroadcastForm() {
                 </div>
             </div>
 
-            <div className="flex justify-end">
-                <Button type="button" disabled={!ready} onClick={() => void send()}>
-                    <Send aria-hidden="true" />
-                    {t('parentAdmin.broadcast.send')}
+            <div className="flex flex-col gap-3 rounded-xl border bg-muted/30 p-3 sm:flex-row sm:items-center sm:justify-between">
+                <div className="min-w-0 space-y-1 text-xs leading-5 text-muted-foreground">
+                    {botMissing ? (
+                        <p>{t('parentAdmin.broadcast.test.noBot')}</p>
+                    ) : notLinked ? (
+                        <p>
+                            {t('parentAdmin.broadcast.test.notLinked')}{' '}
+                            <Link to="/me" className="font-medium text-primary underline underline-offset-2">
+                                {t('parentAdmin.broadcast.test.linkProfile')}
+                            </Link>
+                        </p>
+                    ) : (
+                        <p>
+                            {link.data?.username
+                                ? t('parentAdmin.broadcast.test.hint', { username: link.data.username, language: languageName })
+                                : t('parentAdmin.broadcast.test.hintNoName', { language: languageName })}
+                        </p>
+                    )}
+                    {testError && <p role="alert" className="text-sm text-destructive">{testError}</p>}
+                    {tested && (
+                        <p role="status" className="font-medium text-success">
+                            {t('parentAdmin.broadcast.test.sent')}
+                            {tested.fallback ? ` ${t('parentAdmin.broadcast.test.sentFallback', { language: languageName })}` : ''}
+                        </p>
+                    )}
+                </div>
+                <Button type="button" variant="outline" className="shrink-0" disabled={!content || testing || busy || testBlocked} onClick={() => void sendTest()}>
+                    {testing ? <Loader2 aria-hidden="true" className="animate-spin" /> : <FlaskConical aria-hidden="true" />}
+                    {t('parentAdmin.broadcast.test.button')}
                 </Button>
             </div>
+
+            <BroadcastSchedule
+                mode={scheduleMode}
+                date={scheduleDate}
+                time={scheduleTime}
+                urgent={type === 'URGENT'}
+                onModeChange={changeScheduleMode}
+                onDateChange={setScheduleDate}
+                onTimeChange={setScheduleTime}
+            />
+
+            {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+            {success && (
+                <p role="status" className="text-sm font-medium text-success">
+                    {success}
+                </p>
+            )}
+
+            <div className="flex justify-end">
+                <Button type="button" disabled={!ready} onClick={() => void send()}>
+                    {later ? <CalendarClock aria-hidden="true" /> : <Send aria-hidden="true" />}
+                    {later ? t('parentAdmin.broadcast.schedule.action') : t('parentAdmin.broadcast.send')}
+                </Button>
+            </div>
+
+            <BroadcastScheduled items={scheduled.data ?? []} onChanged={scheduled.retry} />
         </Card>
     );
 }

@@ -19,6 +19,7 @@ import { SchoolClass } from '../classes/school-class.entity';
 import { MembershipType, SchoolMembership } from './school-membership.entity';
 import { ChangeMembershipClassDto } from './dto/change-membership-class.dto';
 import { TransferSchoolMembershipDto } from './dto/transfer-school-membership.dto';
+import { PersonAutoSyncRequestsService } from '../person-auto-sync/person-auto-sync-requests.service';
 
 export interface SchoolMembershipsPage {
   data: SchoolMembership[];
@@ -35,6 +36,8 @@ export class SchoolMembershipsService {
 
     @InjectRepository(SchoolMembership)
     private readonly membershipsRepository: Repository<SchoolMembership>,
+
+    private readonly autoSyncRequests: PersonAutoSyncRequestsService,
   ) {}
 
   private todayInTashkent(): string {
@@ -51,6 +54,18 @@ export class SchoolMembershipsService {
     return `${get('year')}-${get('month')}-${get('day')}`;
   }
   async create(dto: CreateSchoolMembershipDto): Promise<SchoolMembership> {
+    const membership = await this.createMembership(dto);
+
+    // Avto-yuklash: shaxs maktabga qo'shildi (tranzaksiya yakunlangandan keyin; xato asosiy
+    // jarayonni buzmaydi). Rasmi bo'lmasa so'rov yozilmaydi — rasm yuklanganda yoziladi.
+    await this.autoSyncRequests.requestEnsure(membership.personId);
+
+    return membership;
+  }
+
+  private async createMembership(
+    dto: CreateSchoolMembershipDto,
+  ): Promise<SchoolMembership> {
     const endDate = dto.endDate ?? null;
 
     if (endDate !== null && endDate <= dto.startDate) {
@@ -590,6 +605,23 @@ export class SchoolMembershipsService {
   }
 
   async transferSchool(
+    membershipId: number,
+    dto: TransferSchoolMembershipDto,
+    user: AuthenticatedUser,
+  ): Promise<SchoolMembership> {
+    const next = await this.transferSchoolInTransaction(
+      membershipId,
+      dto,
+      user,
+    );
+
+    // Avto-yuklash: o'quvchi yangi maktabga ko'chirildi — o'sha maktab terminallariga yuklanadi.
+    await this.autoSyncRequests.requestEnsure(next.personId);
+
+    return next;
+  }
+
+  private async transferSchoolInTransaction(
     membershipId: number,
     dto: TransferSchoolMembershipDto,
     user: AuthenticatedUser,

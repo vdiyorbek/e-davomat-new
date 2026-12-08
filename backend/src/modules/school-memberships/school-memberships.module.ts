@@ -11,6 +11,7 @@ import { SchoolStudentsController } from './school-students.controller';
 import { SchoolStudentsService } from './school-students.service';
 import { SchoolTeachersController } from './school-teachers.controller';
 import { SchoolTeachersService } from './school-teachers.service';
+import { PersonAutoSyncRequestsModule } from '../person-auto-sync/person-auto-sync-requests.module';
 @Module({
   imports: [
     TypeOrmModule.forFeature([
@@ -20,6 +21,7 @@ import { SchoolTeachersService } from './school-teachers.service';
       SchoolClass,
       Person,
     ]),
+    PersonAutoSyncRequestsModule,
   ],
   controllers: [
     SchoolMembershipsController,

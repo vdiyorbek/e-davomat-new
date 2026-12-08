@@ -11,6 +11,7 @@ import {
 } from '../terminals/person-sync.constants';
 import {
   PersonSyncBatch,
+  PersonSyncBatchSource,
   PersonSyncBatchStatus,
 } from './person-sync-batch.entity';
 import {
@@ -49,6 +50,33 @@ export class PersonSyncDispatcherService {
 
     private readonly history: PersonSyncHistoryService,
   ) {}
+
+  /** Har terminalning eng eski PENDING yozuvi (`autoOnly` — faqat avto-paketlar orasidan). */
+  private findHeads(
+    autoOnly: boolean,
+  ): Promise<Array<{ terminalId: number | string; itemId: string | number }>> {
+    const query = this.items
+      .createQueryBuilder('item')
+      .innerJoin(PersonSyncBatch, 'batch', 'batch.id = item.batchId')
+      .select('item.terminalId', 'terminalId')
+      .addSelect('MIN(item.id)', 'itemId')
+      .where('item.status = :status', {
+        status: Status.PENDING,
+      })
+      .andWhere('batch.status IN (:...statuses)', {
+        statuses: [PersonSyncBatchStatus.QUEUED, PersonSyncBatchStatus.RUNNING],
+      });
+
+    if (autoOnly) {
+      query.andWhere('batch.source = :source', {
+        source: PersonSyncBatchSource.AUTO,
+      });
+    }
+
+    return query
+      .groupBy('item.terminalId')
+      .getRawMany<{ terminalId: number | string; itemId: string | number }>();
+  }
 
   /**
    * Vazifa tugashi bilan shu terminalning keyingi shaxsini
@@ -96,25 +124,23 @@ export class PersonSyncDispatcherService {
       // Avval `ORDER BY id LIMIT 100` ishlatilgan edi: ALL rejimida
       // birinchi terminalning minglab yozuvlari oldinda turgani uchun
       // qolgan terminallar u tugaguncha navbat olmas edi.
-      const heads = await this.items
-        .createQueryBuilder('item')
-        .innerJoin(PersonSyncBatch, 'batch', 'batch.id = item.batchId')
-        .select('MIN(item.id)', 'itemId')
-        .where('item.status = :status', {
-          status: Status.PENDING,
-        })
-        .andWhere('batch.status IN (:...statuses)', {
-          statuses: [
-            PersonSyncBatchStatus.QUEUED,
-            PersonSyncBatchStatus.RUNNING,
-          ],
-        })
-        .groupBy('item.terminalId')
-        .getRawMany<{ itemId: string | number }>();
+      // Avto-yuklash (yangi shaxs) yozuvi esa qo'lda yaratilgan uzun
+      // paket ortida soatlab kutib qolmasligi uchun oldinga o'tkaziladi.
+      const headByTerminal = new Map<number, string>();
 
-      const candidates = heads.length
+      for (const row of await this.findHeads(false)) {
+        headByTerminal.set(Number(row.terminalId), String(row.itemId));
+      }
+
+      for (const row of await this.findHeads(true)) {
+        headByTerminal.set(Number(row.terminalId), String(row.itemId));
+      }
+
+      const headIds = [...headByTerminal.values()];
+
+      const candidates = headIds.length
         ? await this.items.find({
-            where: { id: In(heads.map((row) => String(row.itemId))) },
+            where: { id: In(headIds) },
             order: { id: 'ASC' },
           })
         : [];
@@ -146,9 +172,12 @@ export class PersonSyncDispatcherService {
           id: item.batchId,
         });
 
+        // Avto-paketni foydalanuvchi yaratmagan: so'rovchi bo'lmaydi.
+        const isAuto = batch?.source === PersonSyncBatchSource.AUTO;
+
         if (
           !batch ||
-          !batch.requestedByUserId ||
+          (!isAuto && !batch.requestedByUserId) ||
           ![
             PersonSyncBatchStatus.QUEUED,
             PersonSyncBatchStatus.RUNNING,
@@ -186,7 +215,8 @@ export class PersonSyncDispatcherService {
               {
                 terminalId: item.terminalId,
                 personId: item.personId,
-                requestedByUserId: batch.requestedByUserId,
+                requestedByUserId: batch.requestedByUserId ?? undefined,
+                auto: isAuto ? true : undefined,
                 historyItemId: item.id,
               },
               {

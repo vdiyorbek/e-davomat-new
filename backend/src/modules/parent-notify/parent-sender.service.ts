@@ -14,6 +14,7 @@ import { INTERNAL_USER } from './internal-user';
 import { fill, isParentLanguage, niceName, TEXTS } from './parent-texts';
 import { composeBroadcast } from './parent-broadcast-texts';
 import { buttonMarkup, type BroadcastButton } from './parent-broadcast-button';
+import { layoutWithAttachment, messageExtra } from './parent-broadcast-deliver';
 import { ParentBillingService } from './parent-billing.service';
 import type { BroadcastTexts } from './parent-broadcast-texts';
 import { readFile } from 'node:fs/promises';
@@ -32,7 +33,6 @@ const PAUSE_MS = 40; // ~25 xabar/soniya (Telegram chegarasidan past)
 const MAX_ATTEMPTS = 5;
 /** Turniket rasmi hali yuklanmagan bo‘lsa, xabar shuncha vaqtgacha kutadi (keyin o‘quvchi rasmi bilan ketadi). */
 const EVENT_PHOTO_WAIT_MS = 3 * 60_000;
-const CAPTION_LIMIT = 1024; // Telegram: rasm/video izohi ko‘pi bilan 1024 belgi
 
 interface LoadedBroadcast {
   type: string;
@@ -286,14 +286,8 @@ export class ParentSenderService {
     markup: Record<string, unknown> | undefined,
     protect: boolean,
   ): Promise<void> {
-    const inCaption = text.length <= CAPTION_LIMIT;
-    const options = {
-      caption: inCaption ? text : undefined,
-      filename: attachment.name,
-      mime: attachment.mime,
-      replyMarkup: inCaption ? markup : undefined,
-      protectContent: protect,
-    };
+    const layout = layoutWithAttachment(text, markup, protect, attachment);
+    const options = layout.media;
     const upload = async (): Promise<string | null> => {
       const bytes = await readUploadFile('broadcasts', attachment.file);
       return this.telegram.sendMedia(chatId, attachment.kind, bytes, options);
@@ -338,11 +332,12 @@ export class ParentSenderService {
     } catch (error) {
       throw fileProblem(error) ?? error;
     }
-    if (!inCaption)
-      await this.telegram.sendMessage(chatId, text, {
-        ...(markup ? { reply_markup: markup } : {}),
-        ...(protect ? { protect_content: true } : {}),
-      });
+    if (layout.followUp)
+      await this.telegram.sendMessage(
+        chatId,
+        layout.followUp.text,
+        layout.followUp.extra,
+      );
   }
 
   @Cron('*/5 * * * * *', { timeZone: 'Asia/Tashkent' })
@@ -472,10 +467,11 @@ export class ParentSenderService {
                 broadcast.protect,
               );
             else
-              await this.telegram.sendMessage(str(row.chatId), text, {
-                ...(markup ? { reply_markup: markup } : {}),
-                ...(broadcast.protect ? { protect_content: true } : {}),
-              });
+              await this.telegram.sendMessage(
+                str(row.chatId),
+                text,
+                messageExtra(markup, broadcast.protect),
+              );
             await this.dataSource.query(
               "UPDATE parent_messages SET status = 'SENT', sentAt = UTC_TIMESTAMP(3), attempts = attempts + 1, error = NULL, sentText = ?, withPhoto = ? WHERE id = ?",
               [text.slice(0, 4000), broadcast.attachment ? 1 : 0, id],

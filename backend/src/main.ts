@@ -55,6 +55,12 @@ async function bootstrap() {
             methods: ['POST'],
             limit: 10,
           },
+          // «O‘zimga sinov» administratorning Telegramiga ketadi: ketma-ket bosib yuborishdan himoya.
+          {
+            path: /^\/api\/parent-notify\/broadcasts\/test$/,
+            methods: ['POST'],
+            limit: 10,
+          },
           {
             path: /^\/api\/users\/\d+\/reset-password$/,
             methods: ['POST'],
