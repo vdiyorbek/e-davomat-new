@@ -10,6 +10,7 @@
   "filters": {
     "status": "Status",
     "all": "All",
+    "source": "Source",
     "terminalId": "Terminal ID",
     "terminalPlaceholder": "All terminals",
     "dateFrom": "From",
@@ -71,6 +72,10 @@
       "progress": "Progress",
       "actions": "Actions"
     },
+    "sources": {
+      "MANUAL": "Manual",
+      "AUTO": "Automatic"
+    },
     "types": {
       "BOTH": "Students and teachers",
       "STUDENT": "Students",
@@ -121,7 +126,8 @@
     "etaMinutes": "{{count}} min",
     "etaHours": "{{hours}} h {{minutes}} min",
     "errors": {
-      "CAMERA_WRONG_PORT": "Wrong terminal port: another service answered instead of the camera API. For FaceAI the port is usually 8200"
+      "CAMERA_WRONG_PORT": "The camera API never answered on the terminal port: every time only a video stream (or another service) came back. Check the API port in the terminal (usually 8200, 80 on some cameras)",
+      "CAMERA_STREAM_REPLY": "The camera temporarily sent a video stream instead of the API (the port is correct). Retries did not help — send the person again later"
     }
   },
   "items": {

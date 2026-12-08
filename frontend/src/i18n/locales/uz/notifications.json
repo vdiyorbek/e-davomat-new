@@ -12,6 +12,7 @@
     "ABSENT_STREAK_INSPECTOR": "{{student}} ketma-ket {{days}} kun maktabga kelmadi ({{since}} dan beri).",
     "SYSTEM_ALERT": "Tizim ogohlantirishi: {{checkName}} — {{statusName}}",
     "SYSTEM_RECOVERED": "{{checkName}} tuzaldi.",
+    "AUTO_SYNC_STALLED": "{{terminal}} terminaliga {{count}} ta shaxs {{hours}} soatdan beri avtomatik yuklanmadi. Terminalni tekshiring yoki «Ommaviy yuklash»dan foydalaning.",
     "ANNOUNCEMENT_REMINDER": "Eslatma: «{{title}}» topshirig‘i hali bajarilmagan.",
     "EXPORT_READY": "Excel fayl tayyor: {{fileName}}",
     "EXPORT_FAILED": "Excel eksporti bajarilmadi. Qayta urinib ko‘ring.",

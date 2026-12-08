@@ -15,6 +15,8 @@ export interface Terminal {
   port: number;
   username: string;
   isActive: boolean;
+  /** Yangi o‘qituvchi/o‘quvchilar shu terminalga avtomatik yuklanadi. */
+  autoPersonSync: boolean;
   archivedAt: string | null;
   model: string | null;
   serialNumber: string | null;
@@ -67,6 +69,7 @@ export interface CreateTerminalInput {
   username: string;
   password: string;
   isActive: boolean;
+  autoPersonSync?: boolean;
   eventSource: TerminalEventSource;
 }
 

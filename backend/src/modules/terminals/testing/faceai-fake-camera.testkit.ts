@@ -1,5 +1,6 @@
 import { createServer } from 'node:http';
-import type { AddressInfo } from 'node:net';
+import { createServer as createTcpServer } from 'node:net';
+import type { AddressInfo, Socket } from 'node:net';
 
 import type { Terminal } from '../terminal.entity';
 
@@ -23,16 +24,59 @@ export interface FakeRecord {
 }
 
 /**
- * Sinov uchun JPEG o‘xshash bayt qatori: JPEG boshi (`FF D8 FF`), bir xil to‘ldiruvchi va oxiri (`FF D9`).
- * To‘ldiruvchi `FF D9` hosil qilmaydi, shuning uchun «oxiri» aniq.
+ * Sinov uchun JPEG: tuzilmasi to‘g‘ri (SOI → izoh segmentlari → SOS → skan → EOI), lekin rasm emas — faqat
+ * to‘ldiruvchi (`0x11`, u `FF` bayti hosil qilmaydi, shuning uchun «oxiri» aniq). Boshi `FF D8 FF`, oxiri `FF D9`,
+ * uzunligi `size` (kamida 18 bayt). Haqiqiy kameralar to‘g‘ri tuzilmali JPEG yuboradi: kadr tekshiruvi shuni yuradi.
  */
 export function makeFakeJpeg(size = 2048): Buffer {
-  const body = Buffer.alloc(Math.max(size - 6, 0), 0x11);
-  return Buffer.concat([
-    Buffer.from([0xff, 0xd8, 0xff, 0xe0]),
-    body,
-    Buffer.from([0xff, 0xd9]),
+  const soi = Buffer.from([0xff, 0xd8]);
+  // SOS: uzunlik 8 (o‘zi ham kiradi) — 1 komponent, Ss=0, Se=63, Ah/Al=0.
+  const sos = Buffer.from([
+    0xff, 0xda, 0x00, 0x08, 0x01, 0x01, 0x00, 0x00, 0x3f, 0x00,
   ]);
+  const eoi = Buffer.from([0xff, 0xd9]);
+  const minScan = 4;
+
+  const segments: Buffer[] = [];
+  let rest = Math.max(size - soi.length - sos.length - eoi.length - minScan, 0);
+  while (rest >= 4) {
+    // COM (izoh) segmenti: `FF FE <uzunlik> <ma'lumot>`; bitta segment ≤ 65535 bayt.
+    const data = Math.min(rest - 4, 65_533);
+    const segment = Buffer.alloc(4 + data, 0x11);
+    segment[0] = 0xff;
+    segment[1] = 0xfe;
+    segment.writeUInt16BE(data + 2, 2);
+    segments.push(segment);
+    rest -= segment.length;
+  }
+  const scan = Buffer.alloc(minScan + rest, 0x11);
+  return Buffer.concat([soi, ...segments, sos, scan, eoi]);
+}
+
+/**
+ * Kameraning video oqimi (80-portda ba'zi ulanishlar shu serverga tushadi): haqiqiy namunalardagidek WebSocket ikkilik
+ * kadrlari (`82 7E <uzunlik16>`), ichida `$` paketi (`24` + 5 bayt + uzunlik16 = kadr − 8) va RTP (`80 1A seq ts ssrc`),
+ * RTP/JPEG yuklama sarlavhasi bilan (1920×1080, Q=255).
+ */
+export function makeStreamFrames(frames = 3, packet = 1200): Buffer {
+  const parts: Buffer[] = [];
+  for (let index = 0; index < frames; index++) {
+    const rtp = Buffer.alloc(12);
+    rtp[0] = 0x80;
+    rtp[1] = 0x1a;
+    rtp.writeUInt16BE(0x4700 + index, 2);
+    rtp.writeUInt32BE(1_000_000 + index * 3000, 4);
+    rtp.writeUInt32BE(0x3a010059, 8);
+    const jpeg = Buffer.from([0, 0, 0, 0, 1, 255, 240, 135]);
+    const inner = Buffer.concat([rtp, jpeg, Buffer.alloc(packet, 0x55)]);
+    const dollar = Buffer.from([0x24, 0, 0, 0, 0, 0, 0, 0]);
+    dollar.writeUInt16BE(inner.length, 6);
+    const payload = Buffer.concat([dollar, inner]);
+    const header = Buffer.from([0x82, 126, 0, 0]);
+    header.writeUInt16BE(payload.length, 2);
+    parts.push(header, payload);
+  }
+  return Buffer.concat(parts);
 }
 
 export interface FakeCameraOptions {
@@ -74,6 +118,13 @@ export interface FakeCameraOptions {
   rejectDuplicateAdd?: boolean;
   /** Har bir `/person/add2` javobidan oldin shuncha ms kutadi (sekin kamera). */
   addDelayMs?: number;
+  /**
+   * `true` qaytarsa, shu ulanish (1 dan boshlab raqamlanadi) HTTP serveriga emas, video oqimi serveriga tushadi:
+   * so‘rovni bajarmaydi, darhol WebSocket kadrlarini yuboradi (80-portdagi haqiqiy holat).
+   */
+  streamHits?: (connection: number) => boolean;
+  /** Oqim kelgan ulanishni yopmaydi (haqiqiy video oqimi tugamaydi). */
+  streamKeepOpen?: boolean;
 }
 
 /** Kameradagi sozlamalar (hujjat 3.11 misolidagi boshlang‘ich qiymatlar). */
@@ -107,6 +158,8 @@ export interface FakeCamera {
   clock: { offsetMs: number };
   /** Kameradagi sozlamalar (testda tekshiriladi). */
   config: FakeConfig;
+  /** Ulanishlar soni va shundan nechtasi video oqimiga tushgani. */
+  connections: { total: number; streamed: number };
   /** Kelgan so‘rovlar (ketma-ketlikda). */
   calls: Array<{
     path: string;
@@ -430,7 +483,23 @@ export async function startFakeCamera(
     });
   });
 
-  await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+  // Ulanishlar HTTP serveriga yoki (`streamHits` bo‘yicha) video oqimiga taqsimlanadi.
+  const sockets = new Set<Socket>();
+  const connections = { total: 0, streamed: 0 };
+  const front = createTcpServer((socket) => {
+    sockets.add(socket);
+    socket.on('close', () => sockets.delete(socket));
+    connections.total++;
+    if (options.streamHits?.(connections.total)) {
+      connections.streamed++;
+      socket.on('error', () => undefined);
+      socket.write(makeStreamFrames());
+      if (!options.streamKeepOpen) socket.end();
+      return;
+    }
+    server.emit('connection', socket);
+  });
+  await new Promise<void>((resolve) => front.listen(0, '127.0.0.1', resolve));
 
   return {
     terminal: {
@@ -439,13 +508,18 @@ export async function startFakeCamera(
       schoolId: 3,
       protocol: 'HTTP',
       host: '127.0.0.1',
-      port: (server.address() as AddressInfo).port,
+      port: (front.address() as AddressInfo).port,
     } as Terminal,
     persons,
     records,
     clock,
     config,
+    connections,
     calls,
-    close: () => new Promise<void>((resolve) => server.close(() => resolve())),
+    close: () =>
+      new Promise<void>((resolve) => {
+        for (const socket of sockets) socket.destroy();
+        front.close(() => resolve());
+      }),
   };
 }

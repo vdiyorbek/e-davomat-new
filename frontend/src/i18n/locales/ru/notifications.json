@@ -12,6 +12,7 @@
     "ABSENT_STREAK_INSPECTOR": "{{student}} не ходит в школу {{days}} дн. подряд (с {{since}}).",
     "SYSTEM_ALERT": "Предупреждение системы: {{checkName}} — {{statusName}}",
     "SYSTEM_RECOVERED": "{{checkName}}: восстановлено.",
+    "AUTO_SYNC_STALLED": "В терминал {{terminal}} уже {{hours}} ч. не загружены автоматически {{count}} чел. Проверьте терминал или воспользуйтесь «Массовой загрузкой».",
     "ANNOUNCEMENT_REMINDER": "Напоминание: поручение «{{title}}» ещё не выполнено.",
     "EXPORT_READY": "Excel-файл готов: {{fileName}}",
     "EXPORT_FAILED": "Не удалось подготовить Excel. Повторите попытку.",

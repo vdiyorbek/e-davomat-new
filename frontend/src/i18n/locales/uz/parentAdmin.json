@@ -1,6 +1,6 @@
 {
-  "title": "Ota-onalarga xabar (Telegram)",
-  "description": "Ota-onalarga Telegram bot orqali xabar: «keldi / chiqdi / kelmadi», ariza natijasi, shuningdek Bosh administratorning e’lonlari.",
+  "title": "Ota-onalar bilan aloqa (Telegram)",
+  "description": "Ota-onalar bilan Telegram bot va Mini App orqali aloqa: xabarlar va e’lonlar, murojaatlar, ota-onalar va to‘lovlar, ulangan maktablar hamda bot holati.",
   "refresh": "Yangilash",
   "failed": "Bajarib bo‘lmadi.",
   "save": "Saqlash",
@@ -199,7 +199,7 @@
     "cancel": "Bekor qilish",
     "cancelTitle": "Yuborish to‘xtatilsinmi?",
     "cancelText": "Hali yuborilmagan {{count}} ta xabar bekor qilinadi. Allaqachon yuborilganlar qaytarilmaydi.",
-    "seeLog": "Yuborilganlarni «Jurnal» bo‘limida kuzating.",
+    "seeLog": "Yuborilganlarni «Xabarlar jurnali» bo‘limida kuzating.",
     "attach": "Fayl biriktirish",
     "attachHint": "Rasm (JPG, PNG, WEBP — 10 MB gacha), video (MP4 — 50 MB gacha) yoki PDF (20 MB gacha). Bitta xabarga bitta fayl.",
     "attachRemove": "Faylni olib tashlash",
@@ -228,10 +228,10 @@
   },
   "tabs": {
     "send": "Xabar yuborish",
-    "schools": "Maktablar",
+    "schools": "Ulangan maktablar",
     "bot": "Telegram bot",
-    "log": "Jurnal",
-    "billing": "To‘lov",
+    "log": "Xabarlar jurnali",
+    "billing": "Obuna va to‘lov",
     "diagnose": "Diagnostika",
     "feedback": "Murojaatlar",
     "parents": "Ota-onalar"
@@ -305,11 +305,11 @@
   "billingDash": {
     "views": {
       "overview": "Panel",
-      "schools": "Maktablar",
-      "parents": "Ota-onalar",
+      "schools": "Maktab bo‘yicha",
+      "parents": "Ota-ona bo‘yicha",
       "payments": "To‘lovlar"
     },
-    "disabled": "To‘lov tizimi hozir o‘chiq: hamma xabar bepul yuboriladi. Yoqish — «Sozlamalar» bo‘limida.",
+    "disabled": "To‘lov tizimi hozir o‘chiq: hamma xabar bepul yuboriladi. Yoqish uchun:",
     "failedAlert": "So‘nggi 7 kunda {{count}} ta to‘lov xato bilan tugadi. Click kalitini va sozlamalarni tekshiring.",
     "revenueMonth": "Shu oy tushum",
     "noPrev": "O‘tgan oyda to‘lov bo‘lmagan",
@@ -443,7 +443,7 @@
         "title": "Maktabda xabar yuborish",
         "ok": "Yoqilgan.",
         "fail": "O‘chirilgan yoki qo‘shilmagan.",
-        "fix": "Maktablar bo‘limida maktabni qo‘shing va yoqing."
+        "fix": "«Ulangan maktablar» bo‘limida maktabni qo‘shing va yoqing."
       },
       "students": {
         "title": "Faol o‘quvchilar",
@@ -753,5 +753,25 @@
     "page": "So‘rovlar sahifasi",
     "pending": "Kutilmoqda",
     "done": "Ko‘rib chiqilgan"
-  }
+  },
+  "summary": {
+    "title": "Qisqa ko‘rinish",
+    "bot": {
+      "ok": "Faol",
+      "off": "Sozlanmagan",
+      "error": "Xato",
+      "noWebhook": "Webhook yo‘q",
+      "webhookError": "Webhook xatosi"
+    },
+    "today": "Bugun yuborildi",
+    "todayHint": "xato: {{failed}} · navbatda: {{pending}}",
+    "feedback": "Yangi murojaatlar",
+    "approvalsHint": "Rasm orqali ulash"
+  },
+  "badge": {
+    "feedback": "Yangi murojaatlar: {{count}}",
+    "parents": "Tasdiqlash kutmoqda: {{count}}",
+    "bot": "Botda muammo bor"
+  },
+  "picker": "Bo‘lim"
 }

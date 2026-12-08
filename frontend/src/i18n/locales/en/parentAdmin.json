@@ -1,6 +1,6 @@
 {
-  "title": "Parent notifications (Telegram)",
-  "description": "Messages to parents through the Telegram bot: “arrived / left / absent”, excuse results, and announcements from the super administrator.",
+  "title": "Parent communication (Telegram)",
+  "description": "Communication with parents through the Telegram bot and Mini App: messages and announcements, parent inquiries, parents and payments, connected schools, and bot status.",
   "refresh": "Refresh",
   "failed": "Could not complete.",
   "save": "Save",
@@ -199,7 +199,7 @@
     "cancel": "Cancel",
     "cancelTitle": "Stop sending?",
     "cancelText": "{{count}} messages not yet sent will be canceled. Messages already sent cannot be recalled.",
-    "seeLog": "Track delivery in the “Log” tab.",
+    "seeLog": "Track delivery in the “Message log” tab.",
     "attach": "Attach a file",
     "attachHint": "Photo (JPG, PNG, WEBP — up to 10 MB), video (MP4 — up to 50 MB) or PDF (up to 20 MB). One file per message.",
     "attachRemove": "Remove file",
@@ -228,12 +228,12 @@
   },
   "tabs": {
     "send": "Send message",
-    "schools": "Schools",
+    "schools": "Connected schools",
     "bot": "Telegram bot",
-    "log": "Log",
-    "billing": "Payments",
+    "log": "Message log",
+    "billing": "Subscription & payments",
     "diagnose": "Diagnostics",
-    "feedback": "Messages",
+    "feedback": "Inquiries",
     "parents": "Parents"
   },
   "billing": {
@@ -305,11 +305,11 @@
   "billingDash": {
     "views": {
       "overview": "Dashboard",
-      "schools": "Schools",
-      "parents": "Parents",
+      "schools": "By school",
+      "parents": "By parent",
       "payments": "Payments"
     },
-    "disabled": "Payments are off: all messages are sent free. Turn them on in the “Settings” view.",
+    "disabled": "Payments are off: all messages are sent free. To turn them on:",
     "failedAlert": "{{count}} payments failed in the last 7 days. Check the Click key and settings.",
     "revenueMonth": "Revenue this month",
     "noPrev": "No payments last month",
@@ -443,7 +443,7 @@
         "title": "Messaging at the school",
         "ok": "Enabled.",
         "fail": "Disabled or the school is not added.",
-        "fix": "Add and enable the school in the Schools tab."
+        "fix": "Add and enable the school in the “Connected schools” tab."
       },
       "students": {
         "title": "Active students",
@@ -753,5 +753,25 @@
     "page": "Requests page",
     "pending": "Pending",
     "done": "Reviewed"
-  }
+  },
+  "summary": {
+    "title": "At a glance",
+    "bot": {
+      "ok": "Active",
+      "off": "Not configured",
+      "error": "Error",
+      "noWebhook": "No webhook",
+      "webhookError": "Webhook error"
+    },
+    "today": "Sent today",
+    "todayHint": "failed: {{failed}} · queued: {{pending}}",
+    "feedback": "New inquiries",
+    "approvalsHint": "Photo linking"
+  },
+  "badge": {
+    "feedback": "New inquiries: {{count}}",
+    "parents": "Awaiting approval: {{count}}",
+    "bot": "The bot has a problem"
+  },
+  "picker": "Section"
 }

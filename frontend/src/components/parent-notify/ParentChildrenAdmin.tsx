@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Link2Off, Plus, Search, UserMinus } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 
@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Pagination } from '@/components/common/Pagination';
+import { FaceAttempts } from '@/components/parent-notify/FaceAttempts';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -622,7 +623,6 @@ function LinkRequests({ onDecided }: { onDecided: () => void }) {
     );
 }
 
-/** Bosh administrator: ota-onaga ulangan farzandlarni ko‘rish va o‘zgartirish. */
 /** Ro‘yxatdagi bitta ota-ona: telefon, holat belgilari va farzandlar (dastlab 2 tasi, qolganlari «Yana N ta» bilan). */
 function ParentListItem({ row, active, sameCount, onOpen }: { row: ParentRow; active: boolean; sameCount: number; onOpen: () => void }) {
     const { t } = useTranslation();
@@ -681,7 +681,11 @@ function ChildLine({ child }: { child: ParentRow['children'][number] }) {
     );
 }
 
-export function ParentChildrenAdmin({ initialLinkId }: { initialLinkId?: number | null }) {
+/**
+ * Ota-onalar bo‘limi: tasdiqlash kutayotgan so‘rovlar, qidiruv/ro‘yxat, tanlangan ota-ona kartasi va
+ * pastda rasm orqali ulash urinishlari. `onChanged` — so‘rov tasdiqlangan/rad etilganda (sahifa tepasidagi sonlar yangilansin).
+ */
+export function ParentChildrenAdmin({ initialLinkId, onChanged }: { initialLinkId?: number | null; onChanged?: () => void }) {
     const { t } = useTranslation();
     const [q, setQ] = useState('');
     const [applied, setApplied] = useState('');
@@ -693,11 +697,25 @@ export function ParentChildrenAdmin({ initialLinkId }: { initialLinkId?: number 
         `/parent-notify/parents/search?q=${encodeURIComponent(applied)}${source ? `&source=${source}` : ''}&page=${page}&limit=${limit}`,
     );
 
+    const detailRef = useRef<HTMLDivElement>(null);
+
+    /** Urinishlar jadvalidan ota-onani ochish: kartani almashtiradi va ko‘rinishga olib keladi. */
+    function openFromAttempt(linkId: number) {
+        setOpenId(linkId);
+        const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        detailRef.current?.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'start' });
+    }
+
     const result = query.data;
     const rows = result?.data;
     return (
         <div className="space-y-4">
-            <LinkRequests onDecided={() => query.retry()} />
+            <LinkRequests
+                onDecided={() => {
+                    query.retry();
+                    onChanged?.();
+                }}
+            />
             <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
                 <Card className="gap-3 p-4 sm:p-5">
                     <div>
@@ -769,12 +787,15 @@ export function ParentChildrenAdmin({ initialLinkId }: { initialLinkId?: number 
                         />
                     )}
                 </Card>
-                {openId !== null ? (
-                    <ParentCard key={openId} linkId={openId} onChanged={query.retry} />
-                ) : (
-                    <Card className="items-center justify-center p-8 text-center text-sm text-muted-foreground">{t('parentAdmin.parents.pickHint')}</Card>
-                )}
+                <div ref={detailRef} className="min-w-0 scroll-mt-20">
+                    {openId !== null ? (
+                        <ParentCard key={openId} linkId={openId} onChanged={query.retry} />
+                    ) : (
+                        <Card className="items-center justify-center p-8 text-center text-sm text-muted-foreground">{t('parentAdmin.parents.pickHint')}</Card>
+                    )}
+                </div>
             </div>
+            <FaceAttempts onOpenParent={openFromAttempt} />
         </div>
     );
 }

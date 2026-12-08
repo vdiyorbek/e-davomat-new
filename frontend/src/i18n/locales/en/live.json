@@ -22,6 +22,7 @@
   "unknownPerson": "Unknown person",
   "cameraOf": "{{name}} camera",
   "cameraFailed": "Could not get a camera frame. Check the terminal network.",
+  "cameraFailedShort": "Could not get a camera frame",
   "connecting": "Connecting to camera…",
   "paused": "Paused",
   "pause": "Pause",

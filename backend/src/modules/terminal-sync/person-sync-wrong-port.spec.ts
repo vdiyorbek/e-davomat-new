@@ -8,9 +8,15 @@ jest.mock('@nestjs/schedule', () => ({ Cron: () => () => undefined }));
 
 import { UnrecoverableError } from 'bullmq';
 
-import { FaceAiWrongPortError } from '../terminals/faceai.http';
+import {
+  FaceAiStreamReplyError,
+  FaceAiWrongPortError,
+} from '../terminals/faceai.http';
 import { PersonSyncBatchItemStatus } from './person-sync-batch-item.entity';
-import { PersonSyncProcessor } from './person-sync.processor';
+import {
+  PersonSyncProcessor,
+  STREAM_REPLY_ERROR_CODE,
+} from './person-sync.processor';
 
 function build(syncPerson: jest.Mock) {
   const history = {
@@ -119,5 +125,47 @@ describe('Terminalga yuklash: FaceAI porti noto‘g‘ri bo‘lsa', () => {
       PersonSyncBatchItemStatus.FAILED,
       'TIMEOUT',
     );
+  });
+});
+
+describe('Terminalga yuklash: kamera JSON o‘rniga vaqtincha video oqimi yuborsa (port to‘g‘ri)', () => {
+  /** Portdan avval JSON kelgan (port to‘g‘ri), lekin shu safar ketma-ket 6 ulanish oqimga tushdi. */
+  const streamReply = () =>
+    new FaceAiStreamReplyError(
+      'Kamera 10.10.13.221:80 ketma-ket 6 marta JSON o‘rniga video oqimi yubordi. Port to‘g‘ri.',
+      6,
+      '.~-T$.....-L...G.Fe%:..Y',
+    );
+
+  it('birinchi urinishda qayta urinishga qoldiriladi: yakuniy xato emas, tarixga yozilmaydi', async () => {
+    const error = streamReply();
+    const { processor, history } = build(jest.fn().mockRejectedValue(error));
+
+    const failure: unknown = await processor
+      .process(job(0) as never, 'token-1')
+      .catch((reason: unknown) => reason);
+
+    // «Port noto‘g‘ri» (yakuniy) bilan aralashtirilmaydi: BullMQ keyinroq qayta uradi.
+    expect(failure).toBe(error);
+    expect(failure).not.toBeInstanceOf(UnrecoverableError);
+    expect(history.markFinished).not.toHaveBeenCalled();
+  });
+
+  it('oxirgi urinishda ham port xatosi emas: tarixga CAMERA_STREAM_REPLY yoziladi', async () => {
+    const { processor, history } = build(
+      jest.fn().mockRejectedValue(streamReply()),
+    );
+
+    await expect(
+      processor.process(job(2) as never, 'token-1'),
+    ).rejects.toBeInstanceOf(FaceAiStreamReplyError);
+
+    expect(history.markFinished).toHaveBeenCalledTimes(1);
+    expect(history.markFinished).toHaveBeenCalledWith(
+      'h1',
+      PersonSyncBatchItemStatus.FAILED,
+      STREAM_REPLY_ERROR_CODE,
+    );
+    expect(STREAM_REPLY_ERROR_CODE).toBe('CAMERA_STREAM_REPLY');
   });
 });

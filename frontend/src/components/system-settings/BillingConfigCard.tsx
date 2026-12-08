@@ -182,7 +182,7 @@ function Form({ view, onSaved }: { view: BillingView; onSaved: () => void }) {
     );
 }
 
-/** Bosh administrator: ota-onalar obunasi — narx, bepul limit, Click (Telegram to‘lovi) tokeni. To‘lovlar ro‘yxati «Ota-onalarga xabar → To‘lov → To‘lovlar» da. */
+/** Bosh administrator: ota-onalar obunasi — narx, bepul limit, Click (Telegram to‘lovi) tokeni. To‘lovlar ro‘yxati «Ota-onalar bilan aloqa → To‘lov → To‘lovlar» da. */
 export function BillingConfigCard() {
     const { t } = useTranslation();
     const billing = useApiQuery<BillingView>('/parent-notify/billing');

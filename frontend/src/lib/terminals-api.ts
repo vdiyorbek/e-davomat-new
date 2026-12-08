@@ -38,7 +38,14 @@ export function disablePushToken(terminalId: number): Promise<{ pushEnabled: boo
 export interface FaceAiProbeResult {
   replied: boolean;
   status: number | null;
+  /** Ko‘pchilik so‘rovlarda 1 — muvaffaqiyat; ro‘yxat so‘rovlarida — kameradagi jami son. */
   result: number | null;
+  /** Javobdagi `success` (bo‘lmasa — null): `false` — kamera so‘rovni rad etgan. */
+  success: boolean | null;
+  /** Javobdagi `data` massivi uzunligi (massiv bo‘lmasa — null). */
+  rows: number | null;
+  /** Kamera JSON/rasm o‘rniga video oqimini (WebSocket kadrlari) yubordi. */
+  stream: boolean;
   ms: number;
   bytes: number;
   error: string | null;

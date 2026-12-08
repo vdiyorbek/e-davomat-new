@@ -22,6 +22,7 @@
   "unknownPerson": "Noma’lum shaxs",
   "cameraOf": "{{name}} kamerasi",
   "cameraFailed": "Kamera kadrini olib bo‘lmadi. Terminal tarmog‘ini tekshiring.",
+  "cameraFailedShort": "Kamera kadrini olib bo‘lmadi",
   "connecting": "Kameraga ulanmoqda…",
   "paused": "Pauza",
   "pause": "Pauza",

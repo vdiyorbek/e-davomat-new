@@ -9,6 +9,8 @@ import {
 } from './faceai-clock.rules';
 import {
   FaceAiConnectError,
+  FaceAiStreamReplyError,
+  FaceAiWrongPortError,
   getImage,
   probe,
   probeImage,
@@ -44,6 +46,47 @@ const DIAGNOSE_TIMEOUT_MS = 3_500;
 const SNAPSHOT_TIMEOUT_MS = 4_000;
 /** Hujjat 2.16: kameradan joriy kadr (JPEG), parametrsiz GET. */
 const SNAPSHOT_PATH = '/cgi-bin/snapshot.cgi';
+/**
+ * 80-portda ba'zi ulanishlar API serveriga emas, kameraning video oqimi serveriga tushadi (u so‘rovga qaramay darhol
+ * WebSocket kadrlarini yuboradi, so‘rov bajarilmaydi). Bunday javob kelsa, yangi ulanishda shuncha marta qayta uriniladi.
+ */
+const STREAM_RETRIES = 5;
+/**
+ * Portdan hali JSON kelmagan bo‘lsa, «port noto‘g‘ri» deyishdan oldin ko‘proq sinaladi: aks holda server qayta
+ * ishga tushgandan keyingi birinchi so‘rov (kamera hali tanilmagan) tasodifan ketma-ket oqimga tushib, to‘g‘ri portni
+ * noto‘g‘ri deb belgilashi mumkin.
+ */
+const UNPROVEN_STREAM_RETRIES = 9;
+const STREAM_RETRY_DELAY_MS = 150;
+/** Qayta urinish kutishi shu urinish raqamigacha o‘sadi (undan keyin o‘zgarmaydi). */
+const STREAM_RETRY_DELAY_STEPS = 3;
+/**
+ * «Port noto‘g‘ri» hukmi chiqarilgach, shuncha vaqt davomida shu portga bitta urinish qilinadi (har bir so‘rovga o‘n
+ * marta emas): noto‘g‘ri sozlangan terminalning yuzlab shaxsi navbatni to‘sib qo‘ymaydi. JSON kelsa hukm bekor bo‘ladi.
+ */
+const WRONG_PORT_VERDICT_MS = 60_000;
+/**
+ * Kadr uchun qayta urinishlar. Oqimga tushish aniqlanishi bir necha millisekund (so‘rov kutib o‘tirilmaydi), shuning uchun
+ * ko‘p urinish jonli efirni sekinlashtirmaydi; ular kartada tasodifiy «xato» chaqnashini deyarli yo‘qotadi
+ * (oqim ehtimoli 40% bo‘lsa, 7 urinishda xato ≈ 0,16%).
+ */
+const SNAPSHOT_STREAM_RETRIES = 6;
+/** Shu portdan JSON kelganiga shuncha vaqt o‘tmagan bo‘lsa — port to‘g‘ri, ikkilik javob vaqtinchalik hodisa. */
+const API_SEEN_TTL_MS = 6 * 60 * 60 * 1000;
+/** Oqim hodisalari statistikasi logga shuncha ms da bir marta yoziladi. */
+const STREAM_LOG_INTERVAL_MS = 60_000;
+/** Diagnostika: ketma-ket shuncha yengil so‘rov yuborib, nechtasi JSON, nechtasi video oqimi ekanini sanaydi. */
+const STABILITY_ATTEMPTS = 8;
+/**
+ * Diagnostika: kadr so‘rovi jonli efirdagidek urinadi (oqimga tushsa — yangi ulanishda). Aks holda hisobot jonli efirdan
+ * pessimistik chiqadi: kadr aslida olinayotgan bo‘lsa ham «video oqimi keldi» ko‘rinib qolardi.
+ */
+const SNAPSHOT_DIAG_ATTEMPTS = SNAPSHOT_STREAM_RETRIES + 1;
+/** Diagnostika: JSON so‘rovi video oqimiga tushsa, ilovadagidek yangi ulanishda shuncha marta qayta uriniladi. */
+const DIAGNOSE_STREAM_RETRIES = STREAM_RETRIES;
+
+const sleep = (ms: number): Promise<void> =>
+  new Promise((resolve) => setTimeout(resolve, ms));
 /**
  * Hujjatdagi misolda `snapshot.cgi` portsiz (ya'ni standart veb port, 80) manzilda ochilgan, JSON API esa
  * (bizning kameralarda 8200) boshqa portda ishlaydi. Haqiqiy proshivkada kadr qaysi portda berilishi oldindan
@@ -191,6 +234,13 @@ export interface FaceAiDiagnostics {
   items: FaceAiDiagnosticItem[];
 }
 
+/**
+ * Form tanasi. Bo‘sh joy `+` emas `%20` bilan yuboriladi: kamera dekoderi `+` ni bo‘sh joyga aylantirmasligi mumkin
+ * (vaqt maydonlari: `2026-12-05 00:00:00`). `%20` ni har qanday dekoder tushunadi.
+ */
+const formBody = (form: Record<string, string>): string =>
+  new URLSearchParams(form).toString().replace(/\+/g, '%20');
+
 /** Faqat-o‘qish so‘rovlari: hech narsani o‘zgartirmaydi. */
 const DIAGNOSTIC_PROBES: Array<{
   key: string;
@@ -216,6 +266,20 @@ const DIAGNOSTIC_PROBES: Array<{
     path: '/person/record/query/part',
     body: 'index=0&count=2',
   },
+  {
+    // Voqealarni tiklash (backfill) aynan shu so‘rovdan foydalanadi: kamera uni qabul qilishini oldindan ko‘rsatadi.
+    key: 'recordsTime',
+    method: 'POST',
+    path: '/person/record/query/time',
+    body: formBody({
+      start_time: '2000-01-01 00:00:00',
+      end_time: '2037-12-31 23:59:59',
+      page_index: '0',
+      page_size: '2',
+      page_count: '2',
+      upload: '0',
+    }),
+  },
   { key: 'setup', method: 'POST', path: '/linmu/setup', body: '' },
 ];
 
@@ -227,11 +291,17 @@ const cannotConnect = (probe: ProbeResult): boolean =>
   !!probe.error && /Kameraga ulanib bo‘lmadi/.test(probe.error);
 
 /**
- * Hamma portda kadr olinmadi. Kamera biror narsa javob qaytargan xato (masalan, «HTTP 404» yoki «rasm emas»)
- * ulanish xatosidan foydaliroq: aynan shuni ko‘rsatamiz.
+ * Hamma portda kadr olinmadi. Kamera HTTP javob qaytargan xato (masalan, «HTTP 404» yoki «rasm emas») video oqimidan,
+ * video oqimi esa ulanish xatosidan foydaliroq: shu tartibda tanlaymiz.
  */
 const snapshotFailure = (errors: unknown[]): unknown =>
-  errors.find((error) => !(error instanceof FaceAiConnectError)) ?? errors[0];
+  errors.find(
+    (error) =>
+      !(error instanceof FaceAiConnectError) &&
+      !(error instanceof FaceAiStreamReplyError),
+  ) ??
+  errors.find((error) => !(error instanceof FaceAiConnectError)) ??
+  errors[0];
 
 /** Kamera ba’zan raqamni matn, ba’zan son qilib qaytaradi. */
 const scalarText = (value: unknown): string =>
@@ -291,6 +361,21 @@ export class FaceAiService {
   /** Kadr qaysi portda berilganini eslab qoladi: `host:sozlangan port` → port. */
   private readonly snapshotPorts = new Map<string, number>();
 
+  /** Qaysi `host:port` dan oxirgi marta JSON javob kelgan (port API porti ekanini isbotlaydi). */
+  private readonly apiSeen = new Map<string, number>();
+
+  /** `host:port` → «port noto‘g‘ri» hukmi chiqarilgan vaqt (JSON hech qachon kelmagan portlar uchun). */
+  private readonly wrongPortVerdicts = new Map<string, number>();
+
+  /** Video oqimiga tushgan so‘rovlar statistikasi (logga daqiqada bir marta yoziladi). */
+  private readonly streamStats = new Map<
+    string,
+    { requests: number; hits: number; since: number }
+  >();
+
+  /** Qayta urinishlar orasidagi kutish (ms). Faqat sinovlarda qisqartiriladi. */
+  protected readonly streamRetryDelayMs: number = STREAM_RETRY_DELAY_MS;
+
   private async call(
     terminal: CameraTarget,
     method: 'GET' | 'POST',
@@ -298,11 +383,113 @@ export class FaceAiService {
     body: string,
     timeoutMs: number,
   ): Promise<FaceAiReply> {
-    const response = await request(terminal, method, path, body, timeoutMs);
+    const response = await this.send(terminal, method, path, body, timeoutMs);
     if (response.status !== null && response.status !== 200) {
       throw new Error(`Kamera HTTP ${response.status} javobini qaytardi`);
     }
     return response.data;
+  }
+
+  /**
+   * `request()` + video oqimiga tushganda qayta urinish. Kameraning 80-portida API serveri va video oqimi serveri
+   * birga ishlaydi, yangi ulanish ularga tasodifan taqsimlanadi. Oqim serveriga tushgan so‘rovni kamera umuman
+   * bajarmaydi (u HTTP o‘qimaydi, faqat kadrlarni yuboradi), shuning uchun uni yangi ulanishda qayta yuborish xavfsiz.
+   *
+   * Hamma urinish ikkilik bo‘lsa: portdan JSON hech qachon kelmagan bo‘lsa — port noto‘g‘ri (`FaceAiWrongPortError`),
+   * aks holda port to‘g‘ri, kamera vaqtincha oqim yuboryapti (`FaceAiStreamReplyError`, keyinroq qayta uriniladi).
+   * JSON hech kelmagan portda avval ko‘proq urinib ko‘riladi; hukm chiqarilgach esa qisqa muddat bitta urinish qilinadi.
+   */
+  private async send(
+    terminal: CameraTarget,
+    method: 'GET' | 'POST',
+    path: string,
+    body: string,
+    timeoutMs: number,
+  ): ReturnType<typeof request> {
+    const key = `${terminal.host}:${terminal.port}`;
+    const retries = this.streamRetriesFor(key);
+    let streamed: FaceAiWrongPortError | null = null;
+    let hits = 0;
+    try {
+      for (let attempt = 0; attempt <= retries; attempt++) {
+        if (attempt > 0) {
+          await sleep(
+            this.streamRetryDelayMs *
+              Math.min(attempt, STREAM_RETRY_DELAY_STEPS),
+          );
+        }
+        try {
+          const response = await request(
+            terminal,
+            method,
+            path,
+            body,
+            timeoutMs,
+          );
+          this.apiSeen.set(key, Date.now());
+          this.wrongPortVerdicts.delete(key);
+          return response;
+        } catch (error: unknown) {
+          if (!(error instanceof FaceAiWrongPortError)) throw error;
+          streamed = error;
+          hits++;
+        }
+      }
+    } finally {
+      this.noteStream(key, hits);
+    }
+
+    if (this.isApiProven(key)) {
+      throw new FaceAiStreamReplyError(
+        `Kamera ${key} ketma-ket ${hits} marta JSON o‘rniga video oqimi yubordi. Port to‘g‘ri (shu portdan avval ` +
+          `JSON javob kelgan): kamera 80-portda API va video oqimini birga ishlatadi, ulanishlar tasodifan ` +
+          `taqsimlanadi. Birozdan keyin qayta uriniladi.`,
+        hits,
+        streamed?.sample ?? '',
+      );
+    }
+    // JSON hech qachon kelmagan port: noto‘g‘ri. Hukm eslab qolinadi (keyingi so‘rovlar tezroq to‘xtaydi).
+    this.wrongPortVerdicts.set(key, Date.now());
+    throw streamed ?? new Error('Kamera javobi olinmadi');
+  }
+
+  /** Portdan yaqinda JSON kelganmi, ya'ni port API porti ekani isbotlanganmi. */
+  private isApiProven(key: string): boolean {
+    const seen = this.apiSeen.get(key);
+    return seen !== undefined && Date.now() - seen < API_SEEN_TTL_MS;
+  }
+
+  /** Oqimga tushgan so‘rovni shu portga nechta marta qayta yuborish mumkin. */
+  private streamRetriesFor(key: string): number {
+    if (this.isApiProven(key)) return STREAM_RETRIES;
+    const verdictAt = this.wrongPortVerdicts.get(key);
+    const recentVerdict =
+      verdictAt !== undefined && Date.now() - verdictAt < WRONG_PORT_VERDICT_MS;
+    return recentVerdict ? 0 : UNPROVEN_STREAM_RETRIES;
+  }
+
+  /** Video oqimiga tushgan so‘rovlar statistikasini yig‘adi; daqiqada bir marta logga yozadi. */
+  private noteStream(key: string, hits: number): void {
+    const now = Date.now();
+    const stat = this.streamStats.get(key) ?? {
+      requests: 0,
+      hits: 0,
+      since: now,
+    };
+    stat.requests++;
+    stat.hits += hits;
+    if (now - stat.since >= STREAM_LOG_INTERVAL_MS) {
+      if (stat.hits > 0) {
+        this.logger.warn(
+          `FaceAI ${key}: oxirgi ${Math.round((now - stat.since) / 1000)} soniyada ${stat.requests} ta so‘rov ` +
+            `uchun ${stat.hits} marta JSON o‘rniga video oqimi keldi (yangi ulanishda qayta urinildi)`,
+        );
+      }
+      stat.requests = 0;
+      stat.hits = 0;
+      stat.since = now;
+    }
+    this.streamStats.set(key, stat);
   }
 
   private post(
@@ -311,15 +498,7 @@ export class FaceAiService {
     form: Record<string, string> = {},
     timeoutMs = TIMEOUT_MS,
   ): Promise<FaceAiReply> {
-    return this.call(
-      terminal,
-      'POST',
-      path,
-      // Bo‘sh joy `+` emas `%20` bilan yuboriladi: kamera dekoderi `+` ni bo‘sh joyga aylantirmasligi mumkin
-      // (vaqt maydonlari: `2026-12-05 00:00:00`). `%20` ni har qanday dekoder tushunadi.
-      new URLSearchParams(form).toString().replace(/\+/g, '%20'),
-      timeoutMs,
-    );
+    return this.call(terminal, 'POST', path, formBody(form), timeoutMs);
   }
 
   /** Kamera MAC manzili (hujjat 2.1: tanasiz GET). Yengil «tirikmi» tekshiruvi. */
@@ -368,13 +547,12 @@ export class FaceAiService {
 
     if (remembered !== undefined) {
       try {
-        return await getImage(
-          { host, port: remembered },
-          SNAPSHOT_PATH,
-          timeoutMs,
-        );
+        return await this.snapshotFrom({ host, port: remembered }, timeoutMs);
       } catch (error: unknown) {
-        this.snapshotPorts.delete(key);
+        // Video oqimi — vaqtinchalik hodisa: port to‘g‘ri, uni unutmaymiz.
+        if (!(error instanceof FaceAiStreamReplyError)) {
+          this.snapshotPorts.delete(key);
+        }
         throw error;
       }
     }
@@ -384,11 +562,7 @@ export class FaceAiService {
       const { port, image } = await Promise.any(
         ports.map(async (candidate) => ({
           port: candidate,
-          image: await getImage(
-            { host, port: candidate },
-            SNAPSHOT_PATH,
-            timeoutMs,
-          ),
+          image: await this.snapshotFrom({ host, port: candidate }, timeoutMs),
         })),
       );
       this.snapshotPorts.set(key, port);
@@ -403,6 +577,31 @@ export class FaceAiService {
         ? snapshotFailure(error.errors as unknown[])
         : error;
     }
+  }
+
+  /**
+   * Bitta portdan kadr. Kamera rasm o‘rniga video oqimini yuborsa (80-portda ulanishlar tasodifan shu serverga
+   * tushadi), yangi ulanishda bir necha marta qayta uriniladi; boshqa xatolar (404, ulanish yo‘q …) darhol qaytariladi.
+   */
+  private async snapshotFrom(
+    target: CameraTarget,
+    timeoutMs: number,
+  ): Promise<Buffer> {
+    let streamed: FaceAiStreamReplyError | null = null;
+    for (let attempt = 0; attempt <= SNAPSHOT_STREAM_RETRIES; attempt++) {
+      if (attempt > 0) await sleep(this.streamRetryDelayMs);
+      try {
+        return await getImage(target, SNAPSHOT_PATH, timeoutMs);
+      } catch (error: unknown) {
+        if (!(error instanceof FaceAiStreamReplyError)) throw error;
+        streamed = error;
+      }
+    }
+    throw new FaceAiStreamReplyError(
+      streamed?.message ?? 'Kamera kadr o‘rniga video oqimi yubordi',
+      SNAPSHOT_STREAM_RETRIES + 1,
+      streamed?.sample ?? '',
+    );
   }
 
   /**
@@ -503,12 +702,11 @@ export class FaceAiService {
       ports.push({
         port,
         configured: port === terminal.port,
-        probe: await probe(
+        probe: await this.probeThroughStream(
           { host: terminal.host, port },
           'GET',
           '/device/info/mac',
           '',
-          DIAGNOSE_TIMEOUT_MS,
         ),
       });
     }
@@ -516,40 +714,45 @@ export class FaceAiService {
 
     const items: FaceAiDiagnosticItem[] = [];
     const first = ports.find((entry) => entry.configured)?.probe;
-    // Sozlangan portga umuman ulanib bo‘lmasa, qolgan JSON so‘rovlar ham xuddi shunday tugaydi.
-    if (first && !cannotConnect(first)) {
+    // Sozlangan portga umuman ulanib bo‘lmasa (yoki qayta urinishlardan keyin ham faqat video oqimi kelsa), qolgan
+    // JSON so‘rovlar ham xuddi shunday tugaydi: ularni takrorlab vaqt sarflamaymiz.
+    if (first && !cannotConnect(first) && !first.stream) {
       for (const spec of DIAGNOSTIC_PROBES) {
         items.push({
           ...spec,
           port: terminal.port,
-          probe: await probe(
+          probe: await this.probeThroughStream(
             { host: terminal.host, port: terminal.port },
             spec.method,
             spec.path,
             spec.body,
-            DIAGNOSE_TIMEOUT_MS,
           ),
         });
       }
     }
 
+    const reachable = ports.filter((entry) => !cannotConnect(entry.probe));
+
+    // Barqarorlik: ketma-ket yengil so‘rovlarning nechtasi JSON, nechtasi video oqimi (portda ikki xizmat bo‘lsa
+    // natija aralash chiqadi). Faqat sozlangan port uchun: sinxronizatsiya aynan shu portdan ishlaydi (kadr
+    // portlari esa «Urinishlar» qatorida alohida ko‘rinadi).
+    if (first && !cannotConnect(first)) {
+      items.push(
+        await this.probeStability({ host: terminal.host, port: terminal.port }),
+      );
+    }
+
     // Jonli efir kadri: rasm (JPEG) so‘rovi, shuning uchun JSON emas, alohida tekshiriladi. Kadr API portida ham,
     // veb portda ham berilishi mumkin: ulanish bo‘ladigan har bir portda (parallel) sinab ko‘riladi.
     const snapshots = await Promise.all(
-      ports
-        .filter((entry) => !cannotConnect(entry.probe))
-        .map(async ({ port }): Promise<FaceAiDiagnosticItem> => ({
-          key: 'snapshot',
-          method: 'GET',
-          path: SNAPSHOT_PATH,
-          body: '',
-          port,
-          probe: await probeImage(
-            { host: terminal.host, port },
-            SNAPSHOT_PATH,
-            DIAGNOSE_TIMEOUT_MS,
-          ),
-        })),
+      reachable.map(async ({ port }): Promise<FaceAiDiagnosticItem> => ({
+        key: 'snapshot',
+        method: 'GET',
+        path: SNAPSHOT_PATH,
+        body: '',
+        port,
+        probe: await this.probeSnapshot({ host: terminal.host, port }),
+      })),
     );
     items.push(...snapshots);
 
@@ -562,6 +765,117 @@ export class FaceAiService {
       apiPort,
       snapshotPort: snapshots.find((item) => item.probe.replied)?.port ?? null,
       items,
+    };
+  }
+
+  /**
+   * Diagnostika so‘rovi. Kamera JSON o‘rniga video oqimini yuborsa, ilova ham shunday qiladi: yangi ulanishda qayta
+   * uriniladi. Aks holda har qatorda tasodifiy «oqim» chiqib, kamera ishlamayotgandek ko‘rinardi; ulanishlarning
+   * xom taqsimoti esa «Barqarorlik» qatorida alohida ko‘rsatiladi.
+   */
+  private async probeThroughStream(
+    target: CameraTarget,
+    method: 'GET' | 'POST',
+    path: string,
+    body: string,
+  ): Promise<ProbeResult> {
+    let result = await probe(target, method, path, body, DIAGNOSE_TIMEOUT_MS);
+    for (
+      let retry = 0;
+      retry < DIAGNOSE_STREAM_RETRIES && result.stream;
+      retry++
+    ) {
+      await sleep(this.streamRetryDelayMs);
+      result = await probe(target, method, path, body, DIAGNOSE_TIMEOUT_MS);
+    }
+    return result;
+  }
+
+  /**
+   * Ketma-ket yengil so‘rovlar: nechtasi JSON, nechtasi video oqimi. Kameraning 80-portida API serveri va video oqimi
+   * serveri bo‘lsa, ulanishlar ularga tasodifan taqsimlanadi va natija aralash chiqadi (masalan, 8 tadan 5 tasi JSON).
+   */
+  private async probeStability(
+    target: CameraTarget,
+  ): Promise<FaceAiDiagnosticItem> {
+    const startedAt = Date.now();
+    let attempts = 0;
+    let json = 0;
+    let stream = 0;
+    let silent = 0;
+    let sample: ProbeResult | null = null;
+    while (attempts < STABILITY_ATTEMPTS && silent < 2) {
+      attempts++;
+      const result = await probe(
+        target,
+        'GET',
+        '/device/info/mac',
+        '',
+        DIAGNOSE_TIMEOUT_MS,
+      );
+      if (result.replied) json++;
+      else if (result.stream) {
+        stream++;
+        sample ??= result;
+      } else silent++;
+    }
+    return {
+      key: 'stability',
+      method: 'GET',
+      path: '/device/info/mac',
+      body: '',
+      port: target.port,
+      probe: {
+        replied: json > 0,
+        status: null,
+        result: json,
+        success: json === attempts,
+        rows: attempts,
+        stream: stream > 0,
+        ms: Date.now() - startedAt,
+        bytes: 0,
+        error:
+          json === attempts
+            ? null
+            : `${attempts} ta so‘rovdan: JSON — ${json}, video oqimi — ${stream}, boshqa — ${attempts - json - stream}`,
+        preview: sample ? `Oqim namunasi:\n${sample.preview}` : '',
+      },
+    };
+  }
+
+  /**
+   * Kadr so‘rovi (diagnostika). Video oqimiga tushsa, bir necha marta qayta uriniladi; har urinish natijasi
+   * `Urinishlar: oqim, HTTP 404 …` qatorida ko‘rsatiladi (80-portda ikki xizmat bo‘lsa, natijalar almashadi).
+   */
+  private async probeSnapshot(target: CameraTarget): Promise<ProbeResult> {
+    const outcomes: string[] = [];
+    let best: ProbeResult | null = null;
+    for (let attempt = 0; attempt < SNAPSHOT_DIAG_ATTEMPTS; attempt++) {
+      if (attempt > 0) await sleep(this.streamRetryDelayMs);
+      const result = await probeImage(
+        target,
+        SNAPSHOT_PATH,
+        DIAGNOSE_TIMEOUT_MS,
+      );
+      outcomes.push(
+        result.replied
+          ? 'rasm'
+          : result.stream
+            ? 'oqim'
+            : result.status !== null
+              ? `HTTP ${result.status}`
+              : 'xato',
+      );
+      // Rasm — eng yaxshi; HTTP javobi (404 va h.k.) oqimdan ma'lumotliroq.
+      if (!best || result.replied || (best.stream && !result.stream)) {
+        best = result;
+      }
+      if (result.replied || !result.stream) break;
+    }
+    const final = best as ProbeResult;
+    return {
+      ...final,
+      preview: `Urinishlar: ${outcomes.join(', ')}\n${final.preview}`,
     };
   }
 
@@ -888,25 +1202,22 @@ export class FaceAiService {
 
     // Hujjat (1.1): Content-Type x-www-form-urlencoded, tana esa xom JSON
     // (Postman misoli) — aynan shunday yuboramiz.
-    const response = await request(
+    const reply = await this.call(
       terminal,
       'POST',
       '/person/add2',
       JSON.stringify(body),
       20_000,
     );
-    if (response.status !== null && response.status !== 200) {
-      throw new Error(`Kamera HTTP ${response.status} javobini qaytardi`);
-    }
-    if (response.data?.result !== 1) {
+    if (reply?.result !== 1) {
       // Hujjat: result 8 — ma’lumot tahlil qilinmadi, 9 — kamera bazasiga qo‘shilmadi.
-      const code = response.data?.result;
+      const code = reply?.result;
       throw new Error(
         code === 8
           ? 'Kamera ma’lumotni tahlil qila olmadi (result=8)'
           : code === 9
             ? 'Kamera bazasiga qo‘shib bo‘lmadi (result=9): rasm sifati yoki xotira'
-            : response.data?.msg || `Kamera rad etdi (result=${String(code)})`,
+            : reply?.msg || `Kamera rad etdi (result=${String(code)})`,
       );
     }
   }

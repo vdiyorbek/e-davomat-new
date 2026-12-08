@@ -133,8 +133,11 @@ function Detail({ item, onClose, onSaved }: { item: Item | null; onClose: () => 
     );
 }
 
-/** Bosh administrator: ota-onalarning takliflari va murojaatlari; ochilganda o‘qilgan bo‘ladi, javob ota-onaga Telegram orqali boradi. */
-export function ParentFeedbackAdmin() {
+/**
+ * Bosh administrator: ota-onalarning takliflari va murojaatlari; ochilganda o‘qilgan bo‘ladi, javob ota-onaga Telegram orqali boradi.
+ * `onChanged` — o‘qilgan/javob berilgan/holat o‘zgargan (sahifa tepasidagi sonlar yangilansin).
+ */
+export function ParentFeedbackAdmin({ onChanged }: { onChanged?: () => void }) {
     const { t } = useTranslation();
     const [status, setStatus] = useState('');
     const [kind, setKind] = useState('');
@@ -168,6 +171,7 @@ export function ParentFeedbackAdmin() {
         if (!item.read) {
             await authorizedPost(`/parent-notify/feedback/${item.id}/read`, {}).catch(() => undefined);
             query.retry();
+            onChanged?.();
         }
     }
 
@@ -237,7 +241,15 @@ export function ParentFeedbackAdmin() {
                     <Pagination page={data.page} totalPages={data.totalPages} onPageChange={setPage} total={data.total} pageSize={data.limit} shownCount={data.data.length} />
                 </>
             )}
-            <Detail key={opened?.id ?? 0} item={opened} onClose={() => setOpened(null)} onSaved={query.retry} />
+            <Detail
+                key={opened?.id ?? 0}
+                item={opened}
+                onClose={() => setOpened(null)}
+                onSaved={() => {
+                    query.retry();
+                    onChanged?.();
+                }}
+            />
         </Card>
     );
 }

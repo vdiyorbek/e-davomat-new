@@ -1,6 +1,5 @@
 import { ScanFace } from 'lucide-react';
 import { useState } from 'react';
-import { Link } from 'react-router';
 import { Pagination } from '@/components/common/Pagination';
 import { useTranslation } from 'react-i18next';
 
@@ -29,8 +28,11 @@ interface Attempt {
 
 const TONE: Record<string, StatusTone> = { MATCHED: 'success', PICKED: 'info', NOT_MATCHED: 'warning', ERROR: 'danger' };
 
-/** Rasm orqali ulash urinishlari: kim, qachon, natija va o‘xshashlik foizi (chegarani to‘g‘rilash uchun). */
-export function FaceAttempts() {
+/**
+ * Rasm orqali ulash urinishlari: kim, qachon, natija va o‘xshashlik foizi (chegarani to‘g‘rilash uchun).
+ * «Ota-onani ochish» tugmasi shu sahifadagi ota-ona kartasini ochadi (`onOpenParent`).
+ */
+export function FaceAttempts({ onOpenParent }: { onOpenParent: (linkId: number) => void }) {
     const { t } = useTranslation();
     const [page, setPage] = useState(1);
     const [limit, setLimit] = useState(10);
@@ -90,9 +92,13 @@ export function FaceAttempts() {
                                         <StatusBadge tone={TONE[row.outcome] ?? 'neutral'}>{t(`parentAdmin.face.outcome.${row.outcome}`, { defaultValue: row.outcome })}</StatusBadge>
                                         {row.student && <span className="block text-xs text-muted-foreground">{row.student}</span>}
                                         {row.linkId && (row.outcome === 'PICKED' || row.outcome === 'MATCHED') && (
-                                            <Link className="mt-1 block text-xs font-medium text-primary underline-offset-2 hover:underline" to={`/parent-notify?tab=parents&link=${row.linkId}`}>
+                                            <button
+                                                type="button"
+                                                className="mt-1 block text-left text-xs font-medium text-primary underline-offset-2 outline-none hover:underline focus-visible:underline"
+                                                onClick={() => onOpenParent(row.linkId as number)}
+                                            >
                                                 {t('parentAdmin.parents.openParent')}
-                                            </Link>
+                                            </button>
                                         )}
                                     </TableCell>
                                 </TableRow>

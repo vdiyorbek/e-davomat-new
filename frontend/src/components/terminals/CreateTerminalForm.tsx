@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
+import { AutoPersonSyncSwitch } from '@/components/terminals/AutoPersonSyncSwitch';
 import { useApiQuery } from '@/hooks/useApiQuery';
 import { createTerminal } from '@/lib/terminals-api';
 import type { School } from '@/types/school';
@@ -35,6 +36,7 @@ export function CreateTerminalForm({ onSaved, onCancel }: CreateTerminalFormProp
     const [username, setUsername] = useState('admin');
     const [password, setPassword] = useState('');
     const [isActive, setIsActive] = useState(true);
+    const [autoPersonSync, setAutoPersonSync] = useState(false);
     const [eventSource, setEventSource] = useState<TerminalEventSource>('PUSH');
     const [brand, setBrand] = useState<TerminalBrand>('HIKVISION');
     const faceAi = brand === 'FACEAI';
@@ -71,6 +73,7 @@ export function CreateTerminalForm({ onSaved, onCancel }: CreateTerminalFormProp
                 username: faceAi ? 'faceai' : username.trim(),
                 password: faceAi ? 'faceai' : password,
                 isActive,
+                autoPersonSync,
                 eventSource,
             });
         } catch (err) {
@@ -232,6 +235,8 @@ export function CreateTerminalForm({ onSaved, onCancel }: CreateTerminalFormProp
                     </Label>
                     <Switch id={`${formId}-active`} checked={isActive} onCheckedChange={setIsActive} />
                 </div>
+
+                <AutoPersonSyncSwitch checked={autoPersonSync} onCheckedChange={setAutoPersonSync} />
             </fieldset>
 
             {error && <ErrorState message={error} />}

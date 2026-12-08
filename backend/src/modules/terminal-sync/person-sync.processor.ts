@@ -13,7 +13,10 @@ import { PersonSyncTerminalLockService } from './person-sync-terminal-lock.servi
 import { Terminal } from '../terminals/terminal.entity';
 import { PersonSyncService } from '../terminals/person-sync.service';
 import { FaceAiSyncService } from '../terminals/faceai-sync.service';
-import { FaceAiWrongPortError } from '../terminals/faceai.http';
+import {
+  FaceAiStreamReplyError,
+  FaceAiWrongPortError,
+} from '../terminals/faceai.http';
 import { TerminalBrand } from '../terminals/enums/terminal-brand.enum';
 import { DelayedError, Job, UnrecoverableError } from 'bullmq';
 import type { AuthenticatedUser } from '../auth/interfaces/authenticated-request.interface';
@@ -33,6 +36,11 @@ import {
 } from './terminal-person-sync-check.entity';
 /** Kamera JSON API o‘rniga ikkilik oqim yubordi: terminalda port noto‘g‘ri (tarixda va ro‘yxatda shu kod ko‘rinadi). */
 export const WRONG_PORT_ERROR_CODE = 'CAMERA_WRONG_PORT';
+/**
+ * Kamera ketma-ket bir necha marta JSON o‘rniga video oqimi yubordi, lekin port to‘g‘ri (shu portdan avval JSON kelgan):
+ * vaqtinchalik holat — qayta uriniladi (`CAMERA_WRONG_PORT` dan farqli, yakuniy xato emas).
+ */
+export const STREAM_REPLY_ERROR_CODE = 'CAMERA_STREAM_REPLY';
 /** Terminal band bo‘lsa vazifa shuncha kutib qayta uriniladi (urinish hisoblanmaydi). */
 const BUSY_DELAY_MS = 15_000;
 /** Ko‘pi bilan shuncha marta (≈10 daqiqa); undan keyin haqiqiy xato. */
@@ -465,6 +473,10 @@ export class PersonSyncProcessor
 
     if (error instanceof FaceAiWrongPortError) {
       return WRONG_PORT_ERROR_CODE;
+    }
+
+    if (error instanceof FaceAiStreamReplyError) {
+      return STREAM_REPLY_ERROR_CODE;
     }
 
     const message = error instanceof Error ? error.message : String(error);

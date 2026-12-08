@@ -31,6 +31,8 @@ interface Batch {
     requestedByUserId: number | null;
     requestedByName?: string | null;
     type: 'STUDENT' | 'TEACHER' | 'BOTH';
+    /** `AUTO` — tizim o‘zi yaratgan (yangi shaxs avtomatik yuklash), `MANUAL` — qo‘lda. */
+    source?: 'MANUAL' | 'AUTO';
     status: string;
     terminalCount: number;
     totalItems: number;
@@ -95,7 +97,7 @@ function itemStatusLabel(status: string, t: TFunction) {
 }
 
 /** Tushuntirishi bor xato kodlari; qolganlari (SYNC_FAILED, TIMEOUT …) avvalgidek kod ko‘rinishida chiqadi. */
-const ITEM_ERRORS = ['CAMERA_WRONG_PORT'];
+const ITEM_ERRORS = ['CAMERA_WRONG_PORT', 'CAMERA_STREAM_REPLY'];
 
 function itemErrorLabel(code: string, t: TFunction) {
     return ITEM_ERRORS.includes(code) ? t(`syncHistory.batch.errors.${code}`) : code;
@@ -127,6 +129,11 @@ function SyncProgress({ counts, total, active }: { counts: Counts; total: number
 }
 
 /** Qolgan vaqtni taxminlash: hozirgacha bo‘lgan o‘rtacha tezlik asosida. */
+/** Paketni kim yaratgan: avtomatik paketda foydalanuvchi yo‘q — «Avtomatik» deb ko‘rsatiladi. */
+function requesterLabel(batch: Pick<Batch, 'source' | 'requestedByName'>, t: TFunction): string {
+    return batch.source === 'AUTO' ? t('syncHistory.batches.sources.AUTO') : (batch.requestedByName ?? t('syncHistory.clears.unknownUser'));
+}
+
 function estimateRemaining(batch: Batch, counts: Counts, t: TFunction): string | null {
     if (!ACTIVE_BATCH.includes(batch.status)) return null;
     const done = finishedCount(counts);
@@ -178,7 +185,7 @@ function BatchDetails({ batchId, onBack }: { batchId: string; onBack: () => void
                                     {t('syncHistory.batches.terminalsCount', { count: data.batch.terminalCount })}
                                 </p>
                                 <p className="mt-0.5 text-xs text-muted-foreground">
-                                    {t('syncHistory.batches.columns.requestedBy')}: {data.batch.requestedByName ?? t('syncHistory.clears.unknownUser')} ·{' '}
+                                    {t('syncHistory.batches.columns.requestedBy')}: {requesterLabel(data.batch, t)} ·{' '}
                                     {t('syncHistory.batch.createdAt', { date: formatDateTime(data.batch.createdAt) })}
                                     {data.batch.finishedAt && (
                                         <> · {t('syncHistory.batch.finishedAt', { date: formatDateTime(data.batch.finishedAt) })}</>
@@ -344,6 +351,7 @@ export function PersonSyncHistoryPage({ embedded = false }: { embedded?: boolean
     const { t } = useTranslation();
     const [page, setPage] = useState(1);
     const [status, setStatus] = useState('ALL');
+    const [source, setSource] = useState('ALL');
     const [terminalInput, setTerminalInput] = useState('');
     const [terminalId, setTerminalId] = useState('');
     const [filterError, setFilterError] = useState('');
@@ -369,6 +377,7 @@ export function PersonSyncHistoryPage({ embedded = false }: { embedded?: boolean
 
     const params = new URLSearchParams({ page: String(page), limit: '20', status });
     if (terminalId) params.set('terminalId', terminalId);
+    if (source !== 'ALL') params.set('source', source);
 
     const { data, loading, refreshing, error, retry } = useApiQuery<HistoryResponse>(
         `/person-sync-queue/history?${params.toString()}`,
@@ -388,6 +397,7 @@ export function PersonSyncHistoryPage({ embedded = false }: { embedded?: boolean
 
     function resetFilters() {
         setStatus('ALL');
+        setSource('ALL');
         setTerminalInput('');
         setTerminalId('');
         setFilterError('');
@@ -400,7 +410,7 @@ export function PersonSyncHistoryPage({ embedded = false }: { embedded?: boolean
 
     const batches = data?.batches ?? [];
     const activeOnPage = batches.filter((batch) => ACTIVE_BATCH.includes(batch.status)).length;
-    const hasFilters = status !== 'ALL' || Boolean(terminalId);
+    const hasFilters = status !== 'ALL' || source !== 'ALL' || Boolean(terminalId);
 
     return (
         <div className="min-w-0 space-y-5">
@@ -448,7 +458,7 @@ export function PersonSyncHistoryPage({ embedded = false }: { embedded?: boolean
                         applyTerminal();
                     }}
                 >
-                    <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-[repeat(2,minmax(0,16rem))_auto] lg:items-end">
+                    <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-[repeat(3,minmax(0,16rem))_auto] lg:items-end">
                         <Field label={t('syncHistory.filters.status')}>
                             <SelectField
                                 value={status}
@@ -461,6 +471,21 @@ export function PersonSyncHistoryPage({ embedded = false }: { embedded?: boolean
                                     ...BATCH_STATUSES.map((value) => ({ value, label: batchStatusLabel(value, t) })),
                                 ]}
                                 aria-label={t('syncHistory.filters.status')}
+                            />
+                        </Field>
+                        <Field label={t('syncHistory.filters.source')}>
+                            <SelectField
+                                value={source}
+                                onValueChange={(value) => {
+                                    setSource(value);
+                                    setPage(1);
+                                }}
+                                options={[
+                                    { value: 'ALL', label: t('syncHistory.filters.all') },
+                                    { value: 'MANUAL', label: t('syncHistory.batches.sources.MANUAL') },
+                                    { value: 'AUTO', label: t('syncHistory.batches.sources.AUTO') },
+                                ]}
+                                aria-label={t('syncHistory.filters.source')}
                             />
                         </Field>
                         <Field htmlFor="person-history-terminal" label={t('syncHistory.filters.terminalId')}>
@@ -525,7 +550,13 @@ export function PersonSyncHistoryPage({ embedded = false }: { embedded?: boolean
                                             <TableRow key={batch.id} className="align-middle hover:bg-muted/30">
                                                 <TableCell className="px-3 py-3 font-mono font-semibold">#{batch.id}</TableCell>
                                                 <TableCell className="px-3 py-3 whitespace-nowrap">{formatDateTime(batch.createdAt, '—')}</TableCell>
-                                                <TableCell className="px-3 py-3">{batch.requestedByName ?? t('syncHistory.clears.unknownUser')}</TableCell>
+                                                <TableCell className="px-3 py-3">
+                                                    {batch.source === 'AUTO' ? (
+                                                        <StatusBadge tone="info">{t('syncHistory.batches.sources.AUTO')}</StatusBadge>
+                                                    ) : (
+                                                        requesterLabel(batch, t)
+                                                    )}
+                                                </TableCell>
                                                 <TableCell className="px-3 py-3">{t(`syncHistory.batches.types.${batch.type}`)}</TableCell>
                                                 <TableCell className="px-3 py-3 tabular-nums">{batch.terminalCount}</TableCell>
                                                 <TableCell className="px-3 py-3">
@@ -569,6 +600,11 @@ export function PersonSyncHistoryPage({ embedded = false }: { embedded?: boolean
                                             {t(`syncHistory.batches.types.${batch.type}`)}
                                             <span className="text-muted-foreground"> · {t('syncHistory.batches.terminalsCount', { count: batch.terminalCount })}</span>
                                         </p>
+                                        {batch.source === 'AUTO' && (
+                                            <div>
+                                                <StatusBadge tone="info">{t('syncHistory.batches.sources.AUTO')}</StatusBadge>
+                                            </div>
+                                        )}
                                         <SyncProgress counts={batch.counts} total={batch.totalItems} active={ACTIVE_BATCH.includes(batch.status)} />
                                         <div className="mt-auto flex flex-wrap gap-2">
                                             <Button type="button" variant="outline" size="sm" onClick={() => setSelectedBatchId(batch.id)}>

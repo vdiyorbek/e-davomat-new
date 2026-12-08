@@ -11,31 +11,89 @@ import { diagnoseFaceAi } from '@/lib/terminals-api';
 import type { FaceAiDiagnosticItem, FaceAiDiagnostics, FaceAiProbeResult } from '@/lib/terminals-api';
 import { cn } from '@/lib/utils';
 
-/** Bitta so‘rov natijasini odam tushunadigan holatga aylantiradi. */
-function probeState(probe: FaceAiProbeResult, image: boolean): { tone: StatusTone; key: 'ok' | 'rejected' | 'notJson' | 'notImage' | 'silent' } {
-    if (probe.replied) return probe.result === null || probe.result === 1 ? { tone: 'success', key: 'ok' } : { tone: 'warning', key: 'rejected' };
-    return probe.bytes > 0 ? { tone: 'warning', key: image ? 'notImage' : 'notJson' } : { tone: 'danger', key: 'silent' };
+type ProbeStateKey = 'ok' | 'okTotal' | 'rejected' | 'notJson' | 'notImage' | 'silent' | 'stream' | 'stable' | 'unstable' | 'noJson';
+
+type ProbeState = { tone: StatusTone; key: ProbeStateKey; total: number | null };
+
+/** So‘rov turi: oddiy JSON, ro‘yxat (`result` = jami son), rasm (kadr) yoki barqarorlik (ketma-ket so‘rovlar hisobi). */
+type ProbeKind = 'json' | 'list' | 'image' | 'stability';
+
+/** Ro‘yxat so‘rovlari: `result` — muvaffaqiyat kodi emas, kameradagi jami son (hujjat 1.5). */
+const LIST_PROBES = new Set(['persons', 'records', 'recordsTime']);
+
+/**
+ * Ro‘yxat so‘rovi javobi: kamera `success: false` desa yoki ma’lumot massivi bo‘lmasa-yu `result` 1 dan boshqa bo‘lsa —
+ * rad etilgan. Aks holda `result` jami son: 1024 — «kamerada 1024 ta», xato emas. `result` = 1 bo‘lsa, bu jami (1 ta)
+ * ham, muvaffaqiyat kodi ham bo‘lishi mumkin: jami ko‘rsatilmaydi.
+ */
+function listState(probe: FaceAiProbeResult): ProbeState {
+    const rejected = probe.success === false || (probe.rows === null && probe.result !== null && probe.result !== 1);
+    if (rejected) return { tone: 'warning', key: 'rejected', total: null };
+    const total =
+        probe.result !== null && probe.result !== 1 && (probe.rows === null || probe.result >= probe.rows) ? probe.result : null;
+    return { tone: 'success', key: total === null ? 'ok' : 'okTotal', total };
 }
 
-/** `image` — rasm (kadr) so‘rovi: javob JSON emas, JPEG bo‘lishi kerak edi. */
-function ProbeBadge({ probe, image = false }: { probe: FaceAiProbeResult; image?: boolean }) {
+/** Barqarorlik qatori: `result` — JSON kelgan so‘rovlar soni, `rows` — yuborilgan so‘rovlar soni. */
+function stabilityState(probe: FaceAiProbeResult): ProbeState {
+    const sent = probe.rows ?? 0;
+    const json = probe.result ?? 0;
+    if (sent > 0 && json === sent) return { tone: 'success', key: 'stable', total: null };
+    return json > 0 ? { tone: 'warning', key: 'unstable', total: null } : { tone: 'danger', key: 'noJson', total: null };
+}
+
+/** Bitta so‘rov natijasini odam tushunadigan holatga aylantiradi. */
+function probeState(probe: FaceAiProbeResult, kind: ProbeKind): ProbeState {
+    if (kind === 'stability') return stabilityState(probe);
+    if (probe.replied) {
+        if (kind === 'list') return listState(probe);
+        return probe.result === null || probe.result === 1
+            ? { tone: 'success', key: 'ok', total: null }
+            : { tone: 'warning', key: 'rejected', total: null };
+    }
+    // Kamera JSON/rasm o‘rniga video oqimini yubordi (80-portda API bilan birga ishlaydi): «JSON emas»dan aniqroq.
+    if (probe.stream) return { tone: 'warning', key: 'stream', total: null };
+    return probe.bytes > 0
+        ? { tone: 'warning', key: kind === 'image' ? 'notImage' : 'notJson', total: null }
+        : { tone: 'danger', key: 'silent', total: null };
+}
+
+/** `kind`: `image` — rasm (kadr) so‘rovi (javob JPEG bo‘lishi kerak), `list` — ro‘yxat so‘rovi, `stability` — ketma-ket so‘rovlar hisobi. */
+function ProbeBadge({ probe, kind = 'json' }: { probe: FaceAiProbeResult; kind?: ProbeKind }) {
     const { t } = useTranslation();
-    const state = probeState(probe, image);
+    const state = probeState(probe, kind);
     return (
         <StatusBadge tone={state.tone}>
-            {t(`terminals.faceDialog.diagnose.state.${state.key}`, { result: probe.result ?? '—' })}
+            {t(`terminals.faceDialog.diagnose.state.${state.key}`, { result: probe.result ?? '—', total: state.total ?? '—', rows: probe.rows ?? '—' })}
         </StatusBadge>
     );
+}
+
+/** Kadr so‘rovi urinishlari («Urinishlar: oqim, oqim, rasm» qatori serverdan keladi): faqat qayta urinilgan bo‘lsa, tilga moslab ko‘rsatiladi. */
+function Attempts({ preview }: { preview: string }) {
+    const { t } = useTranslation();
+    const tokens = /^Urinishlar: (.+)$/m.exec(preview)?.[1].split(', ') ?? [];
+    if (tokens.length < 2) return null;
+    const kinds: Record<string, string> = { oqim: 'stream', rasm: 'image', xato: 'error' };
+    const list = tokens.map((token) => (kinds[token] ? t(`terminals.faceDialog.diagnose.attempt.${kinds[token]}`) : token)).join(', ');
+    return <span className="basis-full text-xs text-muted-foreground">{t('terminals.faceDialog.diagnose.attempts', { list })}</span>;
 }
 
 /** Kamera qaysi portda API bilan javob berayotganini ko‘rsatuvchi xulosa. */
 function Verdict({ report }: { report: FaceAiDiagnostics }) {
     const { t } = useTranslation();
+    const stability = report.items.find((item) => item.key === 'stability')?.probe;
 
     if (report.apiPort === null) {
+        // Sozlangan portdan faqat video oqimi keldi: bu API porti emas, kameraning video/veb porti bo‘lishi mumkin.
+        const streamOnly = report.ports.find((entry) => entry.configured)?.probe.stream === true;
         return (
             <Alert variant="destructive">
-                <AlertDescription>{t('terminals.faceDialog.diagnose.verdict.none', { host: report.host })}</AlertDescription>
+                <AlertDescription>
+                    {streamOnly
+                        ? t('terminals.faceDialog.diagnose.verdict.streamOnly', { host: report.host, port: report.port })
+                        : t('terminals.faceDialog.diagnose.verdict.none', { host: report.host })}
+                </AlertDescription>
             </Alert>
         );
     }
@@ -49,20 +107,32 @@ function Verdict({ report }: { report: FaceAiDiagnostics }) {
         );
     }
     return (
-        <Alert>
-            <AlertDescription className="text-success">{t('terminals.faceDialog.diagnose.verdict.ok', { port: report.port })}</AlertDescription>
-        </Alert>
+        <div className="space-y-2">
+            <Alert>
+                <AlertDescription className="text-success">{t('terminals.faceDialog.diagnose.verdict.ok', { port: report.port })}</AlertDescription>
+            </Alert>
+            {/* Port to‘g‘ri, lekin ketma-ket so‘rovlarning bir qismi JSON o‘rniga video oqimiga tushdi (80-portda ikki xizmat). */}
+            {stability?.stream && stability.replied && (
+                <Alert>
+                    <AlertDescription className="text-warning">{t('terminals.faceDialog.diagnose.verdict.mixed')}</AlertDescription>
+                </Alert>
+            )}
+        </div>
     );
 }
 
 /** So‘rov tafsiloti: yo‘l, xato matni va javob boshi (ochiladigan qismning ichi). */
 function ItemDetails({ item }: { item: FaceAiDiagnosticItem }) {
+    const { t } = useTranslation();
     return (
         <div className="mt-2 space-y-1.5">
             <p className="font-mono text-xs break-all text-muted-foreground">
                 {item.method} {item.path}
                 {item.body ? `  [${item.body}]` : ''}
             </p>
+            {item.key === 'stability' && item.probe.stream && (
+                <p className="text-xs text-muted-foreground">{t('terminals.faceDialog.diagnose.stabilityHint')}</p>
+            )}
             {item.probe.error && <p className="text-xs break-words text-destructive">{item.probe.error}</p>}
             {item.probe.preview && (
                 <pre className="max-h-48 overflow-auto rounded-lg border bg-muted/30 p-2 font-mono text-[11px] break-all whitespace-pre-wrap">
@@ -184,7 +254,7 @@ export function FaceAiDiagnosticsPanel({ terminalId }: { terminalId: number }) {
                                         <details>
                                             <summary className="flex cursor-pointer flex-wrap items-center gap-x-3 gap-y-1">
                                                 <span className="font-medium">{t(`terminals.faceDialog.diagnose.items.${item.key}`, { defaultValue: item.key })}</span>
-                                                <ProbeBadge probe={item.probe} />
+                                                <ProbeBadge probe={item.probe} kind={item.key === 'stability' ? 'stability' : LIST_PROBES.has(item.key) ? 'list' : 'json'} />
                                                 <span className="text-xs tabular-nums text-muted-foreground">
                                                     {item.probe.ms} ms · {item.probe.bytes} B
                                                 </span>
@@ -208,7 +278,7 @@ export function FaceAiDiagnosticsPanel({ terminalId }: { terminalId: number }) {
                             <ul className="divide-y rounded-lg border">
                                 {snapshotItems.map((item) => (
                                     <li key={item.port} className="px-3 py-2 text-sm">
-                                        <details>
+                                        <details className="group">
                                             <summary className="flex cursor-pointer flex-wrap items-center gap-x-3 gap-y-1">
                                                 <span className="font-mono font-semibold tabular-nums">{item.port}</span>
                                                 {item.port === report.port && (
@@ -216,10 +286,15 @@ export function FaceAiDiagnosticsPanel({ terminalId }: { terminalId: number }) {
                                                         {t('terminals.faceDialog.diagnose.configured')}
                                                     </StatusBadge>
                                                 )}
-                                                <ProbeBadge probe={item.probe} image />
+                                                <ProbeBadge probe={item.probe} kind="image" />
                                                 <span className="text-xs tabular-nums text-muted-foreground">
                                                     {item.probe.ms} ms · {item.probe.bytes} B
                                                 </span>
+                                                <Attempts preview={item.probe.preview} />
+                                                {/* Kadr kelmagan bo‘lsa, sabab (HTTP sarlavhalari bilan) qatorni ochmasdan ham ko‘rinadi. */}
+                                                {!item.probe.replied && item.probe.error && (
+                                                    <span className="line-clamp-2 basis-full text-xs break-words text-muted-foreground group-open:hidden">{item.probe.error}</span>
+                                                )}
                                             </summary>
                                             <ItemDetails item={item} />
                                         </details>

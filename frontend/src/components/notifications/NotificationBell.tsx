@@ -27,6 +27,8 @@ function targetOf(item: AppNotification): string {
         case 'SYSTEM_ALERT':
         case 'SYSTEM_RECOVERED':
             return '/system/health';
+        case 'AUTO_SYNC_STALLED':
+            return '/terminals/sync-history?tab=persons';
         case 'EXPORT_READY':
         case 'EXPORT_FAILED':
             return '/attendance/students?exports=1';

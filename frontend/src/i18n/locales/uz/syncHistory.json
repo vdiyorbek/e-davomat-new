@@ -10,6 +10,7 @@
   "filters": {
     "status": "Holat",
     "all": "Barchasi",
+    "source": "Manba",
     "terminalId": "Terminal ID",
     "terminalPlaceholder": "Barcha terminallar",
     "dateFrom": "Boshlanish sanasi",
@@ -71,6 +72,10 @@
       "progress": "Bajarilish",
       "actions": "Amallar"
     },
+    "sources": {
+      "MANUAL": "Qo‘lda",
+      "AUTO": "Avtomatik"
+    },
     "types": {
       "BOTH": "O‘quvchi va o‘qituvchilar",
       "STUDENT": "O‘quvchilar",
@@ -120,7 +125,8 @@
     "etaMinutes": "{{count}} daq",
     "etaHours": "{{hours}} soat {{minutes}} daq",
     "errors": {
-      "CAMERA_WRONG_PORT": "Terminal porti noto‘g‘ri: kamera API o‘rniga boshqa xizmat javob berdi. FaceAI uchun port odatda 8200"
+      "CAMERA_WRONG_PORT": "Terminal portidan kamera API javobi kelmadi: har safar faqat video oqimi (yoki boshqa xizmat) keldi. Terminalda API portini tekshiring (odatda 8200, ba’zi kameralarda 80)",
+      "CAMERA_STREAM_REPLY": "Kamera API o‘rniga vaqtincha video oqimi yubordi (port to‘g‘ri). Qayta urinishlar yordam bermadi — keyinroq shaxsni qayta yuboring"
     }
   },
   "items": {

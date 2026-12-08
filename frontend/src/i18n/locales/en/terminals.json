@@ -86,6 +86,8 @@
     "newPasswordHint": "Leave empty to keep the current password.",
     "active": "Terminal is active",
     "activeHint": "Inactive terminals are not checked or synced.",
+    "autoPersonSync": "Auto-upload new people",
+    "autoPersonSyncHint": "When a new teacher/student is added to the school or their photo is updated, they are uploaded to this terminal automatically. Existing people are not uploaded. The global switch in system settings must also be on.",
     "save": "Save terminal",
     "saveChanges": "Save changes",
     "sections": {
@@ -834,7 +836,7 @@
       "hint": "The server sends the camera read-only requests (nothing changes, no people are deleted) and shows which port and which requests the camera answers.",
       "run": "Run diagnostics",
       "running": "Checking…",
-      "wait": "Requests are sent one by one, please wait up to 40 seconds.",
+      "wait": "Requests are sent one by one, please wait up to 60 seconds.",
       "copy": "Copy result",
       "meta": "{{host}}:{{port}} · {{time}} · {{seconds}} s",
       "portsTitle": "API port (GET /device/info/mac)",
@@ -846,14 +848,21 @@
         "otherPort": "The camera API answers on port {{apiPort}}, but the terminal is set to port {{port}}. Change the port in the terminal settings to {{apiPort}}.",
         "ok": "The camera API answers on port {{port}}.",
         "snapshotOk": "The Real-time page gets camera frames from port {{port}}.",
-        "snapshotNone": "No frame came from any port: the Real-time page will not show this camera’s picture (the events list does not depend on it)."
+        "snapshotNone": "No frame came from any port: the Real-time page will not show this camera’s picture (the events list does not depend on it).",
+        "mixed": "The port is correct, but some consecutive requests landed on the video stream instead of JSON (see the “Stability” row). The app automatically retries such requests on a new connection.",
+        "streamOnly": "Port {{port}} of {{host}} returns only a video stream instead of JSON: it may be the camera’s video/web port, not the API port. Check the API port (usually 8200)."
       },
       "state": {
         "ok": "Answered",
+        "okTotal": "Replied · {{total}} in total",
         "rejected": "Rejected (result={{result}})",
         "notJson": "Not JSON",
         "silent": "No reply",
-        "notImage": "Not an image"
+        "notImage": "Not an image",
+        "stream": "Video stream received",
+        "stable": "{{result}}/{{rows}} requests JSON",
+        "unstable": "{{result}}/{{rows}} requests JSON (mixed)",
+        "noJson": "0/{{rows}} requests JSON"
       },
       "items": {
         "mac": "MAC (GET, no body)",
@@ -864,8 +873,17 @@
         "persons": "Person list (3)",
         "time": "Camera time",
         "records": "Pass records (2)",
-        "setup": "Camera settings"
-      }
+        "recordsTime": "Pass records (by time range, 2)",
+        "setup": "Camera settings",
+        "stability": "Stability (consecutive requests)"
+      },
+      "attempts": "Attempts: {{list}}",
+      "attempt": {
+        "stream": "video stream",
+        "image": "frame",
+        "error": "error"
+      },
+      "stabilityHint": "When a camera serves both the API and a video stream on the same port, some new connections land on the video stream instead of the API. The app automatically retries such a request on a new connection (several times)."
     },
     "cleanup": {
       "title": "Check and clean up people on the camera",

@@ -86,6 +86,8 @@
     "newPasswordHint": "O‘zgartirmaslik uchun bo‘sh qoldiring.",
     "active": "Terminal faol",
     "activeHint": "Nofaol terminal tekshirilmaydi va sinxronlanmaydi.",
+    "autoPersonSync": "Yangi shaxslarni avtomatik yuklash",
+    "autoPersonSyncHint": "Maktabga yangi o‘qituvchi/o‘quvchi qo‘shilganda yoki rasmi yangilanganda shu terminalga o‘zi yuklanadi. Eski shaxslar yuklanmaydi. Tizim sozlamalaridagi umumiy o‘chirgich ham yoqilgan bo‘lishi kerak.",
     "save": "Terminalni saqlash",
     "saveChanges": "O‘zgarishlarni saqlash",
     "sections": {
@@ -825,7 +827,7 @@
       "hint": "Server kameraga faqat-o‘qish so‘rovlarini yuboradi (hech narsa o‘zgarmaydi, shaxslar o‘chmaydi) va kamera qaysi portda, qaysi so‘rovga javob berishini ko‘rsatadi.",
       "run": "Diagnostikani boshlash",
       "running": "Tekshirilmoqda…",
-      "wait": "So‘rovlar ketma-ket yuborilmoqda, 40 soniyagacha kuting.",
+      "wait": "So‘rovlar ketma-ket yuborilmoqda, 60 soniyagacha kuting.",
       "copy": "Natijani nusxalash",
       "meta": "{{host}}:{{port}} · {{time}} · {{seconds}} s",
       "portsTitle": "API porti (GET /device/info/mac)",
@@ -837,14 +839,21 @@
         "otherPort": "Kamera API {{apiPort}}-portda javob beryapti, terminalda esa {{port}}-port ko‘rsatilgan. Terminal sozlamasidagi portni {{apiPort}} ga o‘zgartiring.",
         "ok": "Kamera API {{port}}-portda javob beryapti.",
         "snapshotOk": "Real vaqt rejimida kamera kadri {{port}}-portdan olinadi.",
-        "snapshotNone": "Hech bir portdan kadr kelmadi: Real vaqt rejimida bu kamera tasviri ko‘rinmaydi (hodisalar ro‘yxati bunga bog‘liq emas)."
+        "snapshotNone": "Hech bir portdan kadr kelmadi: Real vaqt rejimida bu kamera tasviri ko‘rinmaydi (hodisalar ro‘yxati bunga bog‘liq emas).",
+        "mixed": "Port to‘g‘ri, lekin ketma-ket so‘rovlarning bir qismi JSON o‘rniga video oqimiga tushdi («Barqarorlik» qatorida ko‘rinadi). Ilova bunday so‘rovlarni yangi ulanishda avtomatik qayta yuboradi.",
+        "streamOnly": "{{host}} manzilining {{port}}-portidan JSON o‘rniga faqat video oqimi keldi: bu kameraning video/veb porti bo‘lishi mumkin, API porti emas. API portini tekshiring (odatda 8200)."
       },
       "state": {
         "ok": "Javob berdi",
+        "okTotal": "Javob berdi · jami {{total}} ta",
         "rejected": "Rad etdi (result={{result}})",
         "notJson": "JSON emas",
         "silent": "Javob yo‘q",
-        "notImage": "Rasm emas"
+        "notImage": "Rasm emas",
+        "stream": "Video oqimi keldi",
+        "stable": "{{result}}/{{rows}} so‘rov JSON",
+        "unstable": "{{result}}/{{rows}} so‘rov JSON (aralash)",
+        "noJson": "0/{{rows}} so‘rov JSON"
       },
       "items": {
         "mac": "MAC (GET, tanasiz)",
@@ -855,8 +864,17 @@
         "persons": "Shaxslar ro‘yxati (3 ta)",
         "time": "Kamera vaqti",
         "records": "O‘tish yozuvlari (2 ta)",
-        "setup": "Kamera sozlamalari"
-      }
+        "recordsTime": "O‘tish yozuvlari (vaqt oralig‘i, 2 ta)",
+        "setup": "Kamera sozlamalari",
+        "stability": "Barqarorlik (ketma-ket so‘rovlar)"
+      },
+      "attempts": "Urinishlar: {{list}}",
+      "attempt": {
+        "stream": "video oqimi",
+        "image": "kadr",
+        "error": "xato"
+      },
+      "stabilityHint": "Kamera bir xil portda API va video oqimini birga ishlatsa, yangi ulanishlarning bir qismi API o‘rniga video oqimiga tushadi. Ilova bunday so‘rovni yangi ulanishda avtomatik qayta yuboradi (bir necha marta)."
     },
     "cleanup": {
       "title": "Kameradagi shaxslarni tekshirish va tozalash",

@@ -11,7 +11,7 @@ import { BillingSchools } from './BillingSchools';
 const VIEWS = ['overview', 'schools', 'parents', 'payments'] as const;
 type View = (typeof VIEWS)[number];
 
-/** «To‘lov» bo‘limi: panel, maktablar, ota-onalar va sozlamalar. Tanlov manzilda saqlanadi. */
+/** «Obuna va to‘lov» bo‘limi: panel, maktab bo‘yicha, ota-ona bo‘yicha va to‘lovlar. Tanlov manzilda saqlanadi. */
 export function BillingSection() {
     const { t } = useTranslation();
     const [params, setParams] = useSearchParams();

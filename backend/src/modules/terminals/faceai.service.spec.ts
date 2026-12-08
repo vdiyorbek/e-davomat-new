@@ -142,9 +142,30 @@ describe('FaceAiService', () => {
       'persons',
       'time',
       'records',
+      'recordsTime',
       'setup',
+      'stability',
       'snapshot',
     ]);
+    // Barqarorlik: 8 ta ketma-ket yengil so‘rovning hammasi JSON (bu soxta serverda oqim yo‘q).
+    const stability = report.items.find((item) => item.key === 'stability')!;
+    expect(stability).toMatchObject({
+      port: terminal.port,
+      method: 'GET',
+      path: '/device/info/mac',
+    });
+    expect(stability.probe).toMatchObject({
+      replied: true,
+      success: true,
+      result: 8,
+      rows: 8,
+      stream: false,
+      error: null,
+    });
+    // Voqealarni tiklash ishlatadigan so‘rov: keng vaqt oralig‘i, bo‘sh joy %20 bilan, 2 ta yozuv.
+    expect(calls.find((c) => c.url === '/person/record/query/time')?.body).toBe(
+      'start_time=2000-01-01%2000%3A00%3A00&end_time=2037-12-31%2023%3A59%3A59&page_index=0&page_size=2&page_count=2&upload=0',
+    );
     // Bu soxta server rasm o‘rniga JSON qaytaradi: kadr tekshiruvi “rasm emas” deb sabab ko‘rsatadi.
     const snapshot = report.items.find((item) => item.key === 'snapshot')!;
     expect(snapshot).toMatchObject({
@@ -159,10 +180,65 @@ describe('FaceAiService', () => {
     expect(persons.probe.preview).toContain('"username":"***"');
     expect(persons.probe.preview).not.toContain('12345678901234');
     expect(persons.probe.preview).not.toContain('Test Ism');
+    // `success` va qaytgan qatorlar soni ajratiladi: ro‘yxatda `result` — jami son, muvaffaqiyat kodi emas.
+    expect(persons.probe).toMatchObject({ success: true, rows: 1 });
     // Faqat-o‘qish: o‘chirish/qo‘shish so‘rovlari yuborilmaydi.
     const urls = calls.map((c) => c.url);
     expect(urls).not.toContain('/person/delete');
     expect(urls).not.toContain('/person/add2');
+  });
+
+  describe('diagnose: ro‘yxat so‘rovlarida result — kameradagi jami son', () => {
+    let camera: FakeCamera | undefined;
+    afterEach(async () => {
+      await camera?.close();
+      camera = undefined;
+    });
+
+    const persons = (count: number): FakePerson[] =>
+      Array.from({ length: count }, (_, index) => ({
+        faceId: `P${String(index).padStart(14, '0')}`,
+        username: `Ism ${index}`,
+      }));
+    const records = (count: number): FakeRecord[] =>
+      Array.from({ length: count }, (_, index) => ({
+        id: index + 1,
+        faceId: `P${String(index).padStart(14, '0')}`,
+        datetime: `2026-12-05 08:${String(index).padStart(2, '0')}:00`,
+      }));
+
+    it('1024 shaxs bor kamerada: result=1024, 3 qator, success=true (rad etilmagan)', async () => {
+      camera = await startFakeCamera(persons(1024), { records: records(11) });
+      const report = await new FaceAiService().diagnose(camera.terminal);
+
+      const list = report.items.find((item) => item.key === 'persons')!;
+      expect(list.probe).toMatchObject({
+        replied: true,
+        result: 1024,
+        success: true,
+        rows: 3,
+      });
+      const range = report.items.find((item) => item.key === 'recordsTime')!;
+      expect(range.probe).toMatchObject({
+        replied: true,
+        result: 11,
+        success: true,
+        rows: 2,
+      });
+    });
+
+    it('kamera yozuvlar so‘rovini rad etsa: success=false', async () => {
+      camera = await startFakeCamera(persons(2), { rejectRecords: true });
+      const report = await new FaceAiService().diagnose(camera.terminal);
+
+      const range = report.items.find((item) => item.key === 'recordsTime')!;
+      expect(range.probe).toMatchObject({
+        replied: true,
+        result: 0,
+        success: false,
+        rows: null,
+      });
+    });
   });
 
   it('shaxsni avval o‘chirib, keyin add2 bilan yozadi (xom JSON, urlencoded sarlavha)', async () => {

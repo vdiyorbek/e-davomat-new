@@ -9,6 +9,9 @@ import { TERMINAL_BRAND_NAME } from '@/lib/terminal-brand';
 import type { LiveTerminal } from '@/types/live';
 
 const FRAME_INTERVAL_MS = 350;
+/** Kadr bor paytda shuncha ketma-ket xatodan keyin kartada xato ko‘rsatiladi. */
+const FAILURES_BEFORE_ERROR = 3;
+const RETRY_AFTER_FAILURE_MS = 700;
 
 /**
  * Terminal kamerasi. Brauzer RTSP'ni ko‘rsata olmaydi, shuning uchun
@@ -28,6 +31,7 @@ export function TerminalCamera({ terminal }: { terminal: LiveTerminal }) {
 
         const controller = new AbortController();
         let current = '';
+        let failures = 0;
         let timer: ReturnType<typeof setTimeout> | undefined;
 
         async function tick() {
@@ -44,15 +48,25 @@ export function TerminalCamera({ terminal }: { terminal: LiveTerminal }) {
                 const next = URL.createObjectURL(blob);
                 if (current) URL.revokeObjectURL(current);
                 current = next;
+                failures = 0;
                 setFrame(next);
                 setError('');
                 setDetail('');
                 timer = setTimeout(() => void tick(), Math.max(0, FRAME_INTERVAL_MS - (Date.now() - startedAt)));
             } catch (caught) {
                 if (controller.signal.aborted) return;
-                setError(t('live.cameraFailed'));
+                failures++;
+                // Kamera ba’zan kadr o‘rniga video oqimini yuboradi (80-portda ikki xizmat): bitta-ikkita tasodifiy xato
+                // ko‘rsatilmaydi, oxirgi kadr saqlanadi va tez qayta uriniladi. Xato ketma-ket davom etsa — ko‘rsatiladi.
+                if (current && failures < FAILURES_BEFORE_ERROR) {
+                    timer = setTimeout(() => void tick(), RETRY_AFTER_FAILURE_MS);
+                    return;
+                }
                 // 502 — terminal/kamera javobi: server sababni o‘zi yozadi (manzil ko‘rsatilmaydi).
-                setDetail(caught instanceof ApiError && caught.status === 502 ? caught.message : '');
+                const reason = caught instanceof ApiError && caught.status === 502 ? caught.message : '';
+                // Sabab bo‘lsa, «tarmoqni tekshiring» maslahati o‘rinsiz (sabab 404 yoki video oqimi bo‘lishi mumkin): sababning o‘zi ko‘rsatiladi.
+                setError(reason ? t('live.cameraFailedShort') : t('live.cameraFailed'));
+                setDetail(reason);
                 // Terminal javob bermasa, uni so‘rovlar bilan bosmaymiz.
                 timer = setTimeout(() => void tick(), 5000);
             }

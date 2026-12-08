@@ -10,6 +10,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
+import { AutoPersonSyncSwitch } from '@/components/terminals/AutoPersonSyncSwitch';
 import { updateTerminal } from '@/lib/terminals-api';
 import type { Terminal, TerminalBrand, TerminalDirection, TerminalEventSource, TerminalProtocol } from '@/types/terminal';
 import { EventSourcePicker } from './EventSourcePicker';
@@ -32,6 +33,7 @@ export function EditTerminalForm({ terminal, onSaved, onCancel }: Props) {
     const [username, setUsername] = useState(terminal.username);
     const [password, setPassword] = useState('');
     const [isActive, setIsActive] = useState(terminal.isActive);
+    const [autoPersonSync, setAutoPersonSync] = useState(terminal.autoPersonSync ?? false);
     const [eventSource, setEventSource] = useState<TerminalEventSource>(terminal.eventSource);
     const [brand, setBrand] = useState<TerminalBrand>(terminal.brand ?? 'HIKVISION');
     // FaceAI kamerasi loginsiz ishlaydi va faqat push yuboradi: bu maydonlar kerak emas.
@@ -65,6 +67,7 @@ export function EditTerminalForm({ terminal, onSaved, onCancel }: Props) {
                 port: portNumber,
                 ...(faceAi ? {} : { username: username.trim(), eventSource, ...(password ? { password } : {}) }),
                 isActive,
+                autoPersonSync,
             });
             onSaved();
         } catch (caught: unknown) {
@@ -214,6 +217,8 @@ export function EditTerminalForm({ terminal, onSaved, onCancel }: Props) {
                     </div>
                     <Switch id={`${id}-active`} checked={isActive} onCheckedChange={setIsActive} />
                 </div>
+
+                <AutoPersonSyncSwitch checked={autoPersonSync} onCheckedChange={setAutoPersonSync} />
             </fieldset>
 
             {error && <ErrorState message={error} />}

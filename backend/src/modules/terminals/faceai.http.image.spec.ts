@@ -130,9 +130,75 @@ describe('extractImage', () => {
     expect(extractImage(noStatus).image?.equals(JPEG)).toBe(true);
   });
 
-  it('JPEG oxiridagi bo‘sh joyni kechiradi', () => {
+  it('JPEG oxiridagi bo‘sh joy tashlanadi: rasm tuzilmaviy oxirida (EOI) kesiladi', () => {
     const padded = Buffer.concat([JPEG, Buffer.from('\r\n\r\n')]);
-    expect(extractImage(ok200(padded)).image?.equals(padded)).toBe(true);
+    const reply = extractImage(ok200(padded));
+    expect(reply.reason).toBeNull();
+    expect(reply.image?.equals(JPEG)).toBe(true);
+  });
+
+  it('kamera rasm ortiga qo‘shgan to‘ldiruvchi (nol baytlar) qancha bo‘lsa ham tashlanadi', () => {
+    // Apparat kodlagich ba'zan rasmni xotira bloki chegarasigacha nol bayt bilan to‘ldiradi.
+    for (const padding of [3000, 5000, 70_000]) {
+      const padded = Buffer.concat([JPEG, Buffer.alloc(padding)]);
+      const reply = extractImage(ok200(padded));
+      expect(reply.reason).toBeNull();
+      expect(reply.image?.equals(JPEG)).toBe(true);
+    }
+  });
+
+  describe('tuzilmasi o‘qilmaydigan (nostandart) JPEG', () => {
+    /** `FF D8 FF` dan keyin marker o‘rnida `00`: tuzilmani yurib bo‘lmaydi, faqat `FF D9` bor. */
+    const odd = Buffer.concat([
+      Buffer.from([0xff, 0xd8, 0xff, 0x00]),
+      Buffer.alloc(1400, 0x11),
+      Buffer.from([0xff, 0xd9]),
+    ]);
+
+    it('HTTP to‘liq kelgan va `FF D9` oxirida bo‘lsa — to‘ldiruvchi 4 KB gacha kechiriladi', () => {
+      const padded = Buffer.concat([odd, Buffer.alloc(3000)]);
+      const reply = extractImage(ok200(padded));
+      expect(reply.reason).toBeNull();
+      expect(reply.image?.equals(padded)).toBe(true);
+    });
+
+    it('to‘ldiruvchi 4 KB dan oshsa — rasm tugaganini aniqlab bo‘lmaydi (kadr to‘liq kelmadi)', () => {
+      const padded = Buffer.concat([odd, Buffer.alloc(5000)]);
+      expect(extractImage(ok200(padded)).reason).toBe(
+        'Kamera kadri to‘liq kelmadi',
+      );
+    });
+  });
+
+  it('rasm oldidagi matnli sarlavhani (multipart bo‘lagi) kechiradi', () => {
+    const part = Buffer.from(
+      '--frame\r\nContent-Type: image/jpeg\r\nContent-Length: 1500\r\n\r\n',
+    );
+    const reply = extractImage(ok200(Buffer.concat([part, JPEG])));
+    expect(reply.reason).toBeNull();
+    expect(reply.image?.equals(JPEG)).toBe(true);
+  });
+
+  it('Content-Length rasm oldidagi sarlavhani ham o‘z ichiga oladi: kesilgan kadr rad etiladi', () => {
+    const part = Buffer.from('Content-Type: image/jpeg\r\n\r\n');
+    const full = ok200(Buffer.concat([part, JPEG]));
+    expect(extractImage(full).image?.equals(JPEG)).toBe(true);
+    // Oxirgi baytlar (FF D9) yo‘q bo‘lsa ham, uzunlik yetmasa — to‘liq emas.
+    expect(extractImage(full.subarray(0, full.length - 40)).reason).toBe(
+      'Kamera kadri to‘liq kelmadi',
+    );
+  });
+
+  it('rasm oldida ikkilik prefiks (WebSocket kadr sarlavhasi) bo‘lsa rad etadi', () => {
+    const ws = Buffer.from([0x82, 0x7e, 0x05, 0xdc]);
+    const reply = extractImage(ok200(Buffer.concat([ws, JPEG])));
+    expect(reply.image).toBeNull();
+    expect(reply.reason).toContain('JPEG kadr qaytarmadi');
+  });
+
+  it('JPEG boshi (FF D8 FF) 1 KB dan keyin bo‘lsa rasm deb olinmaydi', () => {
+    const far = Buffer.concat([Buffer.alloc(1100, 0x20), JPEG]);
+    expect(extractImage(ok200(far)).image).toBeNull();
   });
 
   it('404 va boshqa holatlarni sabab bilan rad etadi', () => {
@@ -218,15 +284,20 @@ describe('imageComplete', () => {
     expect(results[results.length - 1]).toBe(true);
   });
 
-  it('chunked: faqat oxirgi 0-bo‘lak kelgach (bo‘lak chegarasini kesib o‘tsa ham)', () => {
+  it('chunked: rasm to‘liq kelgach tugaydi (bo‘lak chegarasini kesib o‘tsa ham), kesilgan rasmda hech qachon', () => {
     const raw = Buffer.concat([
       head('HTTP/1.1 200 OK', 'Transfer-Encoding: chunked'),
       chunked(JPEG),
     ]);
+    // Rasmning oxirgi 2 bayti (EOI) kelmagan: qancha kutilmasin, tugamaydi.
+    const cut = Buffer.concat([
+      head('HTTP/1.1 200 OK', 'Transfer-Encoding: chunked'),
+      chunked(JPEG.subarray(0, JPEG.length - 2)).subarray(0, -7),
+    ]);
     for (const step of [3, 7, 400]) {
       const results = feed(raw, step);
-      expect(results.slice(0, -1).some(Boolean)).toBe(false);
       expect(results[results.length - 1]).toBe(true);
+      expect(feed(cut, step).some(Boolean)).toBe(false);
     }
   });
 
@@ -238,15 +309,30 @@ describe('imageComplete', () => {
     expect(feed(raw, 1000).at(-1)).toBe(true);
   });
 
-  it('hajmi noma’lum javob ulanish yopilguncha kutiladi', () => {
+  it('hajmi noma’lum javob (Content-Length yo‘q): rasm tuzilmasi tugashi bilan tugaydi, ulanish yopilishini kutmaydi', () => {
     const raw = Buffer.concat([head('HTTP/1.0 200 OK'), JPEG]);
-    expect(feed(raw, 500).some(Boolean)).toBe(false);
-    expect(feed(JPEG, 500).some(Boolean)).toBe(false);
+    for (const input of [raw, JPEG]) {
+      const results = feed(input, 500);
+      expect(results.slice(0, -1).some(Boolean)).toBe(false);
+      expect(results[results.length - 1]).toBe(true);
+    }
+    // Rasm kesilgan bo‘lsa — ulanish yopilguncha kutiladi.
+    const cut = JPEG.subarray(0, JPEG.length - 2);
+    expect(feed(cut, 500).some(Boolean)).toBe(false);
   });
 
   it('Content-Length to‘lsa-yu, JPEG oxiri yo‘q bo‘lsa kutadi', () => {
     const noEnd = ok200(JPEG.subarray(0, JPEG.length - 2));
     expect(feed(noEnd, 500).some(Boolean)).toBe(false);
+  });
+
+  it('JPEG ortidagi to‘ldiruvchini kutmaydi: rasm oxiri (EOI) kelgan zahoti tugaydi', () => {
+    const padded = ok200(Buffer.concat([JPEG, Buffer.alloc(2500)]));
+    const results = feed(padded, 400);
+    // EOI kelgan bo‘lak: sarlavha + JPEG uzunligi bo‘yicha.
+    const eoiChunk = Math.floor((padded.length - 2500 - 1) / 400);
+    expect(results.indexOf(true)).toBe(eoiChunk);
+    expect(results.slice(0, eoiChunk).some(Boolean)).toBe(false);
   });
 });
 
@@ -350,6 +436,55 @@ describe('getImage (xom TCP serverlar)', () => {
     );
     const image = await getImage(target, '/cgi-bin/snapshot.cgi', 3000);
     expect(image.equals(JPEG)).toBe(true);
+  });
+
+  it('rasm ortiga to‘ldiruvchi qo‘shadigan kamera: ulanish yopilishini kutmaydi, to‘ldiruvchi tashlanadi', async () => {
+    const padded = Buffer.concat([JPEG, Buffer.alloc(2500)]);
+    const target = await serve((socket) => socket.write(ok200(padded)));
+    const startedAt = Date.now();
+    const image = await getImage(target, '/cgi-bin/snapshot.cgi', 3000);
+    expect(image.equals(JPEG)).toBe(true);
+    expect(Date.now() - startedAt).toBeLessThan(1500);
+  });
+
+  it('probeImage: kamera HTML qaytarsa — format hex va matn ko‘rinishida ko‘rsatiladi', async () => {
+    const html = '<!DOCTYPE html><html><body>login</body></html>';
+    const target = await serve((socket) =>
+      socket.end(
+        Buffer.concat([
+          head(
+            'HTTP/1.1 200 OK',
+            'Content-Type: text/html',
+            `Content-Length: ${html.length}`,
+          ),
+          Buffer.from(html),
+        ]),
+      ),
+    );
+    const result = await probeImage(target, '/cgi-bin/snapshot.cgi', 3000);
+    expect(result.replied).toBe(false);
+    expect(result.status).toBe(200);
+    expect(result.error).toContain('JPEG kadr qaytarmadi');
+    // «HTTP» va «<!DOCTYPE»: boshidagi baytlar o‘qilib, format aniqlanadi.
+    expect(result.preview).toContain('Javob boshi (hex): 48 54 54 50');
+    expect(result.preview).toContain(
+      'Tana boshi (hex): 3c 21 44 4f 43 54 59 50',
+    );
+    expect(result.preview).toContain('<!DOCTYPE html>');
+    expect(result.preview).toContain('Content-Type: text/html');
+  });
+
+  it('probeImage: ikkilik oqim (WebSocket kadri) — sarlavhasiz boshi hex bilan ko‘rinadi', async () => {
+    const frames = Buffer.concat([
+      Buffer.from([0x82, 0x7e, 0x05, 0xdc]),
+      Buffer.alloc(300, 0x5a),
+    ]);
+    const target = await serve((socket) => socket.end(frames));
+    const result = await probeImage(target, '/cgi-bin/snapshot.cgi', 3000);
+    expect(result.replied).toBe(false);
+    expect(result.bytes).toBe(frames.length);
+    expect(result.preview).toContain('Javob boshi (hex): 82 7e 05 dc 5a');
+    expect(result.preview).not.toContain('Tana boshi');
   });
 
   it('kadr yarmida uzilsa — “to‘liq kelmadi” xatosi', async () => {

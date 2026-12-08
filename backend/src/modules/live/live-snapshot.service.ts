@@ -8,7 +8,10 @@ import axios from 'axios';
 
 import { TerminalBrand } from '../terminals/enums/terminal-brand.enum';
 import { FaceAiService } from '../terminals/faceai.service';
-import { FaceAiConnectError } from '../terminals/faceai.http';
+import {
+  FaceAiConnectError,
+  FaceAiStreamReplyError,
+} from '../terminals/faceai.http';
 import {
   DIGEST_REJECTED_MESSAGE,
   digestRequest,
@@ -22,6 +25,9 @@ const CACHE_MS = 400;
 const FACEAI_CACHE_MS = 500;
 const MAX_PARALLEL = 50;
 const CONNECT_FAILED = 'Terminal kamerasiga ulanib bo‘lmadi';
+/** `faceai.http` `extractImage`: kamera javob berdi, lekin JPEG kadr emas. */
+const NOT_IMAGE_REPLY = /^Kamera JPEG kadr qaytarmadi/;
+const NOT_IMAGE_MESSAGE = 'Kamera kadr o‘rniga rasm bo‘lmagan javob qaytardi';
 /** Bir terminal va bir sabab uchun logga shuncha vaqtda ko‘pi bilan bitta yozuv (sahifa soniyasiga ~3 marta so‘raydi). */
 const LOG_EVERY_MS = 60_000;
 
@@ -186,13 +192,30 @@ export class LiveSnapshotService {
     } catch (error: unknown) {
       // Ulanish xatosida kamera manzili (VPN IP) maktab adminiga ko‘rsatilmaydi.
       const connect = error instanceof FaceAiConnectError;
-      const message =
-        connect || !(error instanceof Error) || !error.message
+      // Kamera javob berdi, lekin rasm o‘rniga boshqa narsa (veb-sahifa va h.k.) yubordi: sahifaga sarlavhalar to‘kilmaydi,
+      // to‘liq javob boshi server logida va terminal diagnostikasida.
+      const notImage =
+        error instanceof Error && NOT_IMAGE_REPLY.test(error.message);
+      const message = notImage
+        ? NOT_IMAGE_MESSAGE
+        : connect || !(error instanceof Error) || !error.message
           ? CONNECT_FAILED
           : error.message;
+      // Kamera bir necha marta ketma-ket rasm o‘rniga video oqimi yubordi (80-portda ikki xizmat): keyingi so‘rovda
+      // yana urinadi, sahifada qisqa sabab yetarli.
+      const stream = error instanceof FaceAiStreamReplyError;
       this.report(
         terminal,
-        { code: connect ? 'CONNECT' : 'FACEAI', message },
+        {
+          code: connect
+            ? 'CONNECT'
+            : stream
+              ? 'STREAM'
+              : notImage
+                ? 'NOT_IMAGE'
+                : 'FACEAI',
+          message,
+        },
         error,
       );
       throw new BadGatewayException(message);

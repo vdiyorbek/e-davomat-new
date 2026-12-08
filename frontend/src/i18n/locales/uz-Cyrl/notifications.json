@@ -12,6 +12,7 @@
     "ABSENT_STREAK_INSPECTOR": "{{student}} кетма-кет {{days}} кун мактабга келмади ({{since}} дан бери).",
     "SYSTEM_ALERT": "Тизим огоҳлантириши: {{checkName}} — {{statusName}}",
     "SYSTEM_RECOVERED": "{{checkName}} тузалди.",
+    "AUTO_SYNC_STALLED": "{{terminal}} терминалига {{count}} та шахс {{hours}} соатдан бери автоматик юкланмади. Терминални текширинг ёки «Оммавий юклаш»дан фойдаланинг.",
     "ANNOUNCEMENT_REMINDER": "Эслатма: «{{title}}» топшириғи ҳали бажарилмаган.",
     "EXPORT_READY": "Excel файл тайёр: {{fileName}}",
     "EXPORT_FAILED": "Excel экспорти бажарилмади. Қайта уриниб кўринг.",

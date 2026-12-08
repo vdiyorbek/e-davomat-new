@@ -6,7 +6,10 @@ import {
 import axios from 'axios';
 
 import { TerminalBrand } from '../terminals/enums/terminal-brand.enum';
-import { FaceAiConnectError } from '../terminals/faceai.http';
+import {
+  FaceAiConnectError,
+  FaceAiStreamReplyError,
+} from '../terminals/faceai.http';
 import type { FaceAiService } from '../terminals/faceai.service';
 import {
   DIGEST_REJECTED_MESSAGE,
@@ -461,5 +464,76 @@ describe('LiveSnapshotService: Hikvision kadri xatolari (haqiqiy yo‘l, axios s
     );
     expect(lines()[0]).toContain('sabab=CONNECT');
     expect(lines()[0]).toContain('10.10.13.221:8200');
+  });
+
+  it('FaceAI kamerasi kadr o‘rniga veb-sahifa qaytarsa: sahifada qisqa xabar, logda javob boshi', async () => {
+    const faceAi = {
+      snapshot: jest
+        .fn()
+        .mockRejectedValue(
+          new Error(
+            'Kamera JPEG kadr qaytarmadi (136670 bayt: HTTP/1.1 200 OK..Content-Type: text/html..<!DOCTYPE html>)',
+          ),
+        ),
+    };
+    const service = new LiveSnapshotService(
+      { decrypt: jest.fn() } as unknown as TerminalCryptoService,
+      faceAi as unknown as FaceAiService,
+    );
+    const camera = { ...hik(32), brand: TerminalBrand.FACEAI } as Camera;
+
+    expect(await reasonOf(service.snapshot(camera))).toBe(
+      'Kamera kadr o‘rniga rasm bo‘lmagan javob qaytardi',
+    );
+    expect(lines()[0]).toContain('sabab=NOT_IMAGE');
+    expect(lines()[0]).toContain('Content-Type: text/html');
+    expect(lines()[0]).toContain('136670 bayt');
+  });
+
+  it('FaceAI kamerasi kadr o‘rniga video oqimi yuborsa: sahifada qisqa sabab (manzilsiz), logda STREAM kodi', async () => {
+    const faceAi = {
+      snapshot: jest
+        .fn()
+        .mockRejectedValue(
+          new FaceAiStreamReplyError(
+            'Kamera kadr o‘rniga video oqimi yubordi',
+            4,
+            '.~-T$.....-L...G.Fe%:..Y',
+          ),
+        ),
+    };
+    const service = new LiveSnapshotService(
+      { decrypt: jest.fn() } as unknown as TerminalCryptoService,
+      faceAi as unknown as FaceAiService,
+    );
+    const camera = { ...hik(34), brand: TerminalBrand.FACEAI } as Camera;
+
+    expect(await reasonOf(service.snapshot(camera))).toBe(
+      'Kamera kadr o‘rniga video oqimi yubordi',
+    );
+    expect(warn).toHaveBeenCalledTimes(1);
+    expect(lines()[0]).toContain('terminal=34 (KIRISH 34)');
+    expect(lines()[0]).toContain('sabab=STREAM');
+    expect(lines()[0]).not.toContain('sabab=FACEAI');
+  });
+
+  it('FaceAI kamerasining boshqa xabarlari (masalan, 404) sahifaga o‘z holicha chiqadi', async () => {
+    const faceAi = {
+      snapshot: jest
+        .fn()
+        .mockRejectedValue(
+          new Error('Kamera kadr olishni qo‘llab-quvvatlamaydi (HTTP 404)'),
+        ),
+    };
+    const service = new LiveSnapshotService(
+      { decrypt: jest.fn() } as unknown as TerminalCryptoService,
+      faceAi as unknown as FaceAiService,
+    );
+    const camera = { ...hik(33), brand: TerminalBrand.FACEAI } as Camera;
+
+    expect(await reasonOf(service.snapshot(camera))).toBe(
+      'Kamera kadr olishni qo‘llab-quvvatlamaydi (HTTP 404)',
+    );
+    expect(lines()[0]).toContain('sabab=FACEAI');
   });
 });

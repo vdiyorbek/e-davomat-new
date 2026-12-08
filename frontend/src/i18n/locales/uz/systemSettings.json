@@ -147,6 +147,10 @@
       "label": "Bir vaqtda nechta terminalga yuklanadi",
       "hint": "Har bir terminalga shaxslar bittadan ketma-ket yuboriladi (qurilma uchun xavfsiz); bu son nechta terminal parallel ishlashini bildiradi. Oshirsangiz yuklash tezlashadi, lekin server yuklanishi ortadi: 6–10 tavsiya etiladi. Server qotsa kamaytiring. O‘zgarish 20 soniyada kuchga kiradi."
     },
+    "autoPersonSyncEnabled": {
+      "label": "Yangi shaxslarni terminalga avtomatik yuklash",
+      "hint": "Yoqilsa, maktabga yangi o‘qituvchi yoki o‘quvchi qo‘shilganda (yoki rasmi yangilanganda) ular shu maktabning terminallariga o‘zi yuklanadi — faqat terminal sozlamasida «Avto-yuklash» yoqilgan bo‘lsa. Eski shaxslar yuklanmaydi: ular uchun «Ommaviy yuklash» ishlatiladi. Hikvision terminaliga faqat kamerada yo‘q shaxslar yuklanadi (rasm almashtirilmaydi). 24 soat ichida yuklanmasa, bildirishnoma keladi. O‘zgarish 20 soniyada kuchga kiradi."
+    },
     "faceLinkEnabled": {
       "label": "Farzandni rasm orqali ulash",
       "hint": "Yoqilsa, raqami bo‘yicha farzandi topilmagan ota-ona botda farzandining rasmi va tug‘ilgan sanasi bilan o‘zini ulay oladi. Yuz tanish serverning o‘zida ishlaydi (YuNet + ArcFace R50), rasmlar tashqariga chiqmaydi. Model fayli `backend/assets/face-models/w600k_r50.onnx` qo‘lda yuklanadi (README); uning InsightFace litsenziyasi faqat notijorat tadqiqot uchun — tijoriy foydalanishdan oldin litsenziya olinishi kerak."

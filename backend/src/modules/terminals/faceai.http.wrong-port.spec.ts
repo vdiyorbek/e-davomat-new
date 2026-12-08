@@ -26,6 +26,12 @@ const BINARY_WITH_BRACES = Buffer.concat([
   Buffer.from([0x00, 0x00]),
 ]);
 
+/** Qayta urinishlar orasida kutmaydigan xizmat (sinov tez ishlashi uchun). */
+const quickService = (): FaceAiService =>
+  new (class extends FaceAiService {
+    protected override readonly streamRetryDelayMs = 1;
+  })();
+
 const http = (status: string, body: string): Buffer =>
   Buffer.from(
     `HTTP/1.1 ${status}\r\nContent-Length: ${Buffer.byteLength(body)}\r\nConnection: close\r\n\r\n${body}`,
@@ -74,14 +80,19 @@ describe('request: kamera JSON o‘rniga ikkilik oqim yuborsa', () => {
   const servers: Array<ReturnType<typeof createServer>> = [];
   let requests = 0;
 
-  async function serve(reply: Buffer | null): Promise<Terminal> {
+  /** `keepOpen` — haqiqiy video oqimidek: javobdan keyin ulanishni yopmaydi, oqim davom etadi. */
+  async function serve(
+    reply: Buffer | null,
+    options: { keepOpen?: boolean } = {},
+  ): Promise<Terminal> {
     const server = createServer((socket) => {
       sockets.add(socket);
       socket.on('close', () => sockets.delete(socket));
       socket.on('error', () => undefined);
       socket.once('data', () => {
         requests++;
-        if (reply) socket.end(reply);
+        if (reply && options.keepOpen) socket.write(reply);
+        else if (reply) socket.end(reply);
         else socket.end();
       });
     });
@@ -137,18 +148,51 @@ describe('request: kamera JSON o‘rniga ikkilik oqim yuborsa', () => {
     await expect(post(target)).rejects.toBeInstanceOf(FaceAiWrongPortError);
   });
 
-  it('FaceAI xizmati: birinchi so‘rovdayoq to‘xtaydi (o‘chirish/qo‘shish davom etmaydi)', async () => {
-    const target = await serve(WEBSOCKET_FRAME);
+  it('oqim tugamasa ham (ulanish ochiq qoladi) birinchi bo‘lakdayoq to‘xtaydi, timeout kutilmaydi', async () => {
+    const target = await serve(WEBSOCKET_FRAME, { keepOpen: true });
 
-    await expect(
-      new FaceAiService().upsertPerson(target, {
-        faceId: '12345678901234',
-        name: 'Aliyev Vali',
-        photo: Buffer.from([0xff, 0xd8, 0xff, 0xd9]),
-        sex: 1,
-      }),
-    ).rejects.toBeInstanceOf(FaceAiWrongPortError);
-    expect(requests).toBe(1);
+    const startedAt = Date.now();
+    await expect(post(target)).rejects.toBeInstanceOf(FaceAiWrongPortError);
+
+    // So‘rov timeouti 3 soniya: oqimni tanigach kutmasligi kerak.
+    expect(Date.now() - startedAt).toBeLessThan(1000);
+  });
+
+  describe('FaceAI xizmati: JSON hech qachon kelmagan port', () => {
+    const person = {
+      faceId: '12345678901234',
+      name: 'Aliyev Vali',
+      photo: Buffer.from([0xff, 0xd8, 0xff, 0xd9]),
+      sex: 1 as const,
+    };
+
+    it('yangi ulanishlarda 10 marta urinadi, so‘ng «port noto‘g‘ri» (o‘chirish ham, qo‘shish ham davom etmaydi)', async () => {
+      const target = await serve(WEBSOCKET_FRAME);
+
+      await expect(
+        quickService().upsertPerson(target, person),
+      ).rejects.toBeInstanceOf(FaceAiWrongPortError);
+
+      // `/person/delete` 10 ta ulanishda sinaldi; `/person/add2` umuman yuborilmadi.
+      expect(requests).toBe(10);
+    });
+
+    it('hukm chiqqach, qisqa vaqt ichida har so‘rov bitta urinish bilan to‘xtaydi (navbat sekinlashmaydi)', async () => {
+      const target = await serve(WEBSOCKET_FRAME);
+      const service = quickService();
+
+      await expect(service.upsertPerson(target, person)).rejects.toBeInstanceOf(
+        FaceAiWrongPortError,
+      );
+      expect(requests).toBe(10);
+
+      for (let index = 1; index <= 3; index++) {
+        await expect(
+          service.upsertPerson(target, person),
+        ).rejects.toBeInstanceOf(FaceAiWrongPortError);
+        expect(requests).toBe(10 + index);
+      }
+    });
   });
 
   it('boshqa noto‘g‘ri javoblar eski xabarlarni saqlaydi (port xatosi deb belgilanmaydi)', async () => {

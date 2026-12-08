@@ -147,6 +147,10 @@
       "label": "How many terminals are loaded at the same time",
       "hint": "People are sent to each terminal one by one (safe for the device); this number is how many terminals work in parallel. Higher is faster but loads the server more: 6–10 is recommended. Lower it if the server slows down. Takes effect within 20 seconds."
     },
+    "autoPersonSyncEnabled": {
+      "label": "Automatically upload new people to terminals",
+      "hint": "When on, a teacher or student newly added to a school (or whose photo was updated) is uploaded to that school's terminals by itself — only where “Auto-upload” is switched on in the terminal settings. Existing people are not uploaded: use “Bulk upload” for them. Hikvision terminals receive only people missing from the camera (photos are not replaced). If an upload has not succeeded within 24 hours, a notification is sent. Takes effect within 20 seconds."
+    },
     "faceLinkEnabled": {
       "label": "Link a child by photo",
       "hint": "When on, a parent whose child is not found by phone number can link by the child's photo and date of birth. Face recognition runs on the server itself (YuNet + ArcFace R50); photos never leave it. The model file `backend/assets/face-models/w600k_r50.onnx` is downloaded manually (README); its InsightFace license is non-commercial research only — a license is required before commercial use."

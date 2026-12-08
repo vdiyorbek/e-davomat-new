@@ -12,6 +12,7 @@
     "ABSENT_STREAK_INSPECTOR": "{{student}} has not come to school for {{days}} days in a row (since {{since}}).",
     "SYSTEM_ALERT": "System alert: {{checkName}} — {{statusName}}",
     "SYSTEM_RECOVERED": "{{checkName}} recovered.",
+    "AUTO_SYNC_STALLED": "{{count}} people have not been uploaded automatically to terminal {{terminal}} for {{hours}} hours. Check the terminal or use “Bulk upload”.",
     "ANNOUNCEMENT_REMINDER": "Reminder: the task “{{title}}” is still not done.",
     "EXPORT_READY": "Excel file is ready: {{fileName}}",
     "EXPORT_FAILED": "Excel export failed. Please try again.",
