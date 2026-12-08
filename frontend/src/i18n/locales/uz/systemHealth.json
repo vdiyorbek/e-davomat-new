@@ -64,7 +64,22 @@
         "stuck": "{{stuck}} ta xabar 10 daqiqadan ortiq yuborilmay turibdi.",
         "failed": "Oxirgi 24 soatda {{failed}} ta xabar yuborilmadi.",
         "backlog": "Telegramda {{updates}} ta ishlanmagan yangilanish to‘planib qolgan.",
-        "ok": "@{{username}} ishlayapti · Ulangan ota-onalar: {{links}}"
+        "ok": "@{{username}} ishlayapti · Ulangan ota-onalar: {{links}}",
+        "broadcastLate": "{{late}} ta rejalashtirilgan e’lon vaqti o‘tgan, lekin yuborilmagan. «Xabarlar jurnali»ni tekshiring.",
+        "blockedSurge": "So‘nggi 24 soatda {{blocked}} ta ota-ona botni to‘xtatdi. Oxirgi e’lonlar mazmuni va soniga e’tibor bering."
+      },
+      "reasons": {
+        "noToken": "Bot kaliti kiritilmagan",
+        "noSecret": "Webhook maxfiy so‘zi yo‘q",
+        "unreachable": "Telegramga ulanib bo‘lmadi",
+        "noWebhook": "Webhook o‘rnatilmagan",
+        "webhookMismatch": "Webhook manzili farq qiladi",
+        "webhookError": "Webhook xato qaytarmoqda",
+        "broadcastLate": "Rejalashtirilgan e’lon yuborilmadi",
+        "stuck": "Xabarlar 10 daqiqadan ortiq turibdi",
+        "blockedSurge": "Ko‘p ota-ona botni to‘xtatdi",
+        "failed": "Xabarlar yuborilmadi",
+        "backlog": "Ishlanmagan yangilanishlar to‘planib qoldi"
       }
     },
     "process": {

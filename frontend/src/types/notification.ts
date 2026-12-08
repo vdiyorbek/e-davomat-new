@@ -11,7 +11,8 @@ export type NotificationType =
     | 'EXPORT_READY'
     | 'EXPORT_FAILED'
     | 'PARENT_FEEDBACK'
-    | 'PARENT_LINK_REQUEST';
+    | 'PARENT_LINK_REQUEST'
+    | 'BROADCAST_DONE';
 
 export interface AppNotification {
     id: number;

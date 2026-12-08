@@ -64,7 +64,22 @@
         "stuck": "{{stuck}} messages have been waiting to be sent for over 10 minutes.",
         "failed": "{{failed}} messages could not be sent in the last 24 hours.",
         "backlog": "{{updates}} unprocessed updates have piled up in Telegram.",
-        "ok": "@{{username}} is running · Linked parents: {{links}}"
+        "ok": "@{{username}} is running · Linked parents: {{links}}",
+        "broadcastLate": "{{late}} scheduled announcement(s) are past their time but were not sent. Check the message log.",
+        "blockedSurge": "{{blocked}} parents stopped the bot in the last 24 hours. Review the content and volume of recent announcements."
+      },
+      "reasons": {
+        "noToken": "Bot token is missing",
+        "noSecret": "Webhook secret is missing",
+        "unreachable": "Could not reach Telegram",
+        "noWebhook": "Webhook is not set",
+        "webhookMismatch": "Webhook URL differs",
+        "webhookError": "Webhook is returning errors",
+        "broadcastLate": "A scheduled announcement was not sent",
+        "stuck": "Messages stuck for over 10 minutes",
+        "blockedSurge": "Many parents stopped the bot",
+        "failed": "Messages failed",
+        "backlog": "Unprocessed updates piled up"
       }
     },
     "process": {

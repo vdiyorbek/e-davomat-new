@@ -10,13 +10,16 @@
     "EXCUSE_REJECTED": "Заявление для {{student}} отклонено. Причина: {{reason}}",
     "ABSENT_STREAK": "{{student}} ({{className}}) не приходит {{days}} дн. подряд (с {{since}}).",
     "ABSENT_STREAK_INSPECTOR": "{{student}} не ходит в школу {{days}} дн. подряд (с {{since}}).",
-    "SYSTEM_ALERT": "Предупреждение системы: {{checkName}} — {{statusName}}",
+    "SYSTEM_ALERT": "Предупреждение системы: {{checkName}} — {{statusName}}{{reason}}",
     "SYSTEM_RECOVERED": "{{checkName}}: восстановлено.",
     "AUTO_SYNC_STALLED": "В терминал {{terminal}} уже {{hours}} ч. не загружены автоматически {{count}} чел. Проверьте терминал или воспользуйтесь «Массовой загрузкой».",
     "ANNOUNCEMENT_REMINDER": "Напоминание: поручение «{{title}}» ещё не выполнено.",
     "EXPORT_READY": "Excel-файл готов: {{fileName}}",
     "EXPORT_FAILED": "Не удалось подготовить Excel. Повторите попытку.",
     "PARENT_FEEDBACK": "Новое обращение от родителя: {{preview}}",
-    "PARENT_LINK_REQUEST": "Родитель хочет привязать ребёнка по фото: {{student}}. Подтвердите или отклоните."
+    "PARENT_LINK_REQUEST": "Родитель хочет привязать ребёнка по фото: {{student}}. Подтвердите или отклоните.",
+    "BROADCAST_DONE": "Объявление отправлено: «{{title}}». Доставлено: {{sent}}.{{tail}}",
+    "BROADCAST_DONE_FAILED": " Не доставлено: {{failed}}.",
+    "BROADCAST_DONE_SKIPPED": " Пропущено: {{skipped}}."
   }
 }

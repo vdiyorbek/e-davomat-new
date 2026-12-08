@@ -36,6 +36,8 @@ function targetOf(item: AppNotification): string {
             return '/parent-notify?tab=feedback';
         case 'PARENT_LINK_REQUEST':
             return '/parent-notify?tab=parents';
+        case 'BROADCAST_DONE':
+            return '/parent-notify?tab=log';
         case 'ANNOUNCEMENT':
         case 'ANNOUNCEMENT_REMINDER':
             return typeof p.linkPath === 'string' && p.linkPath.startsWith('/') && !p.linkPath.startsWith('//') ? p.linkPath : '/';
@@ -54,6 +56,14 @@ function vars(item: AppNotification) {
     if (item.type === 'SYSTEM_ALERT' || item.type === 'SYSTEM_RECOVERED') {
         out.checkName = i18n.t(`systemHealth.checks.${String(item.payload.check)}.name`);
         out.statusName = i18n.t(`systemHealth.status.${String(item.payload.status)}`);
+        const state = item.payload.check === 'telegram' ? item.payload.state : undefined;
+        const reason = typeof state === 'string' ? i18n.t(`systemHealth.checks.telegram.reasons.${state}`, { defaultValue: '' }) : '';
+        out.reason = reason ? ` · ${reason}` : '';
+    }
+    if (item.type === 'BROADCAST_DONE') {
+        const failed = Number(item.payload.failed ?? 0);
+        const skipped = Number(item.payload.skipped ?? 0);
+        out.tail = `${failed > 0 ? i18n.t('notifications.types.BROADCAST_DONE_FAILED', { failed }) : ''}${skipped > 0 ? i18n.t('notifications.types.BROADCAST_DONE_SKIPPED', { skipped }) : ''}`;
     }
     return out;
 }

@@ -35,6 +35,7 @@ export class SystemMonitorScheduler {
         key: CheckKey;
         type: 'SYSTEM_ALERT' | 'SYSTEM_RECOVERED';
         status: CheckStatus;
+        state?: string;
       }[] = [];
 
       for (const check of snapshot.checks) {
@@ -52,6 +53,10 @@ export class SystemMonitorScheduler {
             key: check.key,
             type: 'SYSTEM_ALERT',
             status: check.status,
+            state:
+              typeof check.metrics.state === 'string'
+                ? check.metrics.state
+                : undefined,
           });
         }
       }
@@ -66,7 +71,11 @@ export class SystemMonitorScheduler {
           alerts.map((alert) => ({
             userId: Number(admin.id),
             type: alert.type,
-            payload: { check: alert.key, status: alert.status },
+            payload: {
+              check: alert.key,
+              status: alert.status,
+              ...(alert.state ? { state: alert.state } : {}),
+            },
             dedupeKey: `sys:${alert.key}:${alert.status}:${hour}`,
           })),
         ),

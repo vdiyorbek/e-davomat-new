@@ -303,19 +303,28 @@ export class SystemMonitorService {
       links: string;
       stuck: string;
       failed: string;
+      late: string;
+      blocked: string;
     }[] = await this.dataSource.query(
       `SELECT (SELECT COUNT(*) FROM parent_notification_schools WHERE enabled = 1) AS schools,
               (SELECT COUNT(*) FROM parent_telegram_links WHERE blockedAt IS NULL) AS links,
               (SELECT COUNT(*) FROM parent_messages
                 WHERE status = 'PENDING' AND sendAfter <= DATE_SUB(NOW(3), INTERVAL 10 MINUTE)) AS stuck,
               (SELECT COUNT(*) FROM parent_messages
-                WHERE status = 'FAILED' AND createdAt >= DATE_SUB(NOW(), INTERVAL 24 HOUR)) AS failed`,
+                WHERE status = 'FAILED' AND createdAt >= DATE_SUB(NOW(), INTERVAL 24 HOUR)) AS failed,
+              (SELECT COUNT(*) FROM parent_broadcasts
+                WHERE scheduledAt IS NOT NULL AND queuedAt IS NULL AND canceledAt IS NULL
+                  AND scheduledAt <= DATE_SUB(UTC_TIMESTAMP(3), INTERVAL 5 MINUTE)) AS late,
+              (SELECT COUNT(*) FROM parent_telegram_links
+                WHERE blockedAt >= DATE_SUB(UTC_TIMESTAMP(3), INTERVAL 24 HOUR)) AS blocked`,
     );
     const schools = Number(row?.schools ?? 0);
     const links = Number(row?.links ?? 0);
     const stuck = Number(row?.stuck ?? 0);
     const failed = Number(row?.failed ?? 0);
-    const base = { schools, links, stuck, failed };
+    const late = Number(row?.late ?? 0);
+    const blocked = Number(row?.blocked ?? 0);
+    const base = { schools, links, stuck, failed, late, blocked };
     const make = (
       state: string,
       status: CheckStatus,
@@ -368,7 +377,12 @@ export class SystemMonitorService {
         ...extra,
         lastError: (info.last_error_message ?? '').slice(0, 120),
       });
+    // Rejalashtirilgan e’lon vaqti 5 daqiqadan oldin o‘tgan, lekin hali navbatga qo‘yilmagan.
+    if (late > 0) return make('broadcastLate', 'crit', extra);
     if (stuck > 0) return make('stuck', 'warn', extra);
+    // Bir sutkada ota-onalarning kamida 5 foizi (eng kami 10 ta) botni to‘xtatgan — odatda noto‘g‘ri e’lon yoki juda ko‘p xabar.
+    if (blocked >= 10 && blocked * 20 >= links + blocked)
+      return make('blockedSurge', 'warn', extra);
     if (failed > 0) return make('failed', 'warn', extra);
     if ((info.pending_update_count ?? 0) > 100)
       return make('backlog', 'warn', extra);

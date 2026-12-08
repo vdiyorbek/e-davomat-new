@@ -90,6 +90,54 @@ const STATUSES: Record<NotifyLang, Record<string, string>> = {
   en: { ok: 'Normal', warn: 'Warning', crit: 'Critical' },
 };
 
+/** Telegram bot tekshiruvi: ogohlantirish sababi (holat kodi bo‘yicha). */
+const REASONS: Record<NotifyLang, Record<string, string>> = {
+  uz: {
+    noToken: 'Bot kaliti kiritilmagan: xabarlar ketmayapti.',
+    noSecret: 'Webhook maxfiy so‘zi sozlanmagan.',
+    unreachable: 'Telegramga ulanib bo‘lmadi.',
+    noWebhook:
+      'Webhook o‘rnatilmagan: «Telegram bot» bo‘limida ulanishni o‘rnating.',
+    webhookMismatch: 'Webhook manzili joriy manzildan farq qiladi.',
+    webhookError: 'Telegram webhook xato qaytarmoqda.',
+    broadcastLate: 'Rejalashtirilgan e’lon vaqti o‘tdi, lekin yuborilmadi.',
+    stuck: 'Xabarlar 10 daqiqadan ortiq yuborilmay turibdi.',
+    blockedSurge: 'So‘nggi sutkada ko‘p ota-ona botni to‘xtatdi.',
+    failed: 'Oxirgi sutkada xabarlar yuborilmadi.',
+    backlog: 'Telegramda ishlanmagan yangilanishlar to‘planib qoldi.',
+  },
+  ru: {
+    noToken: 'Не задан ключ бота: сообщения не отправляются.',
+    noSecret: 'Не задано секретное слово webhook.',
+    unreachable: 'Не удалось подключиться к Telegram.',
+    noWebhook:
+      'Webhook не установлен: установите подключение в разделе «Telegram-бот».',
+    webhookMismatch: 'Адрес webhook отличается от текущего.',
+    webhookError: 'Webhook Telegram возвращает ошибку.',
+    broadcastLate:
+      'Время запланированного объявления прошло, но оно не отправлено.',
+    stuck: 'Сообщения не отправляются более 10 минут.',
+    blockedSurge: 'За последние сутки многие родители остановили бота.',
+    failed: 'За последние сутки есть неотправленные сообщения.',
+    backlog: 'В Telegram скопились необработанные обновления.',
+  },
+  en: {
+    noToken: 'The bot token is missing: messages are not being sent.',
+    noSecret: 'The webhook secret is not set.',
+    unreachable: 'Could not reach Telegram.',
+    noWebhook:
+      'The webhook is not set: set the connection in the “Telegram bot” section.',
+    webhookMismatch: 'The webhook URL differs from the current one.',
+    webhookError: 'The Telegram webhook is returning errors.',
+    broadcastLate:
+      'A scheduled announcement is past its time but was not sent.',
+    stuck: 'Messages have been stuck for over 10 minutes.',
+    blockedSurge: 'Many parents stopped the bot in the last 24 hours.',
+    failed: 'Some messages failed in the last 24 hours.',
+    backlog: 'Unprocessed updates have piled up in Telegram.',
+  },
+};
+
 /** Sayt ichidagi sahifa (mini app shu sahifada ochiladi). */
 export function notificationPath(type: string, p: Payload): string {
   switch (type) {
@@ -112,6 +160,8 @@ export function notificationPath(type: string, p: Payload): string {
       return '/attendance/students?exports=1';
     case 'PARENT_FEEDBACK':
       return '/parent-notify?tab=feedback';
+    case 'BROADCAST_DONE':
+      return '/parent-notify?tab=log';
     case 'PARENT_LINK_REQUEST':
       return '/parent-notify?tab=parents';
     case 'ANNOUNCEMENT':
@@ -191,15 +241,34 @@ export function renderNotification(
         ru: `⚠️ <b>${student}</b> (${cls}) не приходит ${days} дн. подряд (с ${since}).`,
         en: `⚠️ <b>${student}</b> (${cls}) has been absent for ${days} days in a row (since ${since}).`,
       }[lang];
+    case 'BROADCAST_DONE': {
+      const title = escapeHtml(p.title ?? '');
+      const sent = escapeHtml(p.sent);
+      const failed = Number(p.failed ?? 0);
+      const skipped = Number(p.skipped ?? 0);
+      const tail = {
+        uz: `${failed > 0 ? ` Yetmadi: ${failed}.` : ''}${skipped > 0 ? ` O‘tkazib yuborildi: ${skipped}.` : ''}`,
+        ru: `${failed > 0 ? ` Не доставлено: ${failed}.` : ''}${skipped > 0 ? ` Пропущено: ${skipped}.` : ''}`,
+        en: `${failed > 0 ? ` Failed: ${failed}.` : ''}${skipped > 0 ? ` Skipped: ${skipped}.` : ''}`,
+      }[lang];
+      return {
+        uz: `📣 E’lon yuborildi: «${title}». Yetkazildi: ${sent}.${tail}`,
+        ru: `📣 Объявление отправлено: «${title}». Доставлено: ${sent}.${tail}`,
+        en: `📣 Announcement sent: “${title}”. Delivered: ${sent}.${tail}`,
+      }[lang];
+    }
     case 'SYSTEM_ALERT': {
       const check = escapeHtml(CHECKS[lang][text(p.check)] ?? text(p.check));
+      const reasonText =
+        p.check === 'telegram' ? REASONS[lang][text(p.state)] : undefined;
+      const reason = reasonText ? `\n${escapeHtml(reasonText)}` : '';
       const status = escapeHtml(
         STATUSES[lang][text(p.status)] ?? text(p.status),
       );
       return {
-        uz: `🚨 Tizim ogohlantirishi: <b>${check}</b> — ${status}`,
-        ru: `🚨 Предупреждение системы: <b>${check}</b> — ${status}`,
-        en: `🚨 System alert: <b>${check}</b> — ${status}`,
+        uz: `🚨 Tizim ogohlantirishi: <b>${check}</b> — ${status}${reason}`,
+        ru: `🚨 Предупреждение системы: <b>${check}</b> — ${status}${reason}`,
+        en: `🚨 System alert: <b>${check}</b> — ${status}${reason}`,
       }[lang];
     }
     case 'SYSTEM_RECOVERED': {

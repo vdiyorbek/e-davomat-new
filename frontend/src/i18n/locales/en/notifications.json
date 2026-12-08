@@ -10,13 +10,16 @@
     "EXCUSE_REJECTED": "The excuse for {{student}} was rejected. Reason: {{reason}}",
     "ABSENT_STREAK": "{{student}} ({{className}}) has been absent for {{days}} days in a row (since {{since}}).",
     "ABSENT_STREAK_INSPECTOR": "{{student}} has not come to school for {{days}} days in a row (since {{since}}).",
-    "SYSTEM_ALERT": "System alert: {{checkName}} — {{statusName}}",
+    "SYSTEM_ALERT": "System alert: {{checkName}} — {{statusName}}{{reason}}",
     "SYSTEM_RECOVERED": "{{checkName}} recovered.",
     "AUTO_SYNC_STALLED": "{{count}} people have not been uploaded automatically to terminal {{terminal}} for {{hours}} hours. Check the terminal or use “Bulk upload”.",
     "ANNOUNCEMENT_REMINDER": "Reminder: the task “{{title}}” is still not done.",
     "EXPORT_READY": "Excel file is ready: {{fileName}}",
     "EXPORT_FAILED": "Excel export failed. Please try again.",
     "PARENT_FEEDBACK": "New message from a parent: {{preview}}",
-    "PARENT_LINK_REQUEST": "A parent wants to link a child by photo: {{student}}. Approve or reject."
+    "PARENT_LINK_REQUEST": "A parent wants to link a child by photo: {{student}}. Approve or reject.",
+    "BROADCAST_DONE": "Announcement sent: “{{title}}”. Delivered: {{sent}}.{{tail}}",
+    "BROADCAST_DONE_FAILED": " Failed: {{failed}}.",
+    "BROADCAST_DONE_SKIPPED": " Skipped: {{skipped}}."
   }
 }

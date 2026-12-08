@@ -10,13 +10,16 @@
     "EXCUSE_REJECTED": "{{student}} учун ариза рад этилди. Сабаб: {{reason}}",
     "ABSENT_STREAK": "{{student}} ({{className}}) кетма-кет {{days}} кун келмади ({{since}} дан бери).",
     "ABSENT_STREAK_INSPECTOR": "{{student}} кетма-кет {{days}} кун мактабга келмади ({{since}} дан бери).",
-    "SYSTEM_ALERT": "Тизим огоҳлантириши: {{checkName}} — {{statusName}}",
+    "SYSTEM_ALERT": "Тизим огоҳлантириши: {{checkName}} — {{statusName}}{{reason}}",
     "SYSTEM_RECOVERED": "{{checkName}} тузалди.",
     "AUTO_SYNC_STALLED": "{{terminal}} терминалига {{count}} та шахс {{hours}} соатдан бери автоматик юкланмади. Терминални текширинг ёки «Оммавий юклаш»дан фойдаланинг.",
     "ANNOUNCEMENT_REMINDER": "Эслатма: «{{title}}» топшириғи ҳали бажарилмаган.",
     "EXPORT_READY": "Excel файл тайёр: {{fileName}}",
     "EXPORT_FAILED": "Excel экспорти бажарилмади. Қайта уриниб кўринг.",
     "PARENT_FEEDBACK": "Ота-онадан янги мурожаат: {{preview}}",
-    "PARENT_LINK_REQUEST": "Ота-она фарзандини расм орқали уламоқчи: {{student}}. Тасдиқланг ёки рад этинг."
+    "PARENT_LINK_REQUEST": "Ота-она фарзандини расм орқали уламоқчи: {{student}}. Тасдиқланг ёки рад этинг.",
+    "BROADCAST_DONE": "Эълон юборилди: «{{title}}». Етказилди: {{sent}}.{{tail}}",
+    "BROADCAST_DONE_FAILED": " Етмади: {{failed}}.",
+    "BROADCAST_DONE_SKIPPED": " Ўтказиб юборилди: {{skipped}}."
   }
 }
